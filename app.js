@@ -3,14 +3,13 @@ const main = document.querySelector("main"),
 const sections = [
   "Home",
   "War in Ukraine",
-  "Ukraine",
-  "World",
-  "Politics",
+  "Kyiv",
+  "Defense",
+  "Energy",
+  "Diplomacy",
   "Economy",
-  "Analysis",
-  "Opinion",
+  "Black Sea",
   "Culture",
-  "Sport",
 ];
 const lookup = new Map(stories.map((s) => [String(s.id), s]));
 const latest = [...stories].sort((a, b) => b.time.localeCompare(a.time));
@@ -18,15 +17,10 @@ const url = (c) => (c === "Home" ? "#" : "#section/" + encodeURIComponent(c));
 const href = (s) => "#article/" + s.id;
 const slot = (name) => latest.filter((s) => s.slot === name);
 const desk = (c) =>
-  latest.filter(
-    (s) =>
-      s.desk === c ||
-      (c === "War in Ukraine" && s.war) ||
-      (c === "Analysis" && s.kind === "Analysis"),
-  );
+  latest.filter((s) => s.desk === c || (c === "War in Ukraine" && s.war));
 let saved = [];
 try {
-  const ids = JSON.parse(localStorage.getItem("reading"));
+  const ids = JSON.parse(localStorage.getItem("reading-20261217"));
   if (Array.isArray(ids))
     saved = [
       ...new Set(
@@ -34,9 +28,9 @@ try {
       ),
     ];
 } catch {}
-function links(c, all = false) {
+function links(c) {
   return sections
-    .filter((x) => all || !["Ukraine", "Opinion"].includes(x))
+
     .map(
       (x) =>
         '<a href="' +
@@ -52,17 +46,14 @@ function links(c, all = false) {
 menu.setAttribute("aria-label", "Sections");
 menu.innerHTML =
   '<div class="flex"><b>Sections</b><button aria-label="Close menu" style="font-size:30px">×</button></div>' +
-  links(null, true) +
+  links(null) +
   '<a href="#latest">Latest news</a><a href="#saved">Saved stories</a><a href="#about">About this edition</a>';
 menu.onclick = (e) => {
   if (e.target.closest("button,a")) menu.close();
 };
 function pic(s, lazy = true) {
   if (s.image == null) return "";
-  const src =
-    typeof s.image === "number"
-      ? "media/lead-" + s.image + ".webp"
-      : "media/" + s.image + ".webp";
+  const src = "media/" + s.image + ".webp";
   return (
     "<img " +
     (lazy ? 'loading="lazy"' : "") +
@@ -79,7 +70,7 @@ function stamp(s) {
     .join(" ")
     .split(/\s+/).length;
   return (
-    '<span class="meta"><time datetime="2026-12-18T' +
+    '<span class="meta"><time datetime="2026-12-17T' +
     s.time +
     ':00+02:00">' +
     s.time +
@@ -180,12 +171,12 @@ function home() {
     '<div class="timeline">' +
     rows(slot("timeline")) +
     "</div></section><section>" +
-    bar("World", url("World")) +
+    bar("Diplomacy", url("Diplomacy")) +
     slot("world")
       .map(
         (s) =>
           '<a class="region" href="' +
-          url("World") +
+          url("Diplomacy") +
           "/" +
           encodeURIComponent(s.topic) +
           '">' +
@@ -197,7 +188,7 @@ function home() {
     "</section></div>" +
     bar("Culture", url("Culture")) +
     spread(slot("culture")[0]) +
-    bar("Analysis", url("Analysis")) +
+    bar("Black Sea", url("Black Sea")) +
     spread(slot("essay")[0])
   );
 }
@@ -208,11 +199,11 @@ function article(s) {
     2 * (x.desk === s.desk) +
     Number((x.war && s.war) || x.kind === s.kind);
   const credit =
-    s.image == null
-      ? ""
-      : typeof s.image === "number"
-        ? " · AI-generated illustration"
-        : " · Illustrative photograph via Unsplash";
+    '<a href="' +
+    s.photo +
+    '">Photo by ' +
+    s.author +
+    " / Unsplash</a> · Illustrative photograph";
   return (
     '<article><a class="region" href="' +
     url(s.desk) +
@@ -222,14 +213,20 @@ function article(s) {
     tag(s) +
     "<h1>" +
     s.title +
-    '</h1><p class="deck">' +
+    '</h1><div class="byline">Reported by <a href="' +
+    s.source +
+    '">' +
+    s.publisher +
+    ' ↗</a></div><p class="deck">' +
     s.deck +
     "</p>" +
     stamp(s) +
-    ' · 18 Dec 2026<div class="actions"><button id="save"></button><button id="share">Copy link</button><button id="size" aria-pressed="false">Larger text</button></div><small>Sample article' +
+    ' · 17 Dec 2026<div class="actions"><button id="save"></button><button id="share">Copy link</button><button id="size" aria-pressed="false">Larger text</button></div><small>' +
+    "Source publication time shown in Kyiv time</small>" +
+    pic(s, false) +
+    "<small class=credit>" +
     credit +
     "</small>" +
-    pic(s, false) +
     '<div class="copy">' +
     s.body
       .map((x) =>
@@ -238,7 +235,11 @@ function article(s) {
           : "<h2>" + x.heading + "</h2>",
       )
       .join("") +
-    '</div><div class="note">Editorial note · This sample has no verified reporting sources. <a href="#about">About the edition</a></div></article><h2 class="section">Read next</h2>' +
+    '</div><div class="note">Read the original report at <a href="' +
+    s.source +
+    '">' +
+    s.publisher +
+    ' ↗</a></div></article><h2 class="section">Read next</h2>' +
     rows(related.sort((a, b) => score(b) - score(a)).slice(0, 3))
   );
 }
@@ -256,7 +257,7 @@ function controls(s) {
       ? saved.filter((i) => i !== s.id)
       : [s.id, ...saved];
     try {
-      localStorage.setItem("reading", JSON.stringify(next));
+      localStorage.setItem("reading-20261217", JSON.stringify(next));
       saved = next;
       refresh();
     } catch {
@@ -347,7 +348,7 @@ function render() {
   } else if (r === "about") {
     title = "About this edition";
     html =
-      '<p>The Kyiv Frontline is an English-language prototype about Ukraine. Stories and publication times are examples dated December 18, 2026. This is a static preview with no live reporting.</p><p>The five lead images are AI illustrations. Other photographs are illustrative stock images. <a class="region" href="https://github.com/berkdemo/kyivfr/blob/main/CREDITS.md">Photo credits</a></p><p>Search covers this edition only. Saved stories stay in this browser.</p>';
+      "<p>The Kyiv Frontline presents English-language summaries of reporting from Ukrinform and Ukrainska Pravda for 17 December 2026. Each story links to the original report and displays its publication time in Kyiv.</p><p>Photographs from Unsplash provide context and do not depict the reported events. Follow the credit beneath each photograph for the original.</p><p>Search covers this edition. Bookmarks are stored in this browser.</p>";
   } else {
     title = "Page unavailable";
     html = '<a href="#latest">Browse all stories →</a>';
