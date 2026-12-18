@@ -35,7 +35,7 @@ export default {async fetch(req,env,ctx){
  const cache=caches.default,key=url.origin+'/cached-alerts-v1'
  const cached=await cache.match(key)
  if(cached)return json(await cached.json())
- const upstream=await fetch('https://api.alerts.in.ua/v1/alerts/active.json',{headers:{Authorization:'Bearer '+env.ALERTS_API_TOKEN},signal:AbortSignal.timeout(9000)})
+ const upstream=await fetch('https://api.alerts.in.ua/v1/alerts/active.json',{headers:{Authorization:'Bearer '+env.ALERTS_API_TOKEN,Accept:'application/json'},signal:AbortSignal.timeout(9000)})
  if(!upstream.ok)throw Error()
  const result=normalize(await upstream.json())
  ctx.waitUntil(cache.put(key,Response.json(result,{headers:{'Cache-Control':'public,max-age=15'}})))

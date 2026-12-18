@@ -18,18 +18,28 @@ function fieldText(en, tr, uk) {
 }
 function radarShell(full=false) {
 	const l = fieldText;
-	const heading=full?'':'<div class="home-radar-title"><h2>'+tr('Live Radar')+'</h2><a href="/radar">'+tr('Full screen radar')+' ↗</a></div>'
- return heading+`<section class="radar ${full?'expanded':'embedded'} fieldmap" aria-label="${tr("Live Radar")}">
+	const dark = l("Dark Vector", "Koyu vektör", "Темна карта"),
+		scheme = l("Tactical Scheme", "Taktik şema", "Тактична схема"),
+		history = l("Target History", "Hedef geçmişi", "Історія цілей");
+	const heading = full
+		? ""
+		: '<div class="home-radar-title"><h2>' +
+			tr("Live Radar") +
+			'</h2><a href="/radar">' +
+			tr("Full screen radar") +
+			" ↗</a></div>";
+	return heading + `<section class="radar ${full ? "expanded" : "embedded"} fieldmap" aria-label="${tr("Live Radar")}">
  <div class="field-canvas" aria-label="${tr("Map of Ukraine")}"></div>
- <div class="tools"><select aria-label="${tr("Map style")}"><option value="dark">${l("Dark Vector", "Koyu vektör", "Темна карта")}</option><option value="satellite">${tr("Satellite")}</option><option value="scheme">${l("Tactical Scheme", "Taktik şema", "Тактична схема")}</option></select>
+ <div class="tools"><div class="stylepick"><button type="button" data-styles aria-expanded="false" aria-controls="styleMenu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>${l("Map Style", "Harita stili", "Стиль карти")}</span><b></b><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+ <div id="styleMenu" class="stylemenu" hidden role="listbox"><button type="button" role="option" data-basemap="dark">${dark}</button><button type="button" role="option" data-basemap="satellite">${tr("Satellite")}</button><button type="button" role="option" data-basemap="scheme">${scheme}</button></div>
+ <select aria-label="${tr("Map style")}"><option value="dark">${dark}</option><option value="satellite">${tr("Satellite")}</option><option value="scheme">${scheme}</option></select></div>
  <button data-layers aria-expanded="false" aria-controls="fieldOptions"><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>${l("Layers", "Katmanlar", "Шари")}</button>
- <div id="fieldOptions" class="field-options" hidden><label><input type="checkbox" data-control>${l("Occupied / Frontline", "İşgal / Cephe", "Окупація / Фронт")}</label><label><input type="checkbox" data-history>${l("Target History", "Hedef geçmişi", "Історія цілей")}</label></div></div>
+ <div id="fieldOptions" class="field-options" hidden><label><input type="checkbox" data-control>${l("Occupied / Frontline", "İşgal / Cephe", "Окупація / Фронт")}</label><label><input type="checkbox" data-history>${history}</label></div></div>
  <div class="zoomkeys"><button data-zoom="1" aria-label="${tr("Zoom in")}">+</button><button data-zoom="-1" aria-label="${tr("Zoom out")}">−</button><button data-reset aria-label="${tr("Reset view")}">⌖</button></div>
  <div class="mapnote" role="status" hidden></div>
- <section class="archive" hidden><div class="replay"><button data-play aria-label="${l("Play / pause", "Oynat / duraklat", "Пуск / пауза")}">▶︎</button>
- ${["24h", l("Yesterday", "Dün", "Вчора"), "3d", "7d"].map((k, i) => '<button data-period="' + i + '">' + k + "</button>").join("")}
- <output></output><button data-speed>1×</button><button data-live>LIVE</button></div>
- <div class="graph"><span></span><input type="range" min="0" max="10000" value="10000" aria-label="${l("Target history", "Hedef geçmişi", "Історія цілей")}"></div></section></section>`;
+ <section class="archive" hidden><div class="replay"><b>${history}</b>${["24h", l("Yesterday", "Dün", "Вчора"), "3d", "7d"].map((k, i) => '<button data-period="' + i + '">' + k + "</button>").join("")}</div>
+ <div class="transport"><button data-play aria-label="${l("Play / pause", "Oynat / duraklat", "Пуск / пауза")}">▶︎</button><output></output><button data-live>LIVE</button><button data-speed>10m/s</button></div>
+ <div class="graph"><span></span><input type="range" min="0" max="10000" value="10000" aria-label="${history}"></div></section></section>`;
 }
 function startRadar(root, base) {
  const embedded=root.classList.contains("embedded");
@@ -81,7 +91,8 @@ function startRadar(root, base) {
 		busy = false,
 		period = 0,
 		cursor = null,
-		speed = 1,
+		paces = [10, 30, 60, 120],
+		pace = 0,
 		play,
 		from,
 		to;
@@ -197,7 +208,7 @@ function startRadar(root, base) {
 		["Lviv", 24.03, 49.84],
 		["Kharkiv", 36.23, 49.99],
 		["Dnipro", 35.05, 48.46],
-		["Odesa", 30.73, 46.48],
+		["Odesa", 30.08, 46.82],
 	]) {
 		const el = document.createElement("div");
 		el.className = "town";
@@ -263,26 +274,49 @@ function startRadar(root, base) {
 					),
 				]);
 				data.sources = structuredClone(dark.sources);
+				const tone = {
+					water: { "fill-color": "#0e2436", "fill-opacity": 1 },
+					waterway: {
+						"line-color": "#1c4c68",
+						"line-width": 0.7,
+						"line-opacity": 0.75,
+					},
+					landcover_wood: { "fill-color": "#162838", "fill-opacity": 0.55 },
+					landuse_park: { "fill-color": "#162838", "fill-opacity": 0.4 },
+					boundary_state: {
+						"line-color": "#41566a",
+						"line-opacity": 0.4,
+						"line-width": 0.6,
+						"line-dasharray": [2, 2],
+					},
+				};
 				for (const layer of dark.layers) {
-					if (layer.id === "water")
-						data.layers.push({ ...layer, paint: { "fill-color": "#07111e" } });
-					else if (
-						layer.id.startsWith("boundary_country") &&
-						layer.type === "line"
-					)
+					if (layer.type === "symbol") continue;
+					if (layer.id.startsWith("boundary_country") && layer.type === "line")
 						data.layers.push({
-							...layer,
+							id: layer.id,
+							type: "line",
+							source: layer.source,
+							"source-layer": layer["source-layer"],
+							minzoom: layer.minzoom,
+							maxzoom: layer.maxzoom,
 							paint: {
-								"line-color": "#394756",
-								"line-opacity": 0.6,
+								"line-color": "#7d8b99",
+								"line-opacity": 0.5,
 								"line-width": 0.85,
 							},
 						});
-					else if (layer.id === "landcover_wood")
-						data.layers.push({
-							...layer,
-							paint: { "fill-color": "#182330", "fill-opacity": 0.45 },
-						});
+					else if (tone[layer.id]) {
+						const next = {
+							id: layer.id,
+							type: layer.type,
+							source: layer.source,
+							paint: tone[layer.id],
+						};
+						if (layer["source-layer"])
+							next["source-layer"] = layer["source-layer"];
+						data.layers.push(next);
+					}
 				}
 			} catch {
 				if (rev === revision)
@@ -388,15 +422,15 @@ function startRadar(root, base) {
 				"match",
 				["get", "state"],
 				["full", "partial"],
-				1.25,
-				0.65,
+				1.05,
+				0.35,
 			],
 			"line-opacity": 0.88,
 		});
 		add("national", "line", "edge", {
 			"line-color": "#fff",
-			"line-width": 1.65,
-			"line-opacity": 0.95,
+			"line-width": 2,
+			"line-opacity": 1,
 		});
 		map.setLayoutProperty("national", "line-join", "round");
 		ready = true;
@@ -533,8 +567,9 @@ function startRadar(root, base) {
 		);
 	}
 	map.on("click", (e) => {
-		if (!options.hidden) {
+		if (!options.hidden || !styleMenu.hidden) {
 			setLayers(false);
+			closeStyleMenu();
 			return;
 		}
 		const id =
@@ -636,16 +671,40 @@ function startRadar(root, base) {
 			markers.set(x.id, marker(el, [x.lon, x.lat]));
 		}
 		if (!archive.hidden) {
-			const text = history.length
-				? list.length +
-					" " +
-					l(
-						list.length === 1 ? "target" : "targets",
-						"hedef",
-						list.length === 1 ? "ціль" : "цілей",
-					)
+			const count = history.length
+				? lang === "en"
+					? "Targets: " + list.length
+					: list.length +
+						" " +
+						l(
+							list.length === 1 ? "target" : "targets",
+							"hedef",
+							list.length === 1 ? "ціль" : "цілей",
+						)
 				: l("No history", "Geçmiş yok", "Немає історії");
-			q("output").textContent = fmt(when) + " · " + text;
+			const parts = new Intl.DateTimeFormat("en-GB", {
+				timeZone: "Europe/Kyiv",
+				weekday: "short",
+				day: "2-digit",
+				month: "short",
+				hour: "2-digit",
+				minute: "2-digit",
+				hourCycle: "h23",
+			}).formatToParts(when);
+			const bit = (type) => parts.find((p) => p.type === type)?.value || "";
+			q("output").innerHTML =
+				bit("weekday") +
+				", " +
+				bit("day") +
+				" " +
+				bit("month") +
+				" at " +
+				bit("hour") +
+				":" +
+				bit("minute") +
+				"<small>" +
+				count +
+				"</small>";
 			q("[data-live]").setAttribute(
 				"aria-pressed",
 				cursor == null && !!contactsAt,
@@ -778,8 +837,8 @@ function startRadar(root, base) {
 	});
 	on(q("[data-live]"), "click", follow);
 	on(q("[data-speed]"), "click", (e) => {
-		speed = speed === 8 ? 1 : speed * 2;
-		e.target.textContent = speed + "×";
+		pace = (pace + 1) % paces.length;
+		e.target.textContent = paces[pace] + "m/s";
 	});
 	all("[data-period]").forEach((b) =>
 		on(b, "click", () => {
@@ -798,21 +857,55 @@ function startRadar(root, base) {
 		if (cursor == null || cursor >= to) cursor = from;
 		q("[data-play]").textContent = "Ⅱ";
 		play = setInterval(() => {
-			cursor = Math.min(to, cursor + speed * 60000);
+			cursor = Math.min(to, cursor + paces[pace] * 6000);
 			renderContacts();
 			if (cursor >= to) pause();
-		}, 120);
+		}, 100);
 	});
+	const styleMenu = q(".stylemenu"),
+		styleBtn = q("[data-styles]");
+	function styleLabel() {
+		styleBtn.querySelector("b").textContent =
+			style.selectedOptions[0]?.textContent || "";
+		all("[data-basemap]").forEach((b) =>
+			b.setAttribute(
+				"aria-selected",
+				String(b.dataset.basemap === style.value),
+			),
+		);
+	}
+	function closeStyleMenu() {
+		styleMenu.hidden = true;
+		styleBtn.setAttribute("aria-expanded", "false");
+	}
 	function setLayers(show) {
+		if (show) closeStyleMenu();
 		options.hidden = !show;
-		layers.setAttribute("aria-expanded", show);
+		layers.setAttribute("aria-expanded", String(show));
 	}
 	on(layers, "click", () => setLayers(options.hidden));
+	on(styleBtn, "click", (e) => {
+		e.stopPropagation();
+		const show = styleMenu.hidden;
+		if (show) setLayers(false);
+		styleMenu.hidden = !show;
+		styleBtn.setAttribute("aria-expanded", String(show));
+	});
+	all("[data-basemap]").forEach((b) =>
+		on(b, "click", () => {
+			style.value = b.dataset.basemap;
+			style.dispatchEvent(new Event("change"));
+			closeStyleMenu();
+		}),
+	);
+	styleLabel();
 	on(style, "change", () => {
 		try {
 			localStorage.setItem("kf-radar-field-style", style.value);
 		} catch {}
+		styleLabel();
 		setLayers(false);
+		closeStyleMenu();
 		applyStyle();
 	});
 	on(q("[data-reset]"), "click", fit);
@@ -831,6 +924,7 @@ function startRadar(root, base) {
 			return;
 		if (e.key === "Escape") {
 			setLayers(false);
+			closeStyleMenu();
 			close();
 		}
 		if (e.key.toLowerCase() === "r") fit();
