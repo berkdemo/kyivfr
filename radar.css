@@ -100,7 +100,7 @@ nav .radar-link{display:inline-flex;align-items:center;gap:6px}
 body.radar-page {overflow:hidden}
 .radar-page footer{display:none}
 .radar-page #uaPanel{position:absolute;max-height:70dvh;overflow:auto}
-.radar-page .fieldmap{position:relative;width:100%;height:var(--field-height,calc(100dvh - 150px));overflow:hidden;isolation:isolate;background:#0d1520;border:0;color:#fff;font:13px Arial,sans-serif;--glass:rgba(10,22,40,.86);--gold:#ffda33;--rim:1px solid #ffffff30}
+.radar.fieldmap{position:relative;width:100%;height:var(--field-height,calc(100dvh - 150px));overflow:hidden;isolation:isolate;background:#0d1520;border:0;color:#fff;font:13px Arial,sans-serif;--glass:rgba(10,22,40,.86);--gold:#ffda33;--rim:1px solid #ffffff30}
 .fieldmap .field-canvas{position:absolute;inset:0}
 .fieldmap :is(button,select){color:inherit;background:none;border:0;border-radius:0;font:600 13px Arial;cursor:pointer;white-space:nowrap;padding:0}
 .fieldmap :is(select,button):focus-visible{outline:2px solid var(--gold);outline-offset:1px}
@@ -165,3 +165,8 @@ body.radar-page {overflow:hidden}
 .radar-page #uaPanel .megagrid section > mark,
 .radar-page #uaPanel .megagrid section > mark ~ .dispatch,
 .radar-page #uaPanel:has(.national a mark) .alertpin{display:none}
+
+.home-radar-title{display:flex;justify-content:space-between;align-items:center;border-top:3px solid var(--ink);margin-top:32px;padding:14px 0;gap:10px}
+.home-radar-title h2{font:700 clamp(24px,3vw,34px) Georgia;margin:0;border:0;padding:0}
+.home-radar-title a{color:var(--green);font:bold 14px Arial;text-align:right}
+.radar.fieldmap.embedded{margin:0;height:clamp(450px,49vw,660px)}
