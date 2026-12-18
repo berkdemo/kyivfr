@@ -21,6 +21,7 @@ const assets = [
 	"stories.js",
 	"fonts.css",
 	"editorial.css",
+	"bbc.css",
 	"rss.xml",
 	"rss-tr.xml",
 	"rss-uk.xml",
