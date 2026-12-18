@@ -159,7 +159,7 @@ function links(c) {
         x +
         "</a>",
     )
-    .join("");
+    .join("") + '<a class="radar-link '+(route==='radar'?'active':'')+'" href="/radar">Live Radar</a>';
 }
 function populateMenu() {
   menu.setAttribute("aria-label", "Sections");
@@ -302,42 +302,7 @@ function home() {
     rail("left") +
     rail("right") +
     "</div>" +
-    bar("Editors’ picks", "#latest", "Latest news") +
-    '<div class="quartet">' +
-    slot("pick")
-      .map((s) => card(s))
-      .join("") +
-    "</div>" +
-    bar("Economy", url("Economy")) +
-    '<div class="quartet money">' +
-    slot("money")
-      .map((s) => card(s, false))
-      .join("") +
-    "</div>" +
-    '<div class="split"><section>' +
-    bar("War in Ukraine", url("War in Ukraine"), "Full coverage") +
-    '<div class="timeline">' +
-    rows(slot("timeline")) +
-    "</div></section><section>" +
-    bar("Diplomacy", url("Diplomacy")) +
-    slot("world")
-      .map(
-        (s) =>
-          '<a class="region" href="' +
-          url("Diplomacy") +
-          "/" +
-          encodeURIComponent(s.topicKey) +
-          '">' +
-          s.topic +
-          " →</a>" +
-          rows([s]),
-      )
-      .join("") +
-    "</section></div>" +
-    bar("Culture", url("Culture")) +
-    spread(slot("culture")[0]) +
-    bar("Black Sea", url("Black Sea")) +
-    spread(slot("essay")[0])
+    newsroom()
   );
 }
 function article(s) {
@@ -784,6 +749,7 @@ function pathFor(hash) {
   return path + (params.size ? "?" + params : "");
 }
 function render(reset = true) {
+  disposeMap?.();disposeMap=null;wireObserver?.disconnect();main.classList.remove("sponsored");
   clearTimeout(searchTimer);
   lang = initialLanguage();
   document.documentElement.lang = lang;
@@ -796,7 +762,8 @@ function render(reset = true) {
     ? new URL(pathFor(location.hash), prefix())
     : new URL(location.href);
   const [r, v] = current.pathname.slice(1).split("/").map(decode);
-  route = r;
+  route = r==='radar.html'?'radar':r;
+ document.body.classList.toggle('radar-page',route==='radar');
   const params = current.searchParams;
   const story = r === "article" ? lookup.get(v) : null;
   const c = sections.find((x) => slug(x) === v);
@@ -817,6 +784,7 @@ function render(reset = true) {
   let html,
     title = "";
   if (!r) html = home();
+ else if(route==='radar'){title='Live Radar';html=radarShell(true)}
   else if (story) {
     title = story.rawTitle;
     html = article(story);
@@ -856,12 +824,13 @@ function render(reset = true) {
     "These estimates have not been independently verified.",
   );
   losses(payload.losses);
-  main.innerHTML = r
+  main.innerHTML = r && route!=="radar"
     ? '<div class="page">' +
       (story ? "" : "<h1>" + tr(title) + "</h1>") +
       html +
       "</div>"
     : html;
+  enhance(story);
   if (story) controls(story);
   if (el("clear"))
     el("clear").onclick = () => {
@@ -916,7 +885,7 @@ document.addEventListener("click", (e) => {
     e.altKey ||
     e.button ||
     location.protocol === "file:" ||
-    !/^\/(?:article\/|section\/|(?:latest|search|saved|about)?$)/.test(
+    !/^\/(?:article\/|section\/|(?:latest|search|saved|about|radar)?$)/.test(
       a.pathname,
     )
   )

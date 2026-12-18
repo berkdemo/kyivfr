@@ -1,1 +1,46 @@
-{"siteUrl":"https://the-kyiv-frontline.chivalrousvanilla3.chatgpt.site","publisher":"","editor":"","city":"","email":"","telegram":"https://t.me/kyivfrontline"}
+{
+  "siteUrl": "https://the-kyiv-frontline.chivalrousvanilla3.chatgpt.site",
+  "publisher": "",
+  "editor": "",
+  "city": "",
+  "email": "",
+  "telegram": "https://t.me/kyivfrontline",
+  "radarApiBase": "",
+  "ads": {
+    "enabled": false,
+    "provider": "adsense",
+    "adsenseClient": "",
+    "slots": {
+      "home_mid_1": {
+        "enabled": true,
+        "slotId": "",
+        "sponsor": null
+      },
+      "home_mid_2": {
+        "enabled": true,
+        "slotId": "",
+        "sponsor": null
+      },
+      "home_wire_infeed": {
+        "enabled": true,
+        "slotId": "",
+        "sponsor": null
+      },
+      "article_inline": {
+        "enabled": true,
+        "slotId": "",
+        "sponsor": null
+      },
+      "article_bottom": {
+        "enabled": true,
+        "slotId": "",
+        "sponsor": null
+      },
+      "article_sidebar_sticky": {
+        "enabled": true,
+        "slotId": "",
+        "sponsor": null
+      }
+    }
+  }
+}

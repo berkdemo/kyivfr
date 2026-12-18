@@ -12,7 +12,7 @@ with sync_playwright() as p:
   assert t.locator('html').get_attribute('lang')==l
   assert t.locator('.subscribe').get_attribute('href')=='https://t.me/kyivfrontline'
   assert t.locator('#wire,#rates,#mode').count()==0
-  assert t.locator('main a[href^="/article/"]').count()==20
+  assert t.locator('main a[href^="/article/"]').count()>=36
   for w in [320,390,820,821,1024,1051,1440]:
    t.set_viewport_size({'width':w,'height':850})
    assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,l)

@@ -1,2 +1,9 @@
 dist/
 node_modules/
+.env
+.env.*
+*.session*
+.dev.vars*
+.wrangler/
+__pycache__/
+.venv/

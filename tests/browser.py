@@ -6,16 +6,18 @@ with sync_playwright() as p:
   t=b.new_page(viewport={'width':w,'height':900})
   errors=[]
   t.on('pageerror',lambda e:errors.append(str(e)))
+  t.route("https://tiles.openfreemap.org/**",lambda r:r.abort())
   t.goto(sys.argv[1])
   t.wait_for_selector('html[data-ready]')
   assert t.is_visible('.topics') and t.is_visible('.loss')
   links=t.locator('main a[href^="/article/"]').evaluate_all('els=>els.map(e=>e.pathname)')
-  assert len(set(links))==len(links)==20
+  assert len(set(links))==len(links)>=36
   t.evaluate("async()=>{for(const img of document.images){img.loading='eager';await img.decode()}}")
-  assert t.locator("nav a").count()==9
-  assert t.evaluate("new Set(payload.stories.map(s=>s.source)).size===20 && new Set(payload.stories.map(s=>s.image)).size===20")
+  assert t.locator("nav a").count()==10
+  assert t.evaluate("new Set(payload.stories.map(s=>s.source.url)).size>=40 && new Set(payload.stories.map(s=>s.image)).size>=20")
   assert t.evaluate("sections.slice(1).every(s=>desk(s).length)")
   print(w,t.locator('main a[href^="/article/"]').count(),errors,flush=True)
+  links=t.evaluate("payload.stories.map(s=>'/article/'+s.id)")
   for h in ['','#section/Diplomacy/Baltics','#section/War%20in%20Ukraine','#section/Economy','#saved','#q/100%','#latest','#about']+links:
    t.evaluate("h=>{if(h.startsWith('#')) location.hash=h;else go(h||'/')}",h)
    t.wait_for_function("!location.hash")

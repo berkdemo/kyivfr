@@ -33,7 +33,7 @@ with sync_playwright() as p:
  t.keyboard.press('Escape')
  assert not t.evaluate("document.activeElement.id==='query'")
  t.fill('#query','');t.click('[data-section="Kyiv"]')
- assert t.locator('.news').count()==2
+ assert t.locator('.news').count()==t.evaluate("desk('Kyiv').length")
  t.fill('#date','2020-01-01');assert not t.locator('.news').count()
  t.select_option('#sort','newest')
  assert 'sort=newest' in t.url
@@ -45,7 +45,7 @@ with sync_playwright() as p:
  assert 'Вихідні дані' in t.inner_text('main')
  for key in ['rss','rss-tr','rss-uk','sitemap']:
   x=E.fromstring(t.evaluate('async path=>{const r=await fetch(path);if(!r.ok)throw Error(r.status);return r.text()}', '/'+key+'.xml'))
-  if key!='sitemap':assert len(x.findall('.//item'))==20
+  if key!='sitemap':assert len(x.findall('.//item'))==t.evaluate("payload.stories.length")
  t.route('**/data/*.json',lambda r:r.abort())
  visit('/?lang=tr')
  assert t.locator('.feature').count()==1

@@ -22,3 +22,17 @@ Illustrative photographs from [Unsplash](https://unsplash.com/license), resized 
 - photo-67.webp · [Margo Evardson](https://unsplash.com/photos/tallinn-old-town-with-st-olafs-church-spire-0otuLUgm4aA)
 - photo-42.webp · [Felix Mooneeram](https://unsplash.com/photos/red-cinema-chair-evlkOfkQ5rE)
 - photo-38.webp · [Ian Taylor](https://unsplash.com/photos/blue-and-red-cargo-ship-on-sea-during-daytime-jOqJbvo1P9g)
+
+- photo-3.webp · [Nadin Nandin](https://unsplash.com/photos/historic-cityscape-with-a-church-on-a-hill-at-sunset-e6AheYr3xYk)
+
+- photo-9.webp · [Melina Dominic Streit](https://unsplash.com/photos/a-blue-and-yellow-flag-waves-on-a-flagpole-IgyFoCZZYhE)
+
+- photo-15.webp · [Natalie Dunn](https://unsplash.com/photos/european-union-flag-on-modern-building-facade-jXoIwvg9HM8)
+
+- photo-73.webp · [mali desha](https://unsplash.com/photos/demolished-building-with-broken-windows-and-rubble-ppyxyLK7aX8)
+
+- photo-art.webp · [Unsplash](https://images.unsplash.com/photo-1513364776144-60967b0f800f)
+
+- photo-city.webp · [Unsplash](https://images.unsplash.com/photo-1511818966892-d7d671e672a2)
+
+- photo-hills.webp · [Unsplash](https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05)

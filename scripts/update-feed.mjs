@@ -172,7 +172,7 @@ export function update(input) {
   const paths = [
     "/",
     "/about",
-    "/latest",
+    "/latest","/radar",
     ...desks.map((d) => "/section/" + d.toLowerCase().replaceAll(" ", "-")),
   ];
   write(

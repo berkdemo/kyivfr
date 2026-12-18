@@ -23,6 +23,7 @@ try {
           : "index.html",
     });
   });
+  await p.addInitScript(()=>window.prebuilding=true);
   await p.goto(base);
   await p.waitForSelector("html[data-ready]", { timeout: 3000 });
   const out = "dist";
@@ -37,7 +38,7 @@ try {
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(prior, JSON.stringify(expected));
   for (const f of [
-    "media",
+    "media","vendor","radar.css","radar-core.js","newsroom.js",
     "data",
     "app.js",
     "language.js",
@@ -53,7 +54,7 @@ try {
     fs.cpSync(f, out + "/" + f, { recursive: true });
   const paths = await p.evaluate(() => [
     "/",
-    "/latest",
+    "/latest","/radar",
     "/about",
     "/search",
     "/saved",
@@ -74,6 +75,7 @@ try {
     fs.mkdirSync(out + path, { recursive: true });
     fs.writeFileSync(out + path + "/index.html", html);
   }
+  fs.copyFileSync(out+"/radar/index.html",out+"/radar.html");
   if (errors.length) throw Error(errors.join(","));
   console.log(paths.length, "pages built");
 } finally {

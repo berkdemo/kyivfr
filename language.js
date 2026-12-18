@@ -224,3 +224,72 @@ function losses(data) {
   link.href = safe(data.sourceUrl);
   link.textContent = tr("Official report") + " · " + date;
 }
+for(const line of `Live Radar|Canlı radar|Радар наживо
+Air alerts & reported threats|Hava alarmları ve bildirilen tehditler|Повітряні тривоги та повідомлення
+Full screen radar|Tam ekran radar|Радар на весь екран
+Demo · Simulated alerts, not live|Demo · Örnek alarmlar, canlı değil|Демо · Змодельовані, не реальні тривоги
+Connecting|Bağlanıyor|З’єднання
+Reconnecting|Yeniden bağlanıyor|Повторне з’єднання
+Live|Canlı|Наживо
+Refresh|Yenile|Оновити
+Reset view|Görünümü sıfırla|Початковий вигляд
+Center on Kyiv|Kıyiv’e git|До Києва
+Editorial Light|Açık harita|Світла мапа
+Tactical Dark|Koyu harita|Темна мапа
+Satellite|Uydu|Супутник
+Map style|Harita türü|Стиль мапи
+Zoom in|Yakınlaştır|Збільшити
+Zoom out|Uzaklaştır|Зменшити
+Full alerts|Tam alarm|Повні
+Partial|Kısmi|Часткові
+No alert|Alarm yok|Без тривоги
+Threats|Tehditler|Загрози
+Alerts|Alarmlar|Тривоги
+Layers & legend|Katmanlar ve lejant|Шари й легенда
+Regions|Bölgeler|Регіони
+Districts|İlçeler|Райони
+Aerial threats|Hava tehditleri|Повітряні загрози
+Heading vectors|Yön çizgileri|Вектори напрямку
+No-alert tint|Alarmsız bölge rengi|Колір без тривоги
+Sound for watched regions|İzlenen bölgelerde ses|Звук для обраних регіонів
+Air raid alert|Hava saldırısı alarmı|Повітряна тривога
+Partial alert|Kısmi alarm|Часткова тривога
+No active alert|Aktif alarm yok|Немає активної тривоги
+Occupied / special status|İşgal altında / özel durum|Окупація / особливий статус
+Unknown|Bilinmiyor|Невідомо
+Artillery threat|Topçu tehdidi|Загроза артобстрілу
+Urban combat|Sokak çatışması|Вуличні бої
+Chemical threat|Kimyasal tehdit|Хімічна загроза
+Nuclear threat|Nükleer tehdit|Ядерна загроза
+Strike UAV|Saldırı İHA’sı|Ударний БпЛА
+Cruise missile|Seyir füzesi|Крилата ракета
+Ballistic missile|Balistik füze|Балістична ракета
+Guided bomb|Güdümlü bomba|Керована авіабомба
+Recon UAV|Keşif İHA’sı|Розвідувальний БпЛА
+Watch region|Bölgeyi izle|Стежити за регіоном
+Watching|İzleniyor|В обраному
+Filter region or district|Bölge veya ilçe ara|Пошук області чи району
+Nothing reported|Bildirim yok|Немає повідомлень
+Unavailable|Erişilemiyor|Недоступно
+No matches|Sonuç yok|Нічого не знайдено
+Toggle panel|Paneli aç veya kapat|Перемкнути панель
+Close|Kapat|Закрити
+Reported heading|Bildirilen yön|Повідомлений напрямок
+Reports show approximate areas, not verified flight paths. Follow official civil defense instructions and local sirens.|Bildirimler yaklaşık bölgelerdir, doğrulanmış uçuş yolları değildir. Resmî sivil savunma talimatlarına ve yerel sirenlere uyun.|Повідомлення показують приблизні райони, а не перевірені траєкторії. Виконуйте вказівки цивільного захисту та реагуйте на місцеві сирени.
+Simulation|Simülasyon|Симуляція
+Boundary map|Sınır haritası|Мапа меж
+Map of Ukraine|Ukrayna haritası|Мапа України
+Use buttons to zoom|Yakınlaştırmak için düğmeleri kullanın|Масштаб змінюється кнопками
+min ago|dk önce|хв тому
+s ago|sn önce|с тому
+War in Ukraine & Defense|Ukrayna’da savaş ve savunma|Війна в Україні та оборона
+Energy & Economy|Enerji ve ekonomi|Енергетика та економіка
+In focus & analysis|Gündem ve analiz|У фокусі та аналітика
+Culture & Society|Kültür ve toplum|Культура та суспільство
+Newsroom wire|Haber akışı|Стрічка новин
+Load more stories|Daha fazla haber yükle|Завантажити більше
+View all Defense|Tüm savunma haberleri|Усі новини оборони
+Advertisement|Reklam|Реклама
+Background|Arka plan|Контекст`.split('\n')){
+ const [key,t,u]=line.split('|');dictionary[key]=[t,u]
+}

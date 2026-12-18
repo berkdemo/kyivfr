@@ -1,5 +1,341 @@
 [
   {
+    "id": "what-kyiv-s-world-heritage-listing-covers",
+    "publishedAt": "2026-12-18T03:54:08Z",
+    "desk": "Kyiv",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "Heritage",
+    "image": "media/photo-3.webp",
+    "alt": "Historic cityscape with a church on a hill at sunset",
+    "imageCredit": {
+      "name": "Nadin Nandin",
+      "url": "https://unsplash.com/photos/historic-cityscape-with-a-church-on-a-hill-at-sunset-e6AheYr3xYk"
+    },
+    "source": {
+      "name": "UNESCO",
+      "url": "https://whc.unesco.org/en/list/527/"
+    },
+    "translations": {
+      "en": {
+        "title": "What Kyiv’s World Heritage listing covers",
+        "deck": "Saint Sophia Cathedral shares a listing with the Kyiv-Pechersk Lavra.",
+        "body": [
+          "UNESCO also includes the cathedral’s related monastic buildings."
+        ],
+        "alt": "Historic cityscape with a church on a hill at sunset",
+        "topic": "Heritage"
+      },
+      "tr": {
+        "title": "Kıyiv’in Dünya Mirası kaydı neleri kapsıyor?",
+        "deck": "Azize Sofya Katedrali ve Peçersk Lavrası aynı kayıtta yer alıyor.",
+        "body": [
+          "UNESCO katedrale bağlı manastır yapılarını da kapsama alıyor."
+        ],
+        "alt": "Tepede kilise ve gün batımı",
+        "topic": "Miras"
+      },
+      "uk": {
+        "title": "Що охоплює київська пам’ятка Світової спадщини",
+        "deck": "Софія Київська та Києво-Печерська лавра входять до одного запису.",
+        "body": [
+          "ЮНЕСКО також включає пов’язані із собором монастирські споруди."
+        ],
+        "alt": "Церква на пагорбі на заході сонця",
+        "topic": "Спадщина"
+      }
+    }
+  },
+  {
+    "id": "the-paintings-inside-saint-sophia",
+    "publishedAt": "2026-12-18T03:54:08Z",
+    "desk": "Kyiv",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "Heritage",
+    "image": "media/photo-art.webp",
+    "alt": "Art supplies",
+    "imageCredit": {
+      "name": "Unsplash",
+      "url": "https://images.unsplash.com/photo-1513364776144-60967b0f800f"
+    },
+    "source": {
+      "name": "UNESCO",
+      "url": "https://whc.unesco.org/en/list/527/"
+    },
+    "translations": {
+      "en": {
+        "title": "The paintings inside Saint Sophia",
+        "deck": "Kyiv’s cathedral preserves eleventh-century mosaics and frescoes.",
+        "body": [
+          "The monumental figure of the praying Virgin occupies the central apse."
+        ],
+        "alt": "Art supplies",
+        "topic": "Heritage"
+      },
+      "tr": {
+        "title": "Azize Sofya’nın duvar resimleri",
+        "deck": "Kıyiv’deki katedralde 11.",
+        "body": [
+          "yüzyıldan mozaikler ve freskler korunuyor. Ana apsiste dua eden Meryem’in anıtsal tasviri yer alıyor."
+        ],
+        "alt": "Resim malzemeleri",
+        "topic": "Miras"
+      },
+      "uk": {
+        "title": "Розписи Софії Київської",
+        "deck": "Собор зберігає мозаїки й фрески XI століття.",
+        "body": [
+          "У центральній апсиді височіє постать Богородиці Оранти."
+        ],
+        "alt": "Матеріали для малювання",
+        "topic": "Спадщина"
+      }
+    }
+  },
+  {
+    "id": "the-caves-beneath-kyiv-s-monastery",
+    "publishedAt": "2026-12-18T03:54:08Z",
+    "desk": "Kyiv",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "Heritage",
+    "image": "media/photo-0.webp",
+    "alt": "a view of a city with a statue in the middle",
+    "imageCredit": {
+      "name": "Glib Albovsky",
+      "url": "https://unsplash.com/photos/a-view-of-a-city-with-a-statue-in-the-middle-sbPI02mZqxs"
+    },
+    "source": {
+      "name": "UNESCO",
+      "url": "https://whc.unesco.org/en/list/527/"
+    },
+    "translations": {
+      "en": {
+        "title": "The caves beneath Kyiv’s monastery",
+        "deck": "The Lavra grew around a monastic community in the eleventh century.",
+        "body": [
+          "Its underground passages and churches form part of a complex overlooking the Dnipro."
+        ],
+        "alt": "a view of a city with a statue in the middle",
+        "topic": "Heritage"
+      },
+      "tr": {
+        "title": "Kıyiv’deki manastırın altındaki mağaralar",
+        "deck": "Lavra 11.",
+        "body": [
+          "yüzyılda bir keşiş topluluğunun çevresinde gelişti. Yeraltı geçitleri ve kiliseler Dinyeper’e bakan kompleksin parçası."
+        ],
+        "alt": "Kıyiv Bağımsızlık Meydanı",
+        "topic": "Miras"
+      },
+      "uk": {
+        "title": "Печери київського монастиря",
+        "deck": "Лавра виросла навколо чернечої громади XI століття.",
+        "body": [
+          "Підземні ходи та церкви є частиною комплексу над Дніпром."
+        ],
+        "alt": "Майдан Незалежності у Києві",
+        "topic": "Спадщина"
+      }
+    }
+  },
+  {
+    "id": "how-lviv-s-streets-preserve-a-medieval-plan",
+    "publishedAt": "2026-12-18T03:54:08Z",
+    "desk": "Culture",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "Heritage",
+    "image": "media/photo-city.webp",
+    "alt": "Architectural detail",
+    "imageCredit": {
+      "name": "Unsplash",
+      "url": "https://images.unsplash.com/photo-1511818966892-d7d671e672a2"
+    },
+    "source": {
+      "name": "UNESCO",
+      "url": "https://whc.unesco.org/en/list/865/"
+    },
+    "translations": {
+      "en": {
+        "title": "How Lviv’s streets preserve a medieval plan",
+        "deck": "Market Square anchors the historic center.",
+        "body": [
+          "The surrounding streets trace the city’s development as a trading hub."
+        ],
+        "alt": "Architectural detail",
+        "topic": "Heritage"
+      },
+      "tr": {
+        "title": "Lviv sokaklarında Orta Çağ’ın izleri",
+        "deck": "Tarihî merkezin kalbinde Pazar Meydanı yer alıyor.",
+        "body": [
+          "Çevredeki sokaklar kentin ticaret merkezi olarak gelişimini yansıtıyor."
+        ],
+        "alt": "Mimari ayrıntı",
+        "topic": "Miras"
+      },
+      "uk": {
+        "title": "Середньовічний план у вулицях Львова",
+        "deck": "Серцем історичного центру є площа Ринок.",
+        "body": [
+          "Навколишні вулиці відображають розвиток міста як осередку торгівлі."
+        ],
+        "alt": "Архітектурна деталь",
+        "topic": "Спадщина"
+      }
+    }
+  },
+  {
+    "id": "odesa-s-port-shaped-its-historic-center",
+    "publishedAt": "2026-12-18T03:54:08Z",
+    "desk": "Culture",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "Heritage",
+    "image": "media/photo-36.webp",
+    "alt": "red and blue cargo ship on body of water during daytime",
+    "imageCredit": {
+      "name": "william william",
+      "url": "https://unsplash.com/photos/red-and-blue-cargo-ship-on-body-of-water-during-daytime-NndKt2kF1L4"
+    },
+    "source": {
+      "name": "UNESCO",
+      "url": "https://whc.unesco.org/en/list/1703/"
+    },
+    "translations": {
+      "en": {
+        "title": "Odesa’s port shaped its historic center",
+        "deck": "The street grid connects the city to the Black Sea.",
+        "body": [
+          "UNESCO inscribed the historic center in 2023."
+        ],
+        "alt": "red and blue cargo ship on body of water during daytime",
+        "topic": "Heritage"
+      },
+      "tr": {
+        "title": "Odesa’nın tarihî merkezini liman şekillendirdi",
+        "deck": "Sokak ağı kenti Karadeniz’e bağlıyor.",
+        "body": [
+          "UNESCO tarihî merkezi 2023’te listeye aldı."
+        ],
+        "alt": "Limanda yük gemisi",
+        "topic": "Miras"
+      },
+      "uk": {
+        "title": "Як порт сформував історичний центр Одеси",
+        "deck": "Мережа вулиць поєднує місто з Чорним морем.",
+        "body": [
+          "ЮНЕСКО внесла історичний центр до списку у 2023 році."
+        ],
+        "alt": "Вантажне судно в порту",
+        "topic": "Спадщина"
+      }
+    }
+  },
+  {
+    "id": "why-the-beech-forests-cross-national-boundaries",
+    "publishedAt": "2026-12-18T03:54:08Z",
+    "desk": "Culture",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "Heritage",
+    "image": "media/photo-hills.webp",
+    "alt": "Misty hills",
+    "imageCredit": {
+      "name": "Unsplash",
+      "url": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05"
+    },
+    "source": {
+      "name": "UNESCO",
+      "url": "https://whc.unesco.org/en/list/1133/"
+    },
+    "translations": {
+      "en": {
+        "title": "Why the beech forests cross national boundaries",
+        "deck": "Ukraine’s Carpathian forests belong to a shared European heritage site.",
+        "body": [
+          "The protected areas document the spread of beech after the last Ice Age."
+        ],
+        "alt": "Misty hills",
+        "topic": "Heritage"
+      },
+      "tr": {
+        "title": "Kayın ormanları sınırları aşıyor",
+        "deck": "Ukrayna Karpatları’ndaki ormanlar ortak Avrupa mirasının parçası.",
+        "body": [
+          "Korunan alanlar son buzul çağı sonrası kayının yayılışını gösteriyor."
+        ],
+        "alt": "Sisli tepeler",
+        "topic": "Miras"
+      },
+      "uk": {
+        "title": "Чому букові ліси об’єднують різні країни",
+        "deck": "Ліси Українських Карпат належать до спільного європейського об’єкта спадщини.",
+        "body": [
+          "Заповідні ділянки свідчать про поширення бука після льодовикового періоду."
+        ],
+        "alt": "Пагорби в тумані",
+        "topic": "Спадщина"
+      }
+    }
+  },
+  {
+    "id": "ukraine-reports-strikes-along-the-m-14",
+    "publishedAt": "2026-12-17T22:30:00Z",
+    "desk": "War in Ukraine",
+    "war": true,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-30.webp",
+    "alt": "white truck on road during daytime",
+    "imageCredit": {
+      "name": "Gabriel Santos",
+      "url": "https://unsplash.com/photos/white-truck-on-road-during-daytime-GBVDilE8yvI"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-ato/4196143-ukraines-defense-forces-strike-nearly-100-targets-along-key-russian-route-to-crimea-in-one-month.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Ukraine reports strikes along the M-14",
+        "deck": "The military puts the monthly total at nearly 100 targets.",
+        "body": [
+          "The highway connects Russian supply routes to Crimea."
+        ],
+        "alt": "white truck on road during daytime",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Ukrayna M-14 boyunca saldırılar düzenlediğini bildirdi",
+        "deck": "Ordu bir ayda yaklaşık 100 hedefin vurulduğunu açıkladı.",
+        "body": [
+          "Yol, Rus ikmal hatlarını Kırım’a bağlıyor."
+        ],
+        "alt": "Yolda beyaz kamyon",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Україна повідомила про удари вздовж М-14",
+        "deck": "За місяць уражено майже 100 цілей, повідомили військові.",
+        "body": [
+          "Траса сполучає російські шляхи постачання з Кримом."
+        ],
+        "alt": "Біла вантажівка на дорозі",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
     "id": "washington-2026-12-17",
     "legacyId": 26121701,
     "publishedAt": "2026-12-17T21:38:00.000Z",
@@ -49,6 +385,54 @@
           "Дипломати закликали Європу і США продовжувати координацію. Нових рішень Конгресу щодо фінансування не було."
         ],
         "alt": "Купол Капітолія США"
+      }
+    }
+  },
+  {
+    "id": "latvia-and-ukraine-discuss-arms-production",
+    "publishedAt": "2026-12-17T21:00:00Z",
+    "desk": "Defense",
+    "war": true,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-9.webp",
+    "alt": "A blue and yellow flag waves on a flagpole",
+    "imageCredit": {
+      "name": "Melina Dominic Streit",
+      "url": "https://unsplash.com/photos/a-blue-and-yellow-flag-waves-on-a-flagpole-IgyFoCZZYhE"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-polytics/4196505-khmara-melnis-discuss-defense-industry-development-support-for-ukraine-next-year.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Latvia and Ukraine discuss arms production",
+        "deck": "The two defense ministers discussed industrial cooperation.",
+        "body": [
+          "Ukraine’s battlefield experience informed the talks."
+        ],
+        "alt": "A blue and yellow flag waves on a flagpole",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Letonya ve Ukrayna silah üretimini görüştü",
+        "deck": "İki savunma bakanı sanayi işbirliğini ele aldı.",
+        "body": [
+          "Ukrayna’nın cephe deneyimi görüşmelere yön verdi."
+        ],
+        "alt": "Ukrayna bayrağı",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Латвія та Україна обговорили виробництво зброї",
+        "deck": "Міністри оборони обговорили промислову співпрацю.",
+        "body": [
+          "Йшлося про застосування бойового досвіду України."
+        ],
+        "alt": "Прапор України",
+        "topic": "Новини"
       }
     }
   },
@@ -265,6 +649,102 @@
     }
   },
   {
+    "id": "romania-reports-sabotage-attempts-against-energy-sites",
+    "publishedAt": "2026-12-17T19:27:00Z",
+    "desk": "Energy",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-16.webp",
+    "alt": "The Riddarholmen Church spire rising above the Stockholm waterfront under a purple sky",
+    "imageCredit": {
+      "name": "Raphael Andres",
+      "url": "https://unsplash.com/photos/riddarholmen-church-spire-in-stockholm-3cwvFD-YPtk"
+    },
+    "source": {
+      "name": "Ukrainska Pravda",
+      "url": "https://www.pravda.com.ua/eng/news/2026/12/17/8068276/"
+    },
+    "translations": {
+      "en": {
+        "title": "Romania reports sabotage attempts against energy sites",
+        "deck": "Bucharest attributes the attempts to Russian coordination.",
+        "body": [
+          "Military and commercial sites were also among the reported targets."
+        ],
+        "alt": "The Riddarholmen Church spire rising above the Stockholm waterfront under a purple sky",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Romanya enerji tesislerine sabotaj girişimlerini bildirdi",
+        "deck": "Bükreş girişimleri Rusya’nın koordine ettiğini belirtti.",
+        "body": [
+          "Hedefler arasında askerî ve ticari tesisler de vardı."
+        ],
+        "alt": "Stockholm kıyısı",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Румунія повідомила про спроби диверсій на енергооб’єктах",
+        "deck": "Бухарест заявив про координацію дій з боку Росії.",
+        "body": [
+          "Серед цілей були також військові й комерційні об’єкти."
+        ],
+        "alt": "Набережна Стокгольма",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
+    "id": "israel-expands-defense-export-approvals-media-report",
+    "publishedAt": "2026-12-17T19:24:00Z",
+    "desk": "Defense",
+    "war": true,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-13.webp",
+    "alt": "European union flag reflected on modern building glass",
+    "imageCredit": {
+      "name": "Fabian Kleiser",
+      "url": "https://unsplash.com/photos/european-union-flag-reflected-on-modern-building-glass-PvjMWiOOCkw"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-ato/4196488-israel-expands-defense-export-licenses-to-ukraine-media.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Israel expands defense export approvals, media report",
+        "deck": "The licenses mainly cover counter-drone systems.",
+        "body": [
+          "Approval allows exports but does not confirm delivery."
+        ],
+        "alt": "European union flag reflected on modern building glass",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Basına göre İsrail savunma ihracat izinlerini artırdı",
+        "deck": "İzinler ağırlıkla İHA savunma sistemlerini kapsıyor.",
+        "body": [
+          "İzin verilmesi teslimatın gerçekleştiğini göstermiyor."
+        ],
+        "alt": "Binada AB bayrağı",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Ізраїль розширює видачу експортних дозволів, пишуть ЗМІ",
+        "deck": "Переважно йдеться про засоби протидії дронам.",
+        "body": [
+          "Дозвіл на експорт ще не свідчить про постачання."
+        ],
+        "alt": "Прапор ЄС на будівлі",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
     "id": "zaporizhzhia-2026-12-17",
     "legacyId": 26121708,
     "publishedAt": "2026-12-17T19:03:00.000Z",
@@ -371,6 +851,102 @@
     }
   },
   {
+    "id": "could-europe-and-ukraine-develop-a-patriot-alternative",
+    "publishedAt": "2026-12-17T18:22:00Z",
+    "desk": "Defense",
+    "war": true,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-45.webp",
+    "alt": "Nato flag flying above a classical statue with a bear",
+    "imageCredit": {
+      "name": "Amir Arsalan Shamsabadi",
+      "url": "https://unsplash.com/photos/nato-flag-flying-above-a-classical-statue-with-a-bear-HKomK97QM9s"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-ato/4196466-ukraine-could-develop-patriot-alternative-with-europe-but-cost-of-interceptors-must-be-reduced-expert.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Could Europe and Ukraine develop a Patriot alternative?",
+        "deck": "European technology could complement Ukrainian experience against ballistic missiles.",
+        "body": [
+          "The cost of development remains an obstacle."
+        ],
+        "alt": "Nato flag flying above a classical statue with a bear",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Avrupa ve Ukrayna Patriot’a alternatif geliştirebilir mi?",
+        "deck": "Avrupa teknolojisi Ukrayna’nın balistik füzelere karşı deneyimini tamamlayabilir.",
+        "body": [
+          "Geliştirme maliyeti hâlâ engel."
+        ],
+        "alt": "Heykel üzerinde NATO bayrağı",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Чи можуть Європа й Україна створити альтернативу Patriot?",
+        "deck": "Європейські технології можуть доповнити український досвід протидії балістиці.",
+        "body": [
+          "Перешкодою залишається вартість розробки."
+        ],
+        "alt": "Прапор НАТО над скульптурою",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
+    "id": "eu-approves-nearly-3-2-billion-for-joint-defense-projects",
+    "publishedAt": "2026-12-17T18:12:00Z",
+    "desk": "Economy",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-15.webp",
+    "alt": "European union flag on modern building facade",
+    "imageCredit": {
+      "name": "Natalie Dunn",
+      "url": "https://unsplash.com/photos/european-union-flag-on-modern-building-facade-jXoIwvg9HM8"
+    },
+    "source": {
+      "name": "Ukrainska Pravda",
+      "url": "https://www.pravda.com.ua/eng/news/2026/12/17/8068264/"
+    },
+    "translations": {
+      "en": {
+        "title": "EU approves nearly €3.2 billion for joint defense projects",
+        "deck": "The second funding round covers projects with Ukraine.",
+        "body": [
+          "The financing takes the form of long-term loans."
+        ],
+        "alt": "European union flag on modern building facade",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "AB ortak savunma projelerine yaklaşık 3,2 milyar avro ayırdı",
+        "deck": "İkinci tur Ukrayna ile yürütülen projeleri kapsıyor.",
+        "body": [
+          "Finansman uzun vadeli kredi olarak sağlanacak."
+        ],
+        "alt": "Binada AB bayrağı",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "ЄС схвалив майже 3,2 млрд євро на спільні оборонні проєкти",
+        "deck": "Другий раунд охоплює проєкти з Україною.",
+        "body": [
+          "Фінансування нададуть у формі довгострокових кредитів."
+        ],
+        "alt": "Прапор ЄС на будівлі",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
     "id": "shipping-2026-12-17",
     "legacyId": 26121711,
     "publishedAt": "2026-12-17T18:00:00.000Z",
@@ -424,6 +1000,54 @@
     }
   },
   {
+    "id": "second-drone-strike-hits-rescue-workers-in-zaporizhzhia",
+    "publishedAt": "2026-12-17T17:43:00Z",
+    "desk": "War in Ukraine",
+    "war": true,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-10.webp",
+    "alt": "blue and yellow striped country flag",
+    "imageCredit": {
+      "name": "Max Kukurudziak",
+      "url": "https://unsplash.com/photos/blue-and-yellow-striped-country-flag-qbc3Zmxw0G8"
+    },
+    "source": {
+      "name": "Ukrainska Pravda",
+      "url": "https://www.pravda.com.ua/eng/news/2026/12/17/8068261/"
+    },
+    "translations": {
+      "en": {
+        "title": "Second drone strike hits rescue workers in Zaporizhzhia",
+        "deck": "Five people were injured in the repeat attack.",
+        "body": [
+          "All five were taken to hospital on December 17."
+        ],
+        "alt": "blue and yellow striped country flag",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Zaporijya’da ikinci İHA saldırısı kurtarma ekiplerini vurdu",
+        "deck": "İkinci saldırıda beş kişi yaralandı.",
+        "body": [
+          "Yaralıların tamamı 17 Aralık’ta hastaneye kaldırıldı."
+        ],
+        "alt": "Ukrayna bayrağı",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Повторний удар дроном у Запоріжжі припав на рятувальників",
+        "deck": "Під час повторної атаки поранено п’ятьох людей.",
+        "body": [
+          "Усіх шпиталізували 17 грудня."
+        ],
+        "alt": "Прапор України",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
     "id": "germany-2026-12-17",
     "legacyId": 26121712,
     "publishedAt": "2026-12-17T17:42:00.000Z",
@@ -473,6 +1097,54 @@
           "Україна поділиться бойовим досвідом, а Німеччина досвідом військової освіти, багатонаціональних операцій та процедур НАТО."
         ],
         "alt": "Панорама Берліна"
+      }
+    }
+  },
+  {
+    "id": "kyiv-seeks-ceasefire-beyond-the-holidays",
+    "publishedAt": "2026-12-17T17:21:00Z",
+    "desk": "Diplomacy",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-76.webp",
+    "alt": "aerial view photography of city beside body of water",
+    "imageCredit": {
+      "name": "Shai Pal",
+      "url": "https://unsplash.com/photos/aerial-view-photography-of-city-beside-body-of-water-yBJuiaMHlsk"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-polytics/4196455-ukraine-insists-on-extending-ceasefire-beyond-new-year-holidays-mfa.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Kyiv seeks ceasefire beyond the holidays",
+        "deck": "Ukraine wants a pause to continue after New Year.",
+        "body": [
+          "Officials describe the proposed truce as a test of Moscow’s intentions."
+        ],
+        "alt": "aerial view photography of city beside body of water",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Kıyiv ateşkesin yılbaşından sonra sürmesini istiyor",
+        "deck": "Ukrayna çatışmaların yılbaşından sonra da durmasını istiyor.",
+        "body": [
+          "Yetkililere göre ateşkes Moskova’nın niyetini gösterecek."
+        ],
+        "alt": "Deniz kıyısında şehir",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Київ наполягає на продовженні тиші після свят",
+        "deck": "Україна прагне зберегти перемир’я після Нового року.",
+        "body": [
+          "Посадовці називають його перевіркою намірів Москви."
+        ],
+        "alt": "Прибережне місто",
+        "topic": "Новини"
       }
     }
   },
@@ -579,6 +1251,198 @@
           "Серед документальних стрічок Укрінформ відзначив «Машину часу Майдану». Рейтинг із 2024 року також відзначає нові імена."
         ],
         "alt": "Червоні крісла кінозалу"
+      }
+    }
+  },
+  {
+    "id": "two-russians-plead-guilty-over-attacks-on-swiss-firms",
+    "publishedAt": "2026-12-17T16:21:00Z",
+    "desk": "Economy",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-1.webp",
+    "alt": "St. andrew&#x27;s church with green domes overlooks kyiv cityscape",
+    "imageCredit": {
+      "name": "Nadin Nandin",
+      "url": "https://unsplash.com/photos/st-andrews-church-with-green-domes-overlooks-kyiv-cityscape-ct8ubBP9qoM"
+    },
+    "source": {
+      "name": "Ukrainska Pravda",
+      "url": "https://www.pravda.com.ua/eng/news/2026/12/17/8068241/"
+    },
+    "translations": {
+      "en": {
+        "title": "Two Russians plead guilty over attacks on Swiss firms",
+        "deck": "Federal prosecutors linked the defendants to the 8Base group.",
+        "body": [
+          "The case concerns cyberattacks on businesses in Switzerland."
+        ],
+        "alt": "St. andrew&#x27;s church with green domes overlooks kyiv cityscape",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "İki Rus İsviçreli şirketlere yönelik saldırılarda suçunu kabul etti",
+        "deck": "Federal savcılar sanıkları 8Base grubuyla ilişkilendirdi.",
+        "body": [
+          "Dava İsviçre’deki işletmelere yönelik siber saldırıları kapsıyor."
+        ],
+        "alt": "Kıyiv’de Aziz Andreas Kilisesi",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Двоє росіян визнали провину в атаках на швейцарські компанії",
+        "deck": "Федеральні прокурори пов’язали обвинувачених із групою 8Base.",
+        "body": [
+          "Справа стосується кібератак на підприємства Швейцарії."
+        ],
+        "alt": "Андріївська церква в Києві",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
+    "id": "black-sea-left-out-of-russian-ceasefire-statement",
+    "publishedAt": "2026-12-17T16:20:00Z",
+    "desk": "Black Sea",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-38.webp",
+    "alt": "blue and red cargo ship on sea during daytime",
+    "imageCredit": {
+      "name": "Ian Taylor",
+      "url": "https://unsplash.com/photos/blue-and-red-cargo-ship-on-sea-during-daytime-jOqJbvo1P9g"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-ato/4196426-kremlin-says-holiday-ceasefire-will-cover-black-sea-only-if-ukraine-refrains-from-strikes.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Black Sea left out of Russian ceasefire statement",
+        "deck": "Moscow’s defense ministry outlined a holiday pause.",
+        "body": [
+          "Its text made no mention of shipping in the Black Sea."
+        ],
+        "alt": "blue and red cargo ship on sea during daytime",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Rusya’nın ateşkes açıklamasında Karadeniz yer almadı",
+        "deck": "Savunma Bakanlığı tatil dönemi için planını açıkladı.",
+        "body": [
+          "Metinde Karadeniz’deki gemi trafiğine değinilmedi."
+        ],
+        "alt": "Denizde konteyner gemisi",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "У заяві Росії про перемир’я немає згадки про Чорне море",
+        "deck": "Міноборони РФ описало паузу на свята.",
+        "body": [
+          "Про судноплавство в Чорному морі в тексті не йдеться."
+        ],
+        "alt": "Контейнеровоз у морі",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
+    "id": "iskander-component-factory-reportedly-halts-production",
+    "publishedAt": "2026-12-17T15:59:00Z",
+    "desk": "Defense",
+    "war": true,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-48.webp",
+    "alt": "city buildings near body of water during daytime",
+    "imageCredit": {
+      "name": "Florian Wehde",
+      "url": "https://unsplash.com/photos/city-buildings-near-body-of-water-during-daytime-1uWanmgkd5g"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-ato/4196419-russian-plant-producing-warheads-for-iskander-missiles-completely-halts-operations-general-staff.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Iskander component factory reportedly halts production",
+        "deck": "The Morozov plant is in Russia’s Leningrad region.",
+        "body": [
+          "Ukrainian forces targeted the facility on December 1."
+        ],
+        "alt": "city buildings near body of water during daytime",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "İskender parçaları üreten fabrikanın üretimi durdurduğu bildirildi",
+        "deck": "Morozov fabrikası Rusya’nın Leningrad bölgesinde bulunuyor.",
+        "body": [
+          "Ukrayna güçleri tesisi 1 Aralık’ta hedef aldı."
+        ],
+        "alt": "Berlin manzarası",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Завод деталей для «Іскандерів» зупинив виробництво, повідомляють ЗМІ",
+        "deck": "Завод імені Морозова розташований у Ленінградській області РФ.",
+        "body": [
+          "Українські сили атакували підприємство 1 грудня."
+        ],
+        "alt": "Панорама Берліна",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
+    "id": "kremlin-commissions-nuclear-weapons-poll-reports-say",
+    "publishedAt": "2026-12-17T15:35:00Z",
+    "desk": "Diplomacy",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-57.webp",
+    "alt": "The united states capitol building dome at sunset",
+    "imageCredit": {
+      "name": "Sebastian Schuster",
+      "url": "https://unsplash.com/photos/the-united-states-capitol-building-dome-at-sunset-GMCDmnG08X8"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-polytics/4196414-kremlin-orders-poll-on-russians-attitudes-toward-use-of-nuclear-weapons-in-ukraine-bloomberg.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Kremlin commissions nuclear weapons poll, reports say",
+        "deck": "Russia’s state pollster was asked about public attitudes to nuclear use in Ukraine.",
+        "body": [
+          "The reported aim was to inform official messaging."
+        ],
+        "alt": "The united states capitol building dome at sunset",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Basına göre Kremlin nükleer silah anketi istedi",
+        "deck": "Devlet araştırma kurumundan Ukrayna’da nükleer silah kullanımına bakışı ölçmesi istendi.",
+        "body": [
+          "Amaç resmî söyleme yön vermek."
+        ],
+        "alt": "ABD Kongre binası",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Кремль замовив опитування про ядерну зброю, пишуть ЗМІ",
+        "deck": "Державній службі доручили вивчити ставлення росіян до ядерного удару по Україні.",
+        "body": [
+          "Результати планують врахувати в офіційній риториці."
+        ],
+        "alt": "Купол Капітолія США",
+        "topic": "Новини"
       }
     }
   },
@@ -742,6 +1606,54 @@
     }
   },
   {
+    "id": "russian-bomb-hits-school-in-sloviansk",
+    "publishedAt": "2026-12-17T14:50:00Z",
+    "desk": "War in Ukraine",
+    "war": true,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-73.webp",
+    "alt": "Demolished building with broken windows and rubble",
+    "imageCredit": {
+      "name": "mali desha",
+      "url": "https://unsplash.com/photos/demolished-building-with-broken-windows-and-rubble-ppyxyLK7aX8"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-ato/4196389-russian-forces-drop-fab250-aerial-bomb-on-school-in-sloviansk.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Russian bomb hits school in Sloviansk",
+        "deck": "The strike hit the town center in Donetsk Oblast.",
+        "body": [
+          "Ukrinform identified the weapon as a FAB-250 aerial bomb."
+        ],
+        "alt": "Demolished building with broken windows and rubble",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Slovyansk’ta Rus bombası okula isabet etti",
+        "deck": "Saldırı Donetsk bölgesindeki kentin merkezini vurdu.",
+        "body": [
+          "Ukrinform kullanılan mühimmatın FAB-250 olduğunu bildirdi."
+        ],
+        "alt": "Hasarlı bina",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Російська авіабомба влучила у школу в Слов’янську",
+        "deck": "Удар припав на центр міста на Донеччині.",
+        "body": [
+          "За даними Укрінформу, росіяни скинули ФАБ-250."
+        ],
+        "alt": "Зруйнована будівля",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
     "id": "eu-accession-2026-12-17",
     "legacyId": 26121722,
     "publishedAt": "2026-12-17T14:28:00.000Z",
@@ -791,6 +1703,54 @@
           "Відкриття кластера починає переговори за його розділами. Щоб закрити їх, Україна ще має виконати відповідні умови."
         ],
         "alt": "Гран-Плас у Брюсселі"
+      }
+    }
+  },
+  {
+    "id": "lviv-court-extends-detention-in-parubiy-case",
+    "publishedAt": "2026-12-17T14:05:00Z",
+    "desk": "Culture",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-0.webp",
+    "alt": "a view of a city with a statue in the middle",
+    "imageCredit": {
+      "name": "Glib Albovsky",
+      "url": "https://unsplash.com/photos/a-view-of-a-city-with-a-statue-in-the-middle-sbPI02mZqxs"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-crime/4196366-court-extends-pretrial-detention-of-man-accused-of-parubiys-murder.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Lviv court extends detention in Parubiy case",
+        "deck": "The hearing took place on December 17.",
+        "body": [
+          "The defendant faces a murder charge and remains in custody pending trial."
+        ],
+        "alt": "a view of a city with a statue in the middle",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Lviv mahkemesi Parubiy davasında tutukluluğu uzattı",
+        "deck": "Duruşma 17 Aralık’ta yapıldı.",
+        "body": [
+          "Cinayetle suçlanan sanığın tutuklu yargılanmasına devam edilecek."
+        ],
+        "alt": "Kıyiv Bağımsızlık Meydanı",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Суд у Львові продовжив арешт у справі Парубія",
+        "deck": "Засідання відбулося 17 грудня.",
+        "body": [
+          "Обвинувачений у вбивстві залишатиметься під вартою."
+        ],
+        "alt": "Майдан Незалежності у Києві",
+        "topic": "Новини"
       }
     }
   },
@@ -848,6 +1808,54 @@
     }
   },
   {
+    "id": "six-injured-in-residential-area-of-zaporizhzhia",
+    "publishedAt": "2026-12-17T13:20:00Z",
+    "desk": "War in Ukraine",
+    "war": true,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-68.webp",
+    "alt": "red vehicle in timelapse photography",
+    "imageCredit": {
+      "name": "camilo jimenez",
+      "url": "https://unsplash.com/photos/red-vehicle-in-timelapse-photography-vGu08RYjO-s"
+    },
+    "source": {
+      "name": "Ukrinform",
+      "url": "https://www.ukrinform.net/rubric-ato/4196348-buildings-damaged-six-people-injured-as-russian-forces-strike-central-zaporizhzhia.html"
+    },
+    "translations": {
+      "en": {
+        "title": "Six injured in residential area of Zaporizhzhia",
+        "deck": "Russian forces struck a neighborhood in central Zaporizhzhia.",
+        "body": [
+          "The affected district was Voznesenivskyi."
+        ],
+        "alt": "red vehicle in timelapse photography",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Zaporijya’da yerleşim alanında altı yaralı",
+        "deck": "Rus güçleri kent merkezinde bir mahalleyi vurdu.",
+        "body": [
+          "Saldırı Voznesenivskıy ilçesinde gerçekleşti."
+        ],
+        "alt": "Hareket halindeki ambulans",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "У житловому кварталі Запоріжжя шестеро поранених",
+        "deck": "Російські сили вдарили по центру міста.",
+        "body": [
+          "Постраждав Вознесенівський район."
+        ],
+        "alt": "Швидка допомога в русі",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
     "id": "food-exports-2026-12-17",
     "legacyId": 26121726,
     "publishedAt": "2026-12-17T13:00:00.000Z",
@@ -897,6 +1905,102 @@
           "Зеленський заявив, що Росія блокує пропозицію Індії та партнерів про експорт продовольства морем. Україна готова до взаємних кроків для зниження напруженості."
         ],
         "alt": "Контейнеровоз у морі"
+      }
+    }
+  },
+  {
+    "id": "lukashenko-threatens-mobilization-in-belarus",
+    "publishedAt": "2026-12-17T12:50:00Z",
+    "desk": "Diplomacy",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-67.webp",
+    "alt": "Tallinn old town with st. olaf&#x27;s church spire",
+    "imageCredit": {
+      "name": "Margo Evardson",
+      "url": "https://unsplash.com/photos/tallinn-old-town-with-st-olafs-church-spire-0otuLUgm4aA"
+    },
+    "source": {
+      "name": "Ukrainska Pravda",
+      "url": "https://www.pravda.com.ua/eng/news/2026/12/17/8068201/"
+    },
+    "translations": {
+      "en": {
+        "title": "Lukashenko threatens mobilization in Belarus",
+        "deck": "He put the possible call-up at up to 700,000 people.",
+        "body": [
+          "He framed it as a response to a potential threat to Belarus."
+        ],
+        "alt": "Tallinn old town with st. olaf&#x27;s church spire",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Lukaşenko Belarus’ta seferberlik tehdidinde bulundu",
+        "deck": "700 bin kişiye kadar askere çağrılabileceğini söyledi.",
+        "body": [
+          "Bunu Belarus’a yönelik olası bir tehdide bağladı."
+        ],
+        "alt": "Tallinn eski şehri",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Лукашенко погрожує мобілізацією в Білорусі",
+        "deck": "Він назвав цифру до 700 тисяч людей.",
+        "body": [
+          "Умовою назвав можливу загрозу для Білорусі."
+        ],
+        "alt": "Старе місто Таллінна",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
+    "id": "no-azov-members-among-those-freed-commander-says",
+    "publishedAt": "2026-12-17T12:15:00Z",
+    "desk": "War in Ukraine",
+    "war": true,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-10.webp",
+    "alt": "blue and yellow striped country flag",
+    "imageCredit": {
+      "name": "Max Kukurudziak",
+      "url": "https://unsplash.com/photos/blue-and-yellow-striped-country-flag-qbc3Zmxw0G8"
+    },
+    "source": {
+      "name": "Ukrainska Pravda",
+      "url": "https://www.pravda.com.ua/eng/news/2026/12/17/8068194/"
+    },
+    "translations": {
+      "en": {
+        "title": "No Azov members among those freed, commander says",
+        "deck": "The releases took place on December 15 and 16.",
+        "body": [
+          "Denys Prokopenko said none of the 1,002 Ukrainians were from Azov."
+        ],
+        "alt": "blue and yellow striped country flag",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "Komutana göre serbest kalanlar arasında Azov mensubu yok",
+        "deck": "Tahliyeler 15 ve 16 Aralık’ta gerçekleşti.",
+        "body": [
+          "Denıs Prokopenko 1.002 Ukraynalı arasında Azov mensubu olmadığını söyledi."
+        ],
+        "alt": "Ukrayna bayrağı",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Серед звільнених немає азовців, повідомив командир",
+        "deck": "Звільнення відбулися 15 і 16 грудня.",
+        "body": [
+          "За словами Дениса Прокопенка, серед 1002 українців немає бійців «Азову»."
+        ],
+        "alt": "Прапор України",
+        "topic": "Новини"
       }
     }
   },
@@ -1003,6 +2107,102 @@
           "Він також повідомив про згоду ЄС фінансувати програму протидії балістичним ракетам Freyja. Суму не назвав."
         ],
         "alt": "Прапор ЄС на будівлі"
+      }
+    }
+  },
+  {
+    "id": "eu-restricts-short-stay-visas-for-russian-combatants",
+    "publishedAt": "2026-12-17T11:49:00Z",
+    "desk": "Diplomacy",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-14.webp",
+    "alt": "blue and yellow star flag",
+    "imageCredit": {
+      "name": "Christian Lue",
+      "url": "https://unsplash.com/photos/blue-and-yellow-star-flag-8Yw6tsB8tnc"
+    },
+    "source": {
+      "name": "Ukrainska Pravda",
+      "url": "https://www.pravda.com.ua/eng/news/2026/12/17/8068192/"
+    },
+    "translations": {
+      "en": {
+        "title": "EU restricts short-stay visas for Russian combatants",
+        "deck": "The measure bars Russian combatants from short-stay visas.",
+        "body": [
+          "Member states can also tighten checks on Russian diplomats."
+        ],
+        "alt": "blue and yellow star flag",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "AB Rus savaşçılara kısa süreli vizeyi yasakladı",
+        "deck": "Yasak kısa süreli ziyaret vizelerini kapsıyor.",
+        "body": [
+          "Üye devletler Rus diplomatlara yönelik denetimleri de artırabilecek."
+        ],
+        "alt": "AB bayrağı",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "ЄС заборонив короткострокові візи російським учасникам бойових дій",
+        "deck": "Обмеження стосується коротких поїздок.",
+        "body": [
+          "Країни ЄС також можуть посилити контроль за російськими дипломатами."
+        ],
+        "alt": "Прапор ЄС",
+        "topic": "Новини"
+      }
+    }
+  },
+  {
+    "id": "seized-funds-earmarked-for-military-equipment",
+    "publishedAt": "2026-12-17T11:47:00Z",
+    "desk": "Economy",
+    "war": false,
+    "slot": "standard",
+    "kind": "Brief",
+    "topic": "News",
+    "image": "media/photo-1.webp",
+    "alt": "St. andrew&#x27;s church with green domes overlooks kyiv cityscape",
+    "imageCredit": {
+      "name": "Nadin Nandin",
+      "url": "https://unsplash.com/photos/st-andrews-church-with-green-domes-overlooks-kyiv-cityscape-ct8ubBP9qoM"
+    },
+    "source": {
+      "name": "Ukrainska Pravda",
+      "url": "https://www.pravda.com.ua/eng/news/2026/12/17/8068189/"
+    },
+    "translations": {
+      "en": {
+        "title": "Seized funds earmarked for military equipment",
+        "deck": "Ukraine’s anti-corruption agencies signed a cooperation memorandum.",
+        "body": [
+          "The Third Army Corps foundation is their partner."
+        ],
+        "alt": "St. andrew&#x27;s church with green domes overlooks kyiv cityscape",
+        "topic": "News"
+      },
+      "tr": {
+        "title": "El konulan fonlar askerî teçhizata ayrılıyor",
+        "deck": "Ukrayna’nın yolsuzlukla mücadele kurumları işbirliği anlaşması imzaladı.",
+        "body": [
+          "Ortakları Üçüncü Kolordu Vakfı."
+        ],
+        "alt": "Kıyiv’de Aziz Andreas Kilisesi",
+        "topic": "Haber"
+      },
+      "uk": {
+        "title": "Вилучені кошти спрямують на військове обладнання",
+        "deck": "НАБУ й САП підписали меморандум про співпрацю.",
+        "body": [
+          "Їхнім партнером став фонд Третього армійського корпусу."
+        ],
+        "alt": "Андріївська церква в Києві",
+        "topic": "Новини"
       }
     }
   },
