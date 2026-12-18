@@ -171,19 +171,19 @@ export async function parse(role, c, p) {
 }
 export const economy = {
 	async nbu() {
-		const rows = await (
-			await request(
-				"https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json",
-			)
-		).json();
-		const rate = (k) => rows.find((x) => x.cc === k).rate;
-		return nbu.parse({
-			usd: rate("USD"),
-			eur: rate("EUR"),
-			updated_at: new Date().toISOString(),
-		});
-	},
-	async privatbank() {
+ let rows
+ try{
+ rows=await (await request('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json')).json()
+ }catch{
+ const date=new Date().toLocaleDateString('uk-UA',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit',year:'numeric'})
+ const archive=await (await request('https://api.privatbank.ua/p24api/exchange_rates?json&date='+date)).json()
+ if(archive.date!==date||archive.baseCurrencyLit!=='UAH')throw Error('Invalid bank date')
+ rows=archive.exchangeRate.map(x=>({cc:x.currency,rate:x.saleRateNB}))
+ }
+ const rate=k=>rows.find(x=>x.cc===k).rate
+ return nbu.parse({usd:rate('USD'),eur:rate('EUR'),updated_at:new Date().toISOString()})
+ },
+ async privatbank() {
 		const rows = await (
 			await request(
 				"https://api.privatbank.ua/p24api/pubinfo?exchange&coursid=5",

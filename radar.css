@@ -9,7 +9,6 @@ nav .radar-link{display:inline-flex;align-items:center;gap:6px}
 .rad-head :is(h1,h2){padding:0 0 0 11px;margin:0;border:0;border-left:4px solid #ffda33;font:700 clamp(19px,1.65vw,26px) Georgia,serif;letter-spacing:-.4px}
 .rad-head a{margin-left:auto;font-weight:bold;color:#ffda33}
 .mode{font:bold 12px Arial;padding:5px 9px;background:#213958;border-radius:3px;display:flex;align-items:center;gap:7px}
-.demo .mode{background:#ffda33;color:#081831}
 .workspace{display:grid;grid-template-columns:minmax(0,68fr) minmax(320px,32fr);position:relative;height:515px;isolation:isolate;overflow:hidden}
 .mapbox{position:relative;background:#e9eff3;min-width:0;overflow:hidden}
 .atlas,.flat{position:absolute;inset:0;width:100%;height:100%;stroke:none;overflow:hidden}
@@ -159,13 +158,6 @@ body.radar-page {overflow:hidden}
 .fieldmap .replay output{order:2;flex-basis:100%}
 }
 .fieldmap .front-source{display:block;font-size:11px;color:var(--gold);padding-bottom:8px}
-/* Keep fixture-only figures and links out of the radar's expanded Ukraine menu. */
-.radar-page #uaPanel .national > :has(mark),
-.radar-page #uaPanel .national:has(a mark):has(span:nth-child(2) mark):has(span:last-child mark),
-.radar-page #uaPanel .megagrid section > mark,
-.radar-page #uaPanel .megagrid section > mark ~ .dispatch,
-.radar-page #uaPanel:has(.national a mark) .alertpin{display:none}
-
 .home-radar-title{display:flex;justify-content:space-between;align-items:center;border-top:3px solid var(--ink);margin-top:32px;padding:14px 0;gap:10px}
 .home-radar-title h2{font:700 clamp(24px,3vw,34px) Georgia;margin:0;border:0;padding:0}
 .home-radar-title a{color:var(--green);font:bold 14px Arial;text-align:right}

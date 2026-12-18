@@ -8,7 +8,7 @@ Use Node 24.10+ and npm ci from the repository root, including dev dependencies.
     npm run build
     python3 -m http.server 8395 --directory dist
 
-Open /ukraine/ or /ukraine/kyiv/. With Python Playwright and Chromium installed, run python3 tests/hub.py http://localhost:8395. Use CHROMIUM for a custom build browser. The three checked-in JSON files are labeled simulations. Regenerate them only in a demo checkout with node services/ukraine-worker/fixtures.mjs. Regenerate draft-07 schemas with node services/ukraine-worker/validate.mjs after editing contracts.mts.
+Open /ukraine/ or /ukraine/kyiv/. With Python Playwright and Chromium installed, run python3 tests/hub.py http://localhost:8395. Use CHROMIUM for a custom build browser. Unavailable feeds are null. The build rejects test fixtures. NBU quotes fall back to the dated saleRateNB fields from the PrivatBank archive. Regenerate draft-07 schemas with node services/ukraine-worker/validate.mjs after editing contracts.mts.
 
 ## Configuration
 

@@ -1,3 +1,4 @@
+import {fixtures} from "../services/ukraine-worker/fixtures.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -14,7 +15,7 @@ for (const key of ["threats", "power", "ukraine-pulse"]) {
 	const check = ajv.compile(
 		read("services/ukraine-worker/schemas/" + key + ".schema.json"),
 	);
-	const fixture = read("data/" + key + ".json");
+	const fixture = fixtures[key];
 	assert.ok(check(fixture), JSON.stringify(check.errors));
 	validate(key, fixture);
 	const bad = { ...fixture, updated_at: "2026-03-12T15:30:00+02:00" };
@@ -22,7 +23,7 @@ for (const key of ["threats", "power", "ukraine-pulse"]) {
 	assert.throws(() => validate(key, bad));
 	assert(!check({ ...fixture, unexpected: 42 }));
 }
-const sample = read("data/power.json");
+const sample = structuredClone(fixtures.power);
 const schedules = sample.regions.kyiv.queues;
 schedules["1.1"][0].end = "01:00";
 assert.throws(() => validate("power", sample));
@@ -61,7 +62,7 @@ try {
 } finally {
 	fs.rmSync(tmp, { recursive: true });
 }
-const queue = read("data/power.json").regions.kyiv.queues;
+const queue = structuredClone(fixtures.power).regions.kyiv.queues;
 const prior = global.fetch;
 process.env.OPENAI_API_KEY = "local-test";
 let tries = 0;
