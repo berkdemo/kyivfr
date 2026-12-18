@@ -156,25 +156,33 @@ function loadSaved() {
   }
 }
 function links(c) {
-  return sections
+  return (
+    sections
 
-    .map(
-      (x) =>
-        '<a href="' +
-        url(x) +
-        '" ' +
-        (c === x ? 'class="active" aria-current="page"' : "") +
-        ">" +
-        x +
-        "</a>",
-    )
-    .join("") + '<a class="radar-link '+(route==='radar'?'active':'')+'" href="/radar">Live Radar</a>';
+      .map(
+        (x) =>
+          '<a href="' +
+          url(x) +
+          '" ' +
+          (c === x ? 'class="active" aria-current="page"' : "") +
+          ">" +
+          x +
+          "</a>",
+      )
+      .join("") +
+    '<a class="radar-link ' +
+    (route === "radar" ? "active" : "") +
+    '" href="/radar">Live Radar</a>'
+  );
 }
 function populateMenu() {
   menu.setAttribute("aria-label", "Sections");
   menu.innerHTML =
     '<div class="flex"><b>Sections</b><button aria-label="Close menu" style="font-size:30px">×</button></div>' +
-    '<a href="/ukraine">'+hub.label()+'</a>' + links(null) +
+    '<a href="/ukraine">' +
+    hub.label() +
+    "</a>" +
+    links(null) +
     '<a href="#latest">Latest news</a><a href="#saved">Saved stories</a><a href="#about">About this edition</a>';
   menu.onclick = (e) => {
     if (e.target.closest("button,a")) menu.close();
@@ -338,11 +346,15 @@ function article(s) {
     tag(s) +
     "<h1>" +
     s.title +
-    '</h1><div class="byline">' +
-    tr("Reported by") +
- ' <span class="source">' +
-    s.publisher +
-    '</span></div><p class="deck">' +
+    "</h1>" +
+    (["Brief", "Analysis"].includes(s.kind)
+      ? ""
+      : '<div class="byline">' +
+        tr("Reported by") +
+        ' <span class="source">' +
+        s.publisher +
+        "</span></div>") +
+    '<p class="deck">' +
     s.deck +
     "</p>" +
     stamp(s) +
@@ -364,11 +376,19 @@ function article(s) {
           : "<h2>" + x.heading + "</h2>",
       )
       .join("") +
-    '</div><div class="note">' +
-    tr("Source") +
-    ': <span class="source">' +
-    s.publisher +
-    '</span></div></article><h2 class="section">Read next</h2>' +
+    "</div>" +
+    (["Brief", "Analysis"].includes(s.kind)
+      ? '<div class="note"><strong>' +
+        tr("References") +
+        '</strong><br><span class="source">' +
+        s.publisher +
+        "</span></div>"
+      : '<div class="note">' +
+        tr("Source") +
+        ': <span class="source">' +
+        s.publisher +
+        "</span></div>") +
+    '</article><h2 class="section">Read next</h2>' +
     rows(related.sort((a, b) => score(b) - score(a)).slice(0, 3))
   );
 }
@@ -463,7 +483,7 @@ function archive(c, topic) {
     when(lead) +
     " " +
     tr("Kyiv") +
-    "</time></span></a><div class=\"sf-side\">" +
+    '</time></span></a><div class="sf-side">' +
     side.map(compact).join("") +
     "</div></section>" +
     (grid.length
@@ -621,7 +641,10 @@ function infoPage(id) {
       paras([
         "Send the article link and supporting evidence to the editorial team. We review reports and mark substantive changes with an update time.",
         "A correction keeps the original address and publication time. When a story changes, the article shows an update time in Kyiv time.",
-      ]) + '<p><a class="region" href="/contact">' + tr("Contact") + "</a></p>"
+      ]) +
+      '<p><a class="region" href="/contact">' +
+      tr("Contact") +
+      "</a></p>"
     );
   if (id === "contact") {
     const email = payload.config.email;
@@ -688,8 +711,10 @@ function infoPage(id) {
 function imprint() {
   const c = payload.config;
   const handle =
-    String(c.telegram || "").replace(/\/+$/, "").split("/").pop() ||
-    "thekyivfrontline";
+    String(c.telegram || "")
+      .replace(/\/+$/, "")
+      .split("/")
+      .pop() || "thekyivfrontline";
   return (
     '<h2 class="section">' +
     tr("Masthead") +
@@ -927,7 +952,10 @@ function pathFor(hash) {
   return path + (params.size ? "?" + params : "");
 }
 function render(reset = true) {
-  disposeMap?.();disposeMap=null;wireObserver?.disconnect();main.classList.remove("sponsored");
+  disposeMap?.();
+  disposeMap = null;
+  wireObserver?.disconnect();
+  main.classList.remove("sponsored");
   clearTimeout(searchTimer);
   lang = initialLanguage();
   document.documentElement.lang = lang;
@@ -940,8 +968,8 @@ function render(reset = true) {
     ? new URL(pathFor(location.hash), prefix())
     : new URL(location.href);
   const [r, v] = current.pathname.slice(1).split("/").map(decode);
-  route = r==='radar.html'?'radar':r;
- document.body.classList.toggle('radar-page',route==='radar');
+  route = r === "radar.html" ? "radar" : r;
+  document.body.classList.toggle("radar-page", route === "radar");
   const params = current.searchParams;
   const story = r === "article" ? lookup.get(v) : null;
   const c = r === "section" ? sections.find((x) => slug(x) === v) : null;
@@ -961,12 +989,14 @@ function render(reset = true) {
   populateMenu();
   let html,
     title = "";
-  if(r==='ukraine'&&(!v||Object.hasOwn(uaRegions,v))){
-    title=v?hub.name(v)+' · '+hub.label():hub.label()
-    html='<div class="hub" id="hubPage"></div>'
-  }else if (!r) html = home();
- else if(route==='radar'){title='Live Radar';html=radarShell(true)}
-  else if (story) {
+  if (r === "ukraine" && (!v || Object.hasOwn(uaRegions, v))) {
+    title = v ? hub.name(v) + " · " + hub.label() : hub.label();
+    html = '<div class="hub" id="hubPage"></div>';
+  } else if (!r) html = home();
+  else if (route === "radar") {
+    title = "Live Radar";
+    html = radarShell(true);
+  } else if (story) {
     title = story.rawTitle;
     html = article(story);
   } else if (r === "section" && c) {
@@ -1010,12 +1040,13 @@ function render(reset = true) {
     estimateNote.textContent = tr(
       "These estimates have not been independently verified.",
     );
-  main.innerHTML = r && route!=="radar"
-    ? '<div class="page">' +
-      (story ? "" : "<h1>" + tr(title) + "</h1>") +
-      html +
-      "</div>"
-    : html;
+  main.innerHTML =
+    r && route !== "radar"
+      ? '<div class="page">' +
+        (story ? "" : "<h1>" + tr(title) + "</h1>") +
+        html +
+        "</div>"
+      : html;
   hub.mount(v);
   enhance(story);
   if (story) controls(story);

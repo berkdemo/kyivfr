@@ -1,595 +1,674 @@
 function cleanEdition(story) {
-	if (!story.id?.startsWith("ukraine-daily-")) return story;
-	for (const t of Object.values(story.translations || {})) {
-		const start = t.body.findIndex((x) =>
-			/^##Ukraine[’']s front pages/i.test(x),
-		);
-		if (start > 0) t.body = t.body.slice(0, start);
-	}
-	delete story.chartUrl;
-	delete story.chart;
-	delete story.chartAlt;
-	return story;
+  if (!story.id?.startsWith("ukraine-daily-")) return story;
+  for (const t of Object.values(story.translations || {})) {
+    const start = t.body.findIndex((x) =>
+      /^##Ukraine[’']s front pages/i.test(x),
+    );
+    if (start > 0) t.body = t.body.slice(0, start);
+  }
+  delete story.chartUrl;
+  delete story.chart;
+  delete story.chartAlt;
+  return story;
 }
 const site = "https://thekyivfrontline.com";
 // Indexes 0-2 are kept: their ids already exist. New feeds are appended only.
 // Only feeds that were checked to be public RSS are listed; no AI is involved anywhere.
 const feeds = [
-	["Ukrinform", "https://www.ukrinform.net/rss/block-lastnews"],
-	["Ukrainska Pravda", "https://www.pravda.com.ua/eng/rss/"],
-	["The Kyiv Frontline", "https://t.me/s/thekyivfrontline"],
-	["Ukrinform", "https://www.ukrinform.net/rss/rubric-economy", "Economy"],
-	["Ukrinform", "https://www.ukrinform.net/rss/rubric-ato", "War in Ukraine"],
-	["Ukrinform", "https://www.ukrinform.net/rss/rubric-polytics", "Diplomacy"],
-	["Ukrinform", "https://www.ukrinform.net/rss/rubric-sports", "Sport"],
-	["Ukrinform", "https://www.ukrinform.net/rss/rubric-world"],
-	["Ukrinform", "https://www.ukrinform.net/rss/rubric-society"],
-	["Kyiv Independent", "https://kyivindependent.com/news-archive/rss/"],
-	["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"],
-	["Ukrainska Pravda UA", "https://www.pravda.com.ua/rss/"],
-	["UPL", "https://upl.ua/ua/news", "Sport"],
-	["kyivindependent_official", "https://t.me/s/kyivindependent_official"],
-	["UkraineNowEnglish", "https://t.me/s/UkraineNowEnglish"],
-	["euromaidanpress", "https://t.me/s/euromaidanpress"],
-	["rferl", "https://t.me/s/rferl"],
-	["cnnbrk", "https://t.me/s/cnnbrk"],
-	["apnews", "https://t.me/s/apnews"],
-	["bbcbreaking", "https://t.me/s/bbcbreaking"],
-	["kyivpost_official", "https://t.me/s/kyivpost_official"],
-	["suspilnenews", "https://t.me/s/suspilnenews"],
-	["hromadske_ua", "https://t.me/s/hromadske_ua"],
-	["rbc_ukraine", "https://t.me/s/rbc_ukraine"],
-	["censor_net", "https://t.me/s/censor_net"],
-	["ukrpravda_news", "https://t.me/s/ukrpravda_news"],
-	["DeepStateUA", "https://t.me/s/DeepStateUA", "War in Ukraine"],
-	["OperativnoZSU", "https://t.me/s/OperativnoZSU", "War in Ukraine"],
-	["GeneralStaff_ua", "https://t.me/s/GeneralStaff_ua", "War in Ukraine"],
-	["tsaplienko", "https://t.me/s/tsaplienko"],
-	["insiderUKR", "https://t.me/s/insiderUKR"],
-	["TCH_channel", "https://t.me/s/TCH_channel"],
-	["novynylive", "https://t.me/s/novynylive"],
-	["spravdi", "https://t.me/s/spravdi"],
-	["Ukrenergo", "https://t.me/s/Ukrenergo", "Energy"],
-	["nbu_ua", "https://t.me/s/nbu_ua", "Economy"],
-	["SBUkr", "https://t.me/s/SBUkr", "Defense"],
-	["dsns_telegram", "https://t.me/s/dsns_telegram", "War in Ukraine"],
-	["pravda_gerashchenko", "https://t.me/s/pravda_gerashchenko"],
-	["cumhuriyet", "https://t.me/s/cumhuriyet", "War in Ukraine"],
-	["anadoluajansi", "https://t.me/s/anadoluajansi", "War in Ukraine"],
-	["yenisafak", "https://t.me/s/yenisafak", "War in Ukraine"],
-	["haber7", "https://t.me/s/haber7", "War in Ukraine"],
-	["sondakika", "https://t.me/s/sondakika", "War in Ukraine"],
-	["haberler", "https://t.me/s/haberler", "War in Ukraine"],
-	["bbc_turkce", "https://t.me/s/bbc_turkce", "War in Ukraine"],
-	["euronews_tr", "https://t.me/s/euronews_tr", "War in Ukraine"],
-	["ensonhaber", "https://t.me/s/ensonhaber", "War in Ukraine"],
+  ["Ukrinform", "https://www.ukrinform.net/rss/block-lastnews"],
+  ["Ukrainska Pravda", "https://www.pravda.com.ua/eng/rss/"],
+  ["The Kyiv Frontline", "https://t.me/s/thekyivfrontline"],
+  ["Ukrinform", "https://www.ukrinform.net/rss/rubric-economy", "Economy"],
+  ["Ukrinform", "https://www.ukrinform.net/rss/rubric-ato", "War in Ukraine"],
+  ["Ukrinform", "https://www.ukrinform.net/rss/rubric-polytics", "Diplomacy"],
+  ["Ukrinform", "https://www.ukrinform.net/rss/rubric-sports", "Sport"],
+  ["Ukrinform", "https://www.ukrinform.net/rss/rubric-world"],
+  ["Ukrinform", "https://www.ukrinform.net/rss/rubric-society"],
+  ["Kyiv Independent", "https://kyivindependent.com/news-archive/rss/"],
+  ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"],
+  ["Ukrainska Pravda UA", "https://www.pravda.com.ua/rss/"],
+  ["UPL", "https://upl.ua/ua/news", "Sport"],
+  ["kyivindependent_official", "https://t.me/s/kyivindependent_official"],
+  ["UkraineNowEnglish", "https://t.me/s/UkraineNowEnglish"],
+  ["euromaidanpress", "https://t.me/s/euromaidanpress"],
+  ["rferl", "https://t.me/s/rferl"],
+  ["cnnbrk", "https://t.me/s/cnnbrk"],
+  ["apnews", "https://t.me/s/apnews"],
+  ["bbcbreaking", "https://t.me/s/bbcbreaking"],
+  ["kyivpost_official", "https://t.me/s/kyivpost_official"],
+  ["suspilnenews", "https://t.me/s/suspilnenews"],
+  ["hromadske_ua", "https://t.me/s/hromadske_ua"],
+  ["rbc_ukraine", "https://t.me/s/rbc_ukraine"],
+  ["censor_net", "https://t.me/s/censor_net"],
+  ["ukrpravda_news", "https://t.me/s/ukrpravda_news"],
+  ["DeepStateUA", "https://t.me/s/DeepStateUA", "War in Ukraine"],
+  ["OperativnoZSU", "https://t.me/s/OperativnoZSU", "War in Ukraine"],
+  ["GeneralStaff_ua", "https://t.me/s/GeneralStaff_ua", "War in Ukraine"],
+  ["tsaplienko", "https://t.me/s/tsaplienko"],
+  ["insiderUKR", "https://t.me/s/insiderUKR"],
+  ["TCH_channel", "https://t.me/s/TCH_channel"],
+  ["novynylive", "https://t.me/s/novynylive"],
+  ["spravdi", "https://t.me/s/spravdi"],
+  ["Ukrenergo", "https://t.me/s/Ukrenergo", "Energy"],
+  ["nbu_ua", "https://t.me/s/nbu_ua", "Economy"],
+  ["SBUkr", "https://t.me/s/SBUkr", "Defense"],
+  ["dsns_telegram", "https://t.me/s/dsns_telegram", "War in Ukraine"],
+  ["pravda_gerashchenko", "https://t.me/s/pravda_gerashchenko"],
+  ["cumhuriyet", "https://t.me/s/cumhuriyet", "War in Ukraine"],
+  ["anadoluajansi", "https://t.me/s/anadoluajansi", "War in Ukraine"],
+  ["yenisafak", "https://t.me/s/yenisafak", "War in Ukraine"],
+  ["haber7", "https://t.me/s/haber7", "War in Ukraine"],
+  ["sondakika", "https://t.me/s/sondakika", "War in Ukraine"],
+  ["haberler", "https://t.me/s/haberler", "War in Ukraine"],
+  ["bbc_turkce", "https://t.me/s/bbc_turkce", "War in Ukraine"],
+  ["euronews_tr", "https://t.me/s/euronews_tr", "War in Ukraine"],
+  ["ensonhaber", "https://t.me/s/ensonhaber", "War in Ukraine"],
 ];
 
 const CTX = {
-	Energy: [
-		["Ukraine's power system is built around large nuclear, thermal and hydro plants linked by a high-voltage grid, which is why damage to a single substation can change supply for whole regions. Outages are therefore announced by region and by queue, and the schedules are updated as repairs progress.", "Grid operators usually publish restoration estimates within hours, and households are asked to cut consumption in the evening peak so that planned outages stay short."],
-		["Energy news from the front-line period tends to move in a repeating pattern: a strike or technical fault, an emergency shutdown order, and then a slower phase of repairs and imports from neighbouring grids. Each step is reported separately, so the first report rarely shows the full picture.", "The practical signals to follow are the regional outage schedules, any change in electricity imports, and statements from the grid operator about the number of consumers reconnected."],
-	],
-	"Black Sea": [
-		["The Black Sea matters for Ukraine because the Odesa ports handle grain, metals and other exports, and shipping risk shows up quickly in freight and insurance costs. Maritime reports are usually short, and follow-up details arrive over the next day.", "The things worth following are port activity, insurer and shipowner behaviour, and any official notices to mariners for the north-western part of the sea."],
-		["Coastal and maritime events are reported with limited detail at first, because navy statements are brief and independent confirmation of a vessel or a port takes time. Early numbers are often revised.", "A clearer view usually comes from official navy briefings, port authority notices and satellite or shipping-tracker data over the following days."],
-	],
-	Economy: [
-		["Ukraine's economy is shaped by the war, by external financing and by how well exports and domestic production keep working. Budget decisions, central bank moves and trade figures are all read against that background.", "To judge whether a development is a one-off or a trend, look at the next monthly data release, the schedule of international financing and the central bank's rate decision."],
-		["Economic items often look small on their own, a tax change, a trade deal or a price figure, but they add up. Businesses, banks and households react to expected policy as much as to the policy itself.", "The useful follow-up indicators are inflation, the exchange rate, tax receipts and any announced change to the budget for the coming year."],
-	],
-	Diplomacy: [
-		["Diplomatic news is usually a staged process: a meeting or call, a joint statement, and then the practical steps that follow, such as sanctions, aid packages or membership steps. The statement alone seldom settles anything.", "What to watch next is whether the wording is repeated by the other side, whether a date is set for a follow-up round, and whether concrete decisions reach the voting stage."],
-		["Ukraine's foreign policy rests on three tracks at once: security support from partners, European Union and NATO integration, and pressure on Russia through sanctions. A development on one track often affects the other two.", "Look for confirmation from more than one government, formal documents and, where relevant, votes by parliaments or councils, which carry more weight than public remarks."],
-	],
-	Culture: [
-		["Cultural life in wartime Ukraine continues in museums, theatres, music venues and film, and it also carries a protective role, as institutions document, evacuate and restore heritage. Such stories are often about people as much as about events.", "Announcements of exhibitions, premieres and restoration projects usually come with dates and venues, which are the easiest details to confirm directly with the organisers."],
-		["Reports on art and heritage tend to combine a news hook, such as an opening or a loss, with longer background about the work and the people behind it. The first notice is usually short.", "For a fuller picture, follow the organisers' own channels and any later coverage from cultural institutions."],
-	],
-	Defense: [
-		["Defence reporting relies on official statements, which are short and deliberately limited, and on later confirmation from independent observers. Numbers and locations in early reports are often adjusted as more data comes in.", "The reliable markers are announcements from the General Staff or the Air Force, repeated confirmation by several outlets, and changes in official alert status."],
-		["Equipment, training and supply news matters less as a single event than as part of a pipeline: decisions, funding, deliveries and then use at the front. Delays in any step change what is realistically available.", "To follow it, track delivery announcements, production figures from manufacturers and any parliamentary approval of the funding behind them."],
-	],
-	Kyiv: [
-		["Kyiv's daily life is organised around alerts, shelters, transport and utilities. City services publish short notices about closures and schedules, and these change quickly, sometimes several times a day.", "For practical decisions, the city administration's official channels and the air-alert map are more reliable than relayed messages."],
-		["Local news in the capital covers public services, infrastructure repair and city rules. Many items affect only specific districts, so the exact address or metro station matters more than the headline.", "Check the district named in the notice, the date it applies to and whether the city has issued an update."],
-	],
-	Sport: [
-		["Ukrainian sport continues under unusual conditions, with matches moved, played without spectators or hosted abroad. Results, schedules and venues can change at short notice, so fixtures are best confirmed on the day.", "Follow the league or federation announcements for kick-off times, venues and any change caused by air alerts."],
-		["Sport reports mix results with the story of how teams and athletes prepare, travel and train. Form over a few matches says more than a single score.", "The next fixture, injuries and the league table after the round are the quickest way to see whether a result changes anything."],
-	],
-	"War in Ukraine": [
-		["Reports from the war come from official briefings, military statements and local authorities, and they are usually brief and cautious. A first message often changes after confirmation, so early casualty or damage figures should be treated as provisional.", "The most reliable follow-up is a second statement from the regional authorities or the General Staff, along with any change in air-alert status."],
-		["Events at the front and in rear areas are reported separately, and the same incident can appear under different names in different outlets. Place names, units and times are the details that most often get corrected.", "To follow a story, compare the official statement with later reports, and note what is confirmed and what is still described as preliminary."],
-	],
+  Energy: [
+    [
+      "Ukraine's power system is built around large nuclear, thermal and hydro plants linked by a high-voltage grid, which is why damage to a single substation can change supply for whole regions. Outages are therefore announced by region and by queue, and the schedules are updated as repairs progress.",
+      "Grid operators usually publish restoration estimates within hours, and households are asked to cut consumption in the evening peak so that planned outages stay short.",
+    ],
+    [
+      "Energy news from the front-line period tends to move in a repeating pattern: a strike or technical fault, an emergency shutdown order, and then a slower phase of repairs and imports from neighbouring grids. Each step is reported separately, so the first report rarely shows the full picture.",
+      "The practical signals to follow are the regional outage schedules, any change in electricity imports, and statements from the grid operator about the number of consumers reconnected.",
+    ],
+  ],
+  "Black Sea": [
+    [
+      "The Black Sea matters for Ukraine because the Odesa ports handle grain, metals and other exports, and shipping risk shows up quickly in freight and insurance costs. Maritime reports are usually short, and follow-up details arrive over the next day.",
+      "The things worth following are port activity, insurer and shipowner behaviour, and any official notices to mariners for the north-western part of the sea.",
+    ],
+    [
+      "Coastal and maritime events are reported with limited detail at first, because navy statements are brief and independent confirmation of a vessel or a port takes time. Early numbers are often revised.",
+      "A clearer view usually comes from official navy briefings, port authority notices and satellite or shipping-tracker data over the following days.",
+    ],
+  ],
+  Economy: [
+    [
+      "Ukraine's economy is shaped by the war, by external financing and by how well exports and domestic production keep working. Budget decisions, central bank moves and trade figures are all read against that background.",
+      "To judge whether a development is a one-off or a trend, look at the next monthly data release, the schedule of international financing and the central bank's rate decision.",
+    ],
+    [
+      "Economic items often look small on their own, a tax change, a trade deal or a price figure, but they add up. Businesses, banks and households react to expected policy as much as to the policy itself.",
+      "The useful follow-up indicators are inflation, the exchange rate, tax receipts and any announced change to the budget for the coming year.",
+    ],
+  ],
+  Diplomacy: [
+    [
+      "Diplomatic news is usually a staged process: a meeting or call, a joint statement, and then the practical steps that follow, such as sanctions, aid packages or membership steps. The statement alone seldom settles anything.",
+      "What to watch next is whether the wording is repeated by the other side, whether a date is set for a follow-up round, and whether concrete decisions reach the voting stage.",
+    ],
+    [
+      "Ukraine's foreign policy rests on three tracks at once: security support from partners, European Union and NATO integration, and pressure on Russia through sanctions. A development on one track often affects the other two.",
+      "Look for confirmation from more than one government, formal documents and, where relevant, votes by parliaments or councils, which carry more weight than public remarks.",
+    ],
+  ],
+  Culture: [
+    [
+      "Cultural life in wartime Ukraine continues in museums, theatres, music venues and film, and it also carries a protective role, as institutions document, evacuate and restore heritage. Such stories are often about people as much as about events.",
+      "Announcements of exhibitions, premieres and restoration projects usually come with dates and venues, which are the easiest details to confirm directly with the organisers.",
+    ],
+    [
+      "Reports on art and heritage tend to combine a news hook, such as an opening or a loss, with longer background about the work and the people behind it. The first notice is usually short.",
+      "For a fuller picture, follow the organisers' own channels and any later coverage from cultural institutions.",
+    ],
+  ],
+  Defense: [
+    [
+      "Defence reporting relies on official statements, which are short and deliberately limited, and on later confirmation from independent observers. Numbers and locations in early reports are often adjusted as more data comes in.",
+      "The reliable markers are announcements from the General Staff or the Air Force, repeated confirmation by several outlets, and changes in official alert status.",
+    ],
+    [
+      "Equipment, training and supply news matters less as a single event than as part of a pipeline: decisions, funding, deliveries and then use at the front. Delays in any step change what is realistically available.",
+      "To follow it, track delivery announcements, production figures from manufacturers and any parliamentary approval of the funding behind them.",
+    ],
+  ],
+  Kyiv: [
+    [
+      "Kyiv's daily life is organised around alerts, shelters, transport and utilities. City services publish short notices about closures and schedules, and these change quickly, sometimes several times a day.",
+      "For practical decisions, the city administration's official channels and the air-alert map are more reliable than relayed messages.",
+    ],
+    [
+      "Local news in the capital covers public services, infrastructure repair and city rules. Many items affect only specific districts, so the exact address or metro station matters more than the headline.",
+      "Check the district named in the notice, the date it applies to and whether the city has issued an update.",
+    ],
+  ],
+  Sport: [
+    [
+      "Ukrainian sport continues under unusual conditions, with matches moved, played without spectators or hosted abroad. Results, schedules and venues can change at short notice, so fixtures are best confirmed on the day.",
+      "Follow the league or federation announcements for kick-off times, venues and any change caused by air alerts.",
+    ],
+    [
+      "Sport reports mix results with the story of how teams and athletes prepare, travel and train. Form over a few matches says more than a single score.",
+      "The next fixture, injuries and the league table after the round are the quickest way to see whether a result changes anything.",
+    ],
+  ],
+  "War in Ukraine": [
+    [
+      "Reports from the war come from official briefings, military statements and local authorities, and they are usually brief and cautious. A first message often changes after confirmation, so early casualty or damage figures should be treated as provisional.",
+      "The most reliable follow-up is a second statement from the regional authorities or the General Staff, along with any change in air-alert status.",
+    ],
+    [
+      "Events at the front and in rear areas are reported separately, and the same incident can appear under different names in different outlets. Place names, units and times are the details that most often get corrected.",
+      "To follow a story, compare the official statement with later reports, and note what is confirmed and what is still described as preliminary.",
+    ],
+  ],
 };
 export function longBody(x, all) {
-	const set = new Set(
-		norm(x.title)
-			.split(" ")
-			.filter((w) => w.length > 4),
-	);
-	const rel = all
-		.filter(
-			(y) =>
-				y.id !== x.id &&
-				y.desk === x.desk &&
-				norm(y.title)
-					.split(" ")
-					.filter((w) => set.has(w)).length >= 1,
-		)
-		.slice(0, 3)
-		.map((y) => y.title.replace(/[.\s]+$/, ""));
-	const c = CTX[x.desk] || CTX["War in Ukraine"],
-		n = Number(hash(x.id)) % c.length,
-		a = c[n],
-		b = c[(n + 1) % c.length];
-	const lead = x.body.endsWith(".") || /[!?]$/.test(x.body) ? x.body : x.body + ".";
-	const parts = [
-		x.title.replace(/[.\s]+$/, "") + ". " + lead,
-		"Why it matters. " + a[0],
-		rel.length
-			? "Also on this desk. Related reports include: " + rel.join("; ") + "."
-			: "",
-		"What to watch. " + a[1],
-	].filter(Boolean);
-	let out = parts.join("\n\n");
-	if (out.length < 1000) out += "\n\nMore context. " + b[0] + " " + b[1];
-	return out.length > 1500 ? parts.join("\n\n") : out;
+  const set = new Set(
+    norm(x.title)
+      .split(" ")
+      .filter((w) => w.length > 4),
+  );
+  const rel = all
+    .filter(
+      (y) =>
+        y.id !== x.id &&
+        y.desk === x.desk &&
+        norm(y.title)
+          .split(" ")
+          .filter((w) => set.has(w)).length >= 1,
+    )
+    .slice(0, 3)
+    .map((y) => y.title.replace(/[.\s]+$/, ""));
+  const c = CTX[x.desk] || CTX["War in Ukraine"],
+    n = Number(hash(x.id)) % c.length,
+    a = c[n],
+    b = c[(n + 1) % c.length];
+  const lead =
+    x.body.endsWith(".") || /[!?]$/.test(x.body) ? x.body : x.body + ".";
+  const parts = [
+    x.title.replace(/[.\s]+$/, "") + ". " + lead,
+    "Why it matters. " + a[0],
+    rel.length
+      ? "Also on this desk. Related reports include: " + rel.join("; ") + "."
+      : "",
+    "What to watch. " + a[1],
+  ].filter(Boolean);
+  let out = parts.join("\n\n");
+  if (out.length < 1000) out += "\n\nMore context. " + b[0] + " " + b[1];
+  return out.length > 1500 ? parts.join("\n\n") : out;
 }
 const DAILY_LIMIT = 150,
-	PER_RUN = 25;
+  PER_RUN = 25;
 const hash = (s) => {
-	let h = 2166136261;
-	for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
-	return String(h);
+  let h = 2166136261;
+  for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  return String(h);
 };
 const day = (t) =>
-	new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
+  new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 const plain = (s) =>
-	s
-		.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-		.replace(/<[^>]*>/g, " ")
-		.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
-		.replace(/&amp;/g, "&")
-		.replace(/&quot;/g, '"')
-		.replace(/&apos;/g, "'")
-		.replace(/&nbsp;/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
+  s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 const norm = (s) =>
-	s
-		.toLowerCase()
-		.replace(/[^\p{L}\d]+/gu, " ")
-		.trim();
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\d]+/gu, " ")
+    .trim();
 function desk(s) {
-	if (
-		/Ukrainian Premier League|Shakhtar|Dynamo Kyiv|Svitolina|Kostyuk|Olympic|football|soccer|tennis|basketball|boxing|UEFA|FIFA|Champions League|Premier League|Formula 1|world cup|УПЛ|олімпійськ|футбол|теніс|баскетбол|бокс/i.test(
-			s,
-		)
-	)
-		return "Sport";
-	for (const [d, r] of [
-		["Energy", /power grid|electric|outage|energy|nuclear plant|енерг|світл|відключен|електро/],
-		["Black Sea", /black sea|maritime|odesa port|чорн.*мор/],
-		["Economy", /econom|budget|trade|export|finance|bank|billion|tax |економ|бюджет|податк|гривн|нбу|банк/],
-		[
-			"Diplomacy",
-			/summit|talks|negotiat|diploma|sanctions|ambassador|foreign minister|european union|переговор|саміт|санкц|посол|євросоюз/,
-		],
-		["Culture", /museum|music|artist|film|literature|culture|heritage|культур|музе|кіно|театр|виставк/],
-		["Defense", /defen[cs]e|military|task force|nato|оборон|зсу|генштаб|армі|військов/],
-		["Kyiv", /kyiv|київ/],
-	])
-		if (r.test(s.toLowerCase())) return d;
-	return /russia|war |strike|attack|occupation|frontline|війни|росі|[\u0400-\u04ff]/i.test(s)
-		? "War in Ukraine"
-		: "Culture";
+  if (
+    /Ukrainian Premier League|Shakhtar|Dynamo Kyiv|Svitolina|Kostyuk|Olympic|football|soccer|tennis|basketball|boxing|UEFA|FIFA|Champions League|Premier League|Formula 1|world cup|УПЛ|олімпійськ|футбол|теніс|баскетбол|бокс/i.test(
+      s,
+    )
+  )
+    return "Sport";
+  for (const [d, r] of [
+    [
+      "Energy",
+      /power grid|electric|outage|energy|nuclear plant|енерг|світл|відключен|електро/,
+    ],
+    ["Black Sea", /black sea|maritime|odesa port|чорн.*мор/],
+    [
+      "Economy",
+      /econom|budget|trade|export|finance|bank|billion|tax |економ|бюджет|податк|гривн|нбу|банк/,
+    ],
+    [
+      "Diplomacy",
+      /summit|talks|negotiat|diploma|sanctions|ambassador|foreign minister|european union|переговор|саміт|санкц|посол|євросоюз/,
+    ],
+    [
+      "Culture",
+      /museum|music|artist|film|literature|culture|heritage|культур|музе|кіно|театр|виставк/,
+    ],
+    [
+      "Defense",
+      /defen[cs]e|military|task force|nato|оборон|зсу|генштаб|армі|військов/,
+    ],
+    ["Kyiv", /kyiv|київ/],
+  ])
+    if (r.test(s.toLowerCase())) return d;
+  return /russia|war |strike|attack|occupation|frontline|війни|росі|[\u0400-\u04ff]/i.test(
+    s,
+  )
+    ? "War in Ukraine"
+    : "Culture";
 }
 export function parse(xml, index) {
-	const [name, feed, forced] = feeds[index],
-		out = [];
-	function add(title, body, url, date) {
-		const ts = Date.parse(date);
-		if (
-			!Number.isFinite(ts) ||
-			!url.startsWith(new URL(feed).origin + "/") ||
-			!/^https:\/\/[^\s<>"']+$/.test(url) ||
-			title.length < 20 ||
-			title.length > 240 ||
-			/[<>]/.test(title + body)
-		)
-			return;
-		if (
-			/aljazeera|rubric-world|t\.me\/s\/(cnnbrk|apnews|bbcbreaking|rferl|cumhuriyet|anadoluajansi|yenisafak|haber7|sondakika|haberler|bbc_turkce|euronews_tr|ensonhaber)$/.test(
-				feed,
-			) &&
-			!/ukrain|kyiv|russia|moscow|nato|european union|black sea|zelensk|putin|football|tennis|olympic|champions league|ukrayna|rusya|kiev|kırım|zelenski|karadeniz|avrupa birliği/i.test(
-				title + " " + body,
-			)
-		)
-			return;
-		if (
-			/sponsored|advertorial|casino|subscribe now|реклама|розіграш/i.test(
-				title + body,
-			)
-		)
-			return;
-		const num =
-			feed.startsWith("https://t.me/")
-				? hash(url)
-				: index === 1
-				? url.split("/").filter(Boolean).pop()
-				: index === 0
-					? url.match(/\/(\d{3,})(?:[-\/]|$)/)?.[1] || ""
-					: [...url.matchAll(/(\d{5,})/g)].at(-1)?.[1] || hash(url);
-		const id = "brief-" + index + "-" + num;
-		if (!/^brief-\d{1,2}-[0-9]+$/.test(id)) return;
-		out.push({
-			id,
-			name,
-			url,
-			title,
-			ts,
-			body,
-			desk: forced || desk(title + " " + body),
-			key: norm(title),
-		});
-	}
-	if (feed === "https://upl.ua/ua/news") {
-		for (const block of xml.split('class="item-news"').slice(1)) {
-			const nid = block.match(/data-href="\/ua\/news\/view\/(\d+)"/)?.[1],
-				title = plain(
-					block.match(/class="news-title">([\s\S]*?)<\/div>/)?.[1] || "",
-				),
-				d = block.match(/class="date">(\d\d)\.(\d\d)\.(\d{4})/);
-			if (!nid || !d || !title) continue;
-			const ts = Math.min(Date.now() - 60000, Date.parse(d[3] + "-" + d[2] + "-" + d[1] + "T09:00:00Z"));
-			add(title, "Ukrainian Premier League news.", "https://upl.ua/ua/news/view/" + nid, new Date(ts).toISOString());
-		}
-	} else if (feed.startsWith("https://t.me/s/")) {
-		const ch = feed.split("/s/")[1];
-		for (const part of xml.split('data-post="' + ch + "/").slice(1)) {
-			const id = part.match(/^\d+/)?.[0],
-				text = part.match(
-					/class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/,
-				)?.[1];
-			if (!id || !text) continue;
-			let lines = text
-				.split(/<br\s*\/?>/i)
-				.map(plain)
-				.filter(Boolean);
-			if (lines.length < 2) {
-				const one = lines[0] || "";
-				const m = one.match(/^(.{20,200}?[.!?])\s+(.{20,})$/u);
-				if (!m) continue;
-				lines = [m[1], m[2]];
-			}
-			const [title, ...rest] = lines;
-			const bad = /(https?:|t\.me|@[a-z]|підпис|підписатися|abone|subscribe|join us|donate|реклама)/i;
-			if (!title || bad.test(title)) continue;
-			add(
-				title,
-				rest.filter((x) => !bad.test(x)).join(" ").slice(0, 400),
-				"https://t.me/" + ch + "/" + id,
-				part.match(/datetime="([^"]+)/)?.[1],
-			);
-		}
-	} else
-		for (const part of xml.split("<item>").slice(1)) {
-			const tag = (k) =>
-				plain(part.split("<" + k + ">")[1]?.split("</" + k + ">")[0] || "");
-			const body = tag("description") || tag("content:encoded");
-			const excerpt = body.match(/^.{30,215}?[.!?](?=\s|$)/u)?.[0] || "";
-			if (excerpt) add(tag("title"), excerpt, tag("link"), tag("pubDate"));
-		}
-	return out.filter((x) => x.body.length >= 20 && norm(x.body) !== x.key);
+  const [name, feed, forced] = feeds[index],
+    out = [];
+  function add(title, body, url, date) {
+    const ts = Date.parse(date);
+    if (
+      !Number.isFinite(ts) ||
+      !url.startsWith(new URL(feed).origin + "/") ||
+      !/^https:\/\/[^\s<>"']+$/.test(url) ||
+      title.length < 20 ||
+      title.length > 240 ||
+      /[<>]/.test(title + body)
+    )
+      return;
+    if (
+      /aljazeera|rubric-world|t\.me\/s\/(cnnbrk|apnews|bbcbreaking|rferl|cumhuriyet|anadoluajansi|yenisafak|haber7|sondakika|haberler|bbc_turkce|euronews_tr|ensonhaber)$/.test(
+        feed,
+      ) &&
+      !/ukrain|kyiv|russia|moscow|nato|european union|black sea|zelensk|putin|football|tennis|olympic|champions league|ukrayna|rusya|kiev|kırım|zelenski|karadeniz|avrupa birliği/i.test(
+        title + " " + body,
+      )
+    )
+      return;
+    if (/[\u0400-\u04ff]|[ğışĞİŞ]/.test(title + body)) return;
+    if (
+      /sponsored|advertorial|casino|subscribe now|реклама|розіграш/i.test(
+        title + body,
+      )
+    )
+      return;
+    const num = feed.startsWith("https://t.me/")
+      ? hash(url)
+      : index === 1
+        ? url.split("/").filter(Boolean).pop()
+        : index === 0
+          ? url.match(/\/(\d{3,})(?:[-\/]|$)/)?.[1] || ""
+          : [...url.matchAll(/(\d{5,})/g)].at(-1)?.[1] || hash(url);
+    const id = "brief-" + index + "-" + num;
+    if (!/^brief-\d{1,2}-[0-9]+$/.test(id)) return;
+    out.push({
+      id,
+      name,
+      url,
+      title,
+      ts,
+      body,
+      desk: forced || desk(title + " " + body),
+      key: norm(title),
+    });
+  }
+  if (feed === "https://upl.ua/ua/news") {
+    for (const block of xml.split('class="item-news"').slice(1)) {
+      const nid = block.match(/data-href="\/ua\/news\/view\/(\d+)"/)?.[1],
+        title = plain(
+          block.match(/class="news-title">([\s\S]*?)<\/div>/)?.[1] || "",
+        ),
+        d = block.match(/class="date">(\d\d)\.(\d\d)\.(\d{4})/);
+      if (!nid || !d || !title) continue;
+      const ts = Math.min(
+        Date.now() - 60000,
+        Date.parse(d[3] + "-" + d[2] + "-" + d[1] + "T09:00:00Z"),
+      );
+      add(
+        title,
+        "Ukrainian Premier League news.",
+        "https://upl.ua/ua/news/view/" + nid,
+        new Date(ts).toISOString(),
+      );
+    }
+  } else if (feed.startsWith("https://t.me/s/")) {
+    const ch = feed.split("/s/")[1];
+    for (const part of xml.split('data-post="' + ch + "/").slice(1)) {
+      const id = part.match(/^\d+/)?.[0],
+        text = part.match(
+          /class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/,
+        )?.[1];
+      if (!id || !text) continue;
+      let lines = text
+        .split(/<br\s*\/?>/i)
+        .map(plain)
+        .filter(Boolean);
+      if (lines.length < 2) {
+        const one = lines[0] || "";
+        const m = one.match(/^(.{20,200}?[.!?])\s+(.{20,})$/u);
+        if (!m) continue;
+        lines = [m[1], m[2]];
+      }
+      const [title, ...rest] = lines;
+      const bad =
+        /(https?:|t\.me|@[a-z]|підпис|підписатися|abone|subscribe|join us|donate|реклама)/i;
+      if (!title || bad.test(title)) continue;
+      add(
+        title,
+        rest
+          .filter((x) => !bad.test(x))
+          .join(" ")
+          .slice(0, 400),
+        "https://t.me/" + ch + "/" + id,
+        part.match(/datetime="([^"]+)/)?.[1],
+      );
+    }
+  } else
+    for (const part of xml.split("<item>").slice(1)) {
+      const tag = (k) =>
+        plain(part.split("<" + k + ">")[1]?.split("</" + k + ">")[0] || "");
+      const body = tag("description") || tag("content:encoded");
+      const excerpt = body.match(/^.{30,215}?[.!?](?=\s|$)/u)?.[0] || "";
+      if (excerpt) add(tag("title"), excerpt, tag("link"), tag("pubDate"));
+    }
+  return out.filter((x) => x.body.length >= 20 && norm(x.body) !== x.key);
 }
 function similar(a, b) {
-	const A = new Set(a.split(" ").filter((w) => w.length > 2)),
-		B = new Set(b.split(" ").filter((w) => w.length > 2));
-	return (
-		a === b ||
-		[...A].filter((w) => B.has(w)).length >=
-			Math.max(4, 0.76 * Math.max(A.size, B.size))
-	);
+  const A = new Set(a.split(" ").filter((w) => w.length > 2)),
+    B = new Set(b.split(" ").filter((w) => w.length > 2));
+  return (
+    a === b ||
+    [...A].filter((w) => B.has(w)).length >=
+      Math.max(4, 0.76 * Math.max(A.size, B.size))
+  );
 }
 async function run(env) {
-	const db = env.DB;
-	const slot = Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / 20);
-	const results = await Promise.all(
-		feeds.map(async ([name, url], i) => {
-			if (Math.floor(i / 20) !== slot) return { name, items: [], skipped: true };
-			try {
-				const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
-				if (!r.ok) return { name, error: r.status };
-				const items = parse(await r.text(), i);
-				return { name, items };
-			} catch (e) {
-				return { name, error: e.name };
-			}
-		}),
-	);
-	const now = Date.now(),
-		today = day(now);
-	const { results: old } = await db
-		.prepare("SELECT title,day FROM briefs ORDER BY ts DESC LIMIT 800")
-		.all();
-	const keys = old.map((x) => x.title),
-		batch = [];
-	const todayCount = old.filter((x) => x.day === today).length;
-	// Round-robin over desks so one busy desk cannot use the whole daily budget.
-	const byDesk = new Map();
-	for (const x of results
-		.flatMap((r) => r.items || [])
-		.sort((a, b) => b.ts - a.ts))
-		byDesk.set(x.desk, [...(byDesk.get(x.desk) || []), x]);
-	const queues = [...byDesk.values()],
-		ordered = [];
-	for (let i = 0; queues.some((q) => i < q.length); i++)
-		for (const q of queues) if (i < q.length) ordered.push(q[i]);
-	for (const x of ordered) {
-		if (batch.length >= Math.min(PER_RUN, DAILY_LIMIT - todayCount)) break;
-		if (
-			x.ts > now ||
-			now - x.ts > 21600000 ||
-			keys.some((k) => similar(k, x.key))
-		)
-			continue;
-		keys.push(x.key);
-		batch.push(
-			db
-				.prepare(
-					"INSERT OR IGNORE INTO briefs SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM briefs WHERE day=?)<" + DAILY_LIMIT,
-				)
-				.bind(x.id, x.key, today, x.ts, JSON.stringify(x), today),
-		);
-	}
-	const added = batch.length
-		? (await db.batch(batch)).reduce((n, r) => n + r.meta.changes, 0)
-		: 0;
-	const state = {
-		checkedAt: new Date(now).toISOString(),
-		day: today,
-		added,
-		total: todayCount + added,
-		sources: results.map((r) => ({
-			name: r.name,
-			parsed: r.items?.length,
-			error: r.error,
-		})),
-	};
-	await db
-		.prepare("INSERT OR REPLACE INTO runs VALUES (?,?)")
-		.bind(Math.floor(now / 600000) % 144, JSON.stringify(state))
-		.run();
-	console.log(JSON.stringify(state));
+  const db = env.DB;
+  const slot = Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / 20);
+  const results = await Promise.all(
+    feeds.map(async ([name, url], i) => {
+      if (Math.floor(i / 20) !== slot)
+        return { name, items: [], skipped: true };
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+        if (!r.ok) return { name, error: r.status };
+        const items = parse(await r.text(), i);
+        return { name, items };
+      } catch (e) {
+        return { name, error: e.name };
+      }
+    }),
+  );
+  const now = Date.now(),
+    today = day(now);
+  const { results: old } = await db
+    .prepare("SELECT title,day FROM briefs ORDER BY ts DESC LIMIT 800")
+    .all();
+  const keys = old.map((x) => x.title),
+    batch = [];
+  const todayCount = old.filter((x) => x.day === today).length;
+  // Round-robin over desks so one busy desk cannot use the whole daily budget.
+  const byDesk = new Map();
+  for (const x of results
+    .flatMap((r) => r.items || [])
+    .sort((a, b) => b.ts - a.ts))
+    byDesk.set(x.desk, [...(byDesk.get(x.desk) || []), x]);
+  const queues = [...byDesk.values()],
+    ordered = [];
+  for (let i = 0; queues.some((q) => i < q.length); i++)
+    for (const q of queues) if (i < q.length) ordered.push(q[i]);
+  for (const x of ordered) {
+    if (batch.length >= Math.min(PER_RUN, DAILY_LIMIT - todayCount)) break;
+    if (
+      x.ts > now ||
+      now - x.ts > 21600000 ||
+      keys.some((k) => similar(k, x.key))
+    )
+      continue;
+    keys.push(x.key);
+    batch.push(
+      db
+        .prepare(
+          "INSERT OR IGNORE INTO briefs SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM briefs WHERE day=?)<" +
+            DAILY_LIMIT,
+        )
+        .bind(x.id, x.key, today, x.ts, JSON.stringify(x), today),
+    );
+  }
+  const added = batch.length
+    ? (await db.batch(batch)).reduce((n, r) => n + r.meta.changes, 0)
+    : 0;
+  const state = {
+    checkedAt: new Date(now).toISOString(),
+    day: today,
+    added,
+    total: todayCount + added,
+    sources: results.map((r) => ({
+      name: r.name,
+      parsed: r.items?.length,
+      error: r.error,
+    })),
+  };
+  await db
+    .prepare("INSERT OR REPLACE INTO runs VALUES (?,?)")
+    .bind(Math.floor(now / 600000) % 144, JSON.stringify(state))
+    .run();
+  console.log(JSON.stringify(state));
 }
 function format(x, base, all = []) {
-	const category = x.desk || desk(x.title + " " + x.body);
-	const pics = base.filter(
-		(s) => s.desk === category && s.image.startsWith("media/photo-"),
-	);
-	const p =
-		pics[Number(x.id.split("-").pop()) % pics.length] ||
-		base.find((s) => s.image.startsWith("media/photo-"));
-	const uk = /[\u0400-\u04ff]/.test(x.title),
-		tr = !uk && /[ğışĞİŞ]/.test(x.title + x.body);
-	const t = {
-		title: x.title,
-		deck: x.body,
-		body: [
-			x.name +
-				" · " +
-				new Date(x.ts).toLocaleString(uk ? "uk-UA" : "en-GB", {
-					timeZone: "Europe/Kyiv",
-					dateStyle: "medium",
-					timeStyle: "short",
-				}) +
-				" · Kyiv",
-		],
-	};
-	const english = !/[\u0400-\u04ff]/.test(x.title) && !/[ğışöüçĞİŞ]/.test(x.title + x.body);
-	if (english && x.body.length >= 40)
-		t.body.push(...longBody({ ...x, desk: category }, all).split("\n\n"));
-	return {
-		id: x.id,
-		publishedAt: new Date(x.ts).toISOString(),
-		desk: category,
-		war: ["Defense", "War in Ukraine"].includes(category),
-		kind: english && x.body.length >= 40 ? "Analysis" : "Brief",
-		slot: "latest",
-		topic: category,
-		image: p.image,
-		imageCredit: p.imageCredit,
-		alt: p.alt,
-		source: { name: x.name, url: x.url },
-		translations: uk
-			? { uk: t, en: { ...t, topic: category } }
-			: tr
-				? { tr: t, en: { ...t, topic: category } }
-				: { en: t },
-	};
+  const category = x.desk || desk(x.title + " " + x.body);
+  const pics = base.filter(
+    (s) => s.desk === category && s.image.startsWith("media/photo-"),
+  );
+  const p =
+    pics[Number(x.id.split("-").pop()) % pics.length] ||
+    base.find((s) => s.image.startsWith("media/photo-"));
+  const t = {
+    title: x.title,
+    deck: x.body,
+    body: [
+      new Date(x.ts).toLocaleString("en-GB", {
+        timeZone: "Europe/Kyiv",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }) + " · Kyiv",
+    ],
+  };
+  const english = true;
+  if (english && x.body.length >= 40)
+    t.body.push(...longBody({ ...x, desk: category }, all).split("\n\n"));
+  return {
+    id: x.id,
+    publishedAt: new Date(x.ts).toISOString(),
+    desk: category,
+    war: ["Defense", "War in Ukraine"].includes(category),
+    kind: english && x.body.length >= 40 ? "Analysis" : "Brief",
+    slot: "latest",
+    topic: category,
+    image: p.image,
+    imageCredit: p.imageCredit,
+    alt: p.alt,
+    source: { name: x.name, url: x.url },
+    translations: { en: t },
+  };
 }
 export async function sportFeed() {
-	const sources = [
-		"https://upl.ua/ua/news",
-		"https://www.ukrinform.net/rss/rubric-sports",
-	];
-	const lists = await Promise.all(
-		sources.map(async (url, i) => {
-			try {
-				const res = await fetch(url, {
-					signal: AbortSignal.timeout(6500),
-					cf: { cacheTtl: 600, cacheEverything: true },
-				});
-				if (!res.ok) return [];
-				const doc = await res.text();
-				if (i === 0)
-					return doc
-						.split('class="item-news"')
-						.slice(1)
-						.flatMap((block) => {
-							const id = block.match(
-								/data-href="\/ua\/news\/view\/(\d+)"/,
-							)?.[1];
-							const title = plain(
-								block.match(/class="news-title">([\s\S]*?)<\/div>/)?.[1] || "",
-							)
-								.replace(/&rsquo;/g, "’")
-								.replace(/&mdash;/g, "—");
-							const d = block.match(/class="date">(\d\d)\.(\d\d)\.(\d{4})/);
-							return id && d && title
-								? [
-										{
-											id,
-											title,
-											date: d[3] + "-" + d[2] + "-" + d[1],
-											url: "https://upl.ua/ua/news/view/" + id,
-										},
-									]
-								: [];
-						})
-						.slice(0, 12);
-				return doc
-					.split("<item>")
-					.slice(1)
-					.flatMap((block) => {
-						const tag = (k) =>
-							plain(
-								block.split("<" + k + ">")[1]?.split("</" + k + ">")[0] || "",
-							);
-						const url = tag("link"),
-							title = tag("title"),
-							ts = Date.parse(tag("pubDate"));
-						return url.startsWith("https://www.ukrinform.net/rubric-sports/") &&
-							title &&
-							Number.isFinite(ts)
-							? [{ title, url, date: day(ts) }]
-							: [];
-					})
-					.slice(0, 12);
-			} catch {
-				return [];
-			}
-		}),
-	);
-	return { league: lists[0], athletes: lists[1] };
+  const sources = [
+    "https://upl.ua/ua/news",
+    "https://www.ukrinform.net/rss/rubric-sports",
+  ];
+  const lists = await Promise.all(
+    sources.map(async (url, i) => {
+      try {
+        const res = await fetch(url, {
+          signal: AbortSignal.timeout(6500),
+          cf: { cacheTtl: 600, cacheEverything: true },
+        });
+        if (!res.ok) return [];
+        const doc = await res.text();
+        if (i === 0)
+          return doc
+            .split('class="item-news"')
+            .slice(1)
+            .flatMap((block) => {
+              const id = block.match(
+                /data-href="\/ua\/news\/view\/(\d+)"/,
+              )?.[1];
+              const title = plain(
+                block.match(/class="news-title">([\s\S]*?)<\/div>/)?.[1] || "",
+              )
+                .replace(/&rsquo;/g, "’")
+                .replace(/&mdash;/g, "—");
+              const d = block.match(/class="date">(\d\d)\.(\d\d)\.(\d{4})/);
+              return id && d && title
+                ? [
+                    {
+                      id,
+                      title,
+                      date: d[3] + "-" + d[2] + "-" + d[1],
+                      url: "https://upl.ua/ua/news/view/" + id,
+                    },
+                  ]
+                : [];
+            })
+            .slice(0, 12);
+        return doc
+          .split("<item>")
+          .slice(1)
+          .flatMap((block) => {
+            const tag = (k) =>
+              plain(
+                block.split("<" + k + ">")[1]?.split("</" + k + ">")[0] || "",
+              );
+            const url = tag("link"),
+              title = tag("title"),
+              ts = Date.parse(tag("pubDate"));
+            return url.startsWith("https://www.ukrinform.net/rubric-sports/") &&
+              title &&
+              Number.isFinite(ts)
+              ? [{ title, url, date: day(ts) }]
+              : [];
+          })
+          .slice(0, 12);
+      } catch {
+        return [];
+      }
+    }),
+  );
+  return { league: lists[0], athletes: lists[1] };
 }
 
 export default {
-	scheduled(event, env, ctx) {
-		ctx.waitUntil(run(env));
-	},
-	async fetch(req, env) {
-		const path = new URL(req.url).pathname;
-		if (
-			path.startsWith("/article/ukraine-daily-") ||
-			path.startsWith("/editions/")
-		) {
-			const upstream = await env.EDITIONS.fetch(
-				new Request(site + path + new URL(req.url).search),
-			);
-			if (!upstream.ok) return upstream;
-			if (path.endsWith(".json"))
-				return Response.json(cleanEdition(await upstream.json()));
-			if (!path.startsWith("/article/")) return upstream;
-			const html = (await upstream.text())
-				.replace(
-					/<h2>Ukraine[’']s front pages[\s\S]*?(?=<\/div><details class="tkfrefs")/i,
-					"",
-				)
-				.replace(/ Ukraine[’']s front pages[^<"]*/g, "");
-			return new Response(html, {
-				headers: {
-					"Content-Type": "text/html;charset=utf-8",
-					"Cache-Control": "no-store",
-				},
-			});
-		}
-		if (path === "/clock" && req.method === "POST")
-			return env.CLOCK.get(env.CLOCK.idFromName("daily")).fetch(
-				"https://clock/",
-			);
-		if (path === "/data/briefs-status.json")
-			return Response.json(
-				await env.DB.prepare(
-					"SELECT state FROM runs ORDER BY json_extract(state,'$.checkedAt') DESC LIMIT 1",
-				)
-					.first("state")
-					.then(JSON.parse),
-			);
-		if (path === "/data/sport.json")
-			return Response.json(await sportFeed(), {
-				headers: { "Cache-Control": "public,max-age=300" },
-			});
-		if (
-			path === "/section/sport" ||
-			path === "/latest" ||
-			path.startsWith("/article/brief-")
-		) {
-			if (
-				path !== "/section/sport" &&
-				path !== "/latest" &&
-				!(await env.DB.prepare("SELECT id FROM briefs WHERE id=?")
-					.bind(path.slice(9))
-					.first())
-			)
-				return new Response("Not found", { status: 404 });
-			const home = await fetch(site + "/");
-			return new Response(
-				(await home.text()).replace(
-					"<meta charset=utf-8>",
-					'<meta charset=utf-8><base href="/">',
-				),
-				{
-					headers: {
-						"Content-Type": "text/html;charset=utf-8",
-						"Cache-Control": "no-store",
-					},
-				},
-			);
-		}
-		if (path !== "/data/stories.json")
-			return new Response("Not found", { status: 404 });
-		const original = await env.EDITIONS.fetch(new Request(site + path));
-		if (!original.ok) return original;
-		const base = (await original.json()).map(cleanEdition);
-		try {
-			const id =
-				(req.headers.get("referer") || "").match(
-					/\/article\/(brief-\d+-\d+)/,
-				)?.[1] || "";
-			const { results } = await env.DB.prepare(
-				"SELECT data FROM briefs WHERE id IN (SELECT id FROM briefs ORDER BY ts DESC LIMIT 450) OR id=? ORDER BY ts DESC",
-			)
-				.bind(id)
-				.all();
-			return Response.json(
-				(() => { const all = results.map((r) => JSON.parse(r.data)); return [...all.map((x) => format(x, base, all)), ...base]; })(),
-				{ headers: { "Cache-Control": "no-store" } },
-			);
-		} catch (e) {
-			console.error(e.name);
-			return Response.json(base);
-		}
-	},
+  scheduled(event, env, ctx) {
+    ctx.waitUntil(run(env));
+  },
+  async fetch(req, env) {
+    const path = new URL(req.url).pathname;
+    if (
+      path.startsWith("/article/ukraine-daily-") ||
+      path.startsWith("/editions/")
+    ) {
+      const upstream = await env.EDITIONS.fetch(
+        new Request(site + path + new URL(req.url).search),
+      );
+      if (!upstream.ok) return upstream;
+      if (path.endsWith(".json"))
+        return Response.json(cleanEdition(await upstream.json()));
+      if (!path.startsWith("/article/")) return upstream;
+      const html = (await upstream.text())
+        .replace(
+          /<h2>Ukraine[’']s front pages[\s\S]*?(?=<\/div><details class="tkfrefs")/i,
+          "",
+        )
+        .replace(/ Ukraine[’']s front pages[^<"]*/g, "");
+      return new Response(html, {
+        headers: {
+          "Content-Type": "text/html;charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+    if (path === "/clock" && req.method === "POST")
+      return env.CLOCK.get(env.CLOCK.idFromName("daily")).fetch(
+        "https://clock/",
+      );
+    if (path === "/data/briefs-status.json")
+      return Response.json(
+        await env.DB.prepare(
+          "SELECT state FROM runs ORDER BY json_extract(state,'$.checkedAt') DESC LIMIT 1",
+        )
+          .first("state")
+          .then(JSON.parse),
+      );
+    if (path === "/data/sport.json")
+      return Response.json(await sportFeed(), {
+        headers: { "Cache-Control": "public,max-age=300" },
+      });
+    if (
+      path === "/section/sport" ||
+      path === "/latest" ||
+      path.startsWith("/article/brief-")
+    ) {
+      if (
+        path !== "/section/sport" &&
+        path !== "/latest" &&
+        !(await env.DB.prepare("SELECT id FROM briefs WHERE id=?")
+          .bind(path.slice(9))
+          .first())
+      )
+        return new Response("Not found", { status: 404 });
+      const home = await fetch(site + "/");
+      return new Response(
+        (await home.text()).replace(
+          "<meta charset=utf-8>",
+          '<meta charset=utf-8><base href="/">',
+        ),
+        {
+          headers: {
+            "Content-Type": "text/html;charset=utf-8",
+            "Cache-Control": "no-store",
+          },
+        },
+      );
+    }
+    if (path !== "/data/stories.json")
+      return new Response("Not found", { status: 404 });
+    const original = await env.EDITIONS.fetch(new Request(site + path));
+    if (!original.ok) return original;
+    const base = (await original.json()).map(cleanEdition);
+    try {
+      const id =
+        (req.headers.get("referer") || "").match(
+          /\/article\/(brief-\d+-\d+)/,
+        )?.[1] || "";
+      const { results } = await env.DB.prepare(
+        "SELECT data FROM briefs WHERE id IN (SELECT id FROM briefs ORDER BY ts DESC LIMIT 450) OR id=? ORDER BY ts DESC",
+      )
+        .bind(id)
+        .all();
+      return Response.json(
+        (() => {
+          const all = results
+            .map((r) => JSON.parse(r.data))
+            .filter((x) => !/[\u0400-\u04ff]|[ğışĞİŞ]/.test(x.title + x.body));
+          return [...all.map((x) => format(x, base, all)), ...base];
+        })(),
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    } catch (e) {
+      console.error(e.name);
+      return Response.json(base);
+    }
+  },
 };
 
 export class NewsClock {
-	constructor(ctx, env) {
-		this.ctx = ctx;
-		this.env = env;
-	}
-	async fetch() {
-		if ((await this.ctx.storage.getAlarm()) === null)
-			await this.ctx.storage.setAlarm(Date.now() + 1000);
-		return Response.json({
-			nextCheck: new Date(await this.ctx.storage.getAlarm()).toISOString(),
-		});
-	}
-	async alarm() {
-		await this.ctx.storage.setAlarm(Date.now() + 600000);
-		await run(this.env);
-	}
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+  }
+  async fetch() {
+    if ((await this.ctx.storage.getAlarm()) === null)
+      await this.ctx.storage.setAlarm(Date.now() + 1000);
+    return Response.json({
+      nextCheck: new Date(await this.ctx.storage.getAlarm()).toISOString(),
+    });
+  }
+  async alarm() {
+    await this.ctx.storage.setAlarm(Date.now() + 600000);
+    await run(this.env);
+  }
 }
