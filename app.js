@@ -246,9 +246,9 @@ function article(s) {
 function controls(s) {
   const save = main.querySelector("#save");
   function refresh() {
-    save.textContent = saved.includes(s.id)
-      ? "Remove from saved"
-      : "Save story";
+    save.textContent = tr(
+      saved.includes(s.id) ? "Remove from saved" : "Save story",
+    );
     save.setAttribute("aria-pressed", saved.includes(s.id));
   }
   refresh();
@@ -268,7 +268,7 @@ function controls(s) {
     const btn = e.currentTarget;
     try {
       await navigator.clipboard.writeText(location.href);
-      btn.textContent = "Link copied";
+      btn.textContent = tr("Link copied");
     } catch {
       prompt("Copy this link", location.href);
     }
@@ -334,7 +334,7 @@ function render() {
     title = v;
     html = archive(v, topic);
   } else if (r === "latest") {
-    title = "Latest news";
+    title = "Archive · English";
     html = rows(latest);
   } else if (r === "saved") {
     title = "Saved stories";
@@ -367,6 +367,8 @@ function render() {
     : html;
   document.title = (title ? title + " | " : "") + "The Kyiv Frontline";
   if (story) controls(story);
+  displayWire();
+  localize();
   const field = main.querySelector("input");
   if (field) {
     field.value = v;
@@ -395,7 +397,7 @@ function render() {
     };
     field.oninput();
   }
-  if (r) (field || main).focus({ preventScroll: true });
+  if (r && r !== "latest") (field || main).focus({ preventScroll: true });
   scrollTo(0, 0);
 }
 onhashchange = render;
