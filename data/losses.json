@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-17",
+  "sourceUrl": "https://mod.gov.ua/en/news/total-russian-combat-losses-in-ukraine-as-of-december-17-2026",
+  "totals": {
+    "Personnel": 1691513,
+    "Tanks": 12557,
+    "Artillery": 53683,
+    "Armored": 26323,
+    "Aircraft": 457,
+    "Helicopters": 356,
+    "Ships": 36,
+    "Drones": 646451
+  },
+  "deltas": {
+    "Personnel": 1766,
+    "Tanks": 1,
+    "Artillery": 51,
+    "Armored": 19,
+    "Aircraft": 0,
+    "Helicopters": 0,
+    "Ships": 0,
+    "Drones": 1597
+  }
+}

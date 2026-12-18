@@ -584,3 +584,12 @@ header button{min-height:38px;min-width:24px}
 .globe{width:38px}.globe svg{width:22px;height:22px}
 .subscribe{padding:0 15px;font-size:14px}
 }
+#progress{position:fixed;inset:0 0 auto;z-index:1000;height:2px;background:#0a1c36;pointer-events:none}
+#progress i{display:block;height:100%;background:#ffda33;transform:scaleX(0);transform-origin:left}
+.feature img,.brief img,.page img{height:auto}
+.actions a,.filters button,.actions select,.actions input{border:1px solid var(--green);border-radius:3px;padding:11px 14px;font:600 14px Inter,Arial,sans-serif;color:var(--green);background:transparent}
+.actions a:hover,.filters button[aria-pressed=true]{background:var(--green);color:white}
+.actions input,.actions select{width:auto;margin:0}
+.page article .actions{gap:6px}
+.page article .actions>*{padding-inline:10px}
+.page article .actions a{font:600 14px Inter,Arial,sans-serif}

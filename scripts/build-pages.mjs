@@ -1,0 +1,81 @@
+import fs from "node:fs";
+import { chromium } from "playwright-core";
+import { update, read } from "./update-feed.mjs";
+const list = update();
+const base = read("site-config").siteUrl;
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+  args: ["--no-sandbox"],
+});
+try {
+  const p = await browser.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => console.error(e.stack));
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.route("**/*", (route) => {
+    const u = new URL(route.request().url());
+    if (u.origin !== new URL(base).origin) return route.abort();
+    const path = u.pathname.slice(1);
+    return route.fulfill({
+      path:
+        path && fs.existsSync(path) && fs.statSync(path).isFile()
+          ? path
+          : "index.html",
+    });
+  });
+  await p.goto(base);
+  await p.waitForSelector("html[data-ready]", { timeout: 3000 });
+  const out = "dist";
+  const prior = out + "/.generated-pages.json";
+  const expected = await p.evaluate(() =>
+    latest.map((s) => "/article/" + s.id),
+  );
+  if (fs.existsSync(prior))
+    for (const old of JSON.parse(fs.readFileSync(prior)))
+      if (/^\/article\/[a-z0-9-]+$/.test(old) && !expected.includes(old))
+        fs.rmSync(out + old + "/index.html", { force: true });
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(prior, JSON.stringify(expected));
+  for (const f of [
+    "media",
+    "data",
+    "app.js",
+    "language.js",
+    "stories.js",
+    "fonts.css",
+    "editorial.css",
+    "rss.xml",
+    "rss-tr.xml",
+    "rss-uk.xml",
+    "robots.txt",
+    "sitemap.xml",
+  ])
+    fs.cpSync(f, out + "/" + f, { recursive: true });
+  const paths = await p.evaluate(() => [
+    "/",
+    "/latest",
+    "/about",
+    "/search",
+    "/saved",
+    ...sections.slice(1).map((x) => "/section/" + slug(x)),
+    ...latest.map((s) => "/article/" + s.id),
+  ]);
+  for (const path of paths) {
+    const html = await p.evaluate((path) => {
+      history.replaceState(null, "", path);
+      render();
+      const clone = document.documentElement.cloneNode(true);
+      clone.removeAttribute("data-ready");
+      const base = document.createElement("base");
+      base.href = "/";
+      clone.querySelector("head").prepend(base);
+      return "<!doctype html>" + clone.outerHTML;
+    }, path);
+    fs.mkdirSync(out + path, { recursive: true });
+    fs.writeFileSync(out + path + "/index.html", html);
+  }
+  if (errors.length) throw Error(errors.join(","));
+  console.log(paths.length, "pages built");
+} finally {
+  await browser.close();
+}

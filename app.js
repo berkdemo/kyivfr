@@ -11,23 +11,141 @@ const sections = [
   "Black Sea",
   "Culture",
 ];
-const lookup = new Map(stories.map((s) => [String(s.id), s]));
-const latest = [...stories].sort((a, b) => b.time.localeCompare(a.time));
+const slug = (x) => x.toLowerCase().replaceAll(" ", "-");
+const esc = (x) =>
+  String(x)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+function safe(v) {
+  return /^https:\/\//.test(v) ? esc(v) : "#";
+}
+const dateFmt = (v, options) =>
+  new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, {
+    timeZone: "Europe/Kyiv",
+    ...options,
+  }).format(new Date(v));
+const day = (v) =>
+  dateFmt(v, { day: "numeric", month: "short", year: "numeric" });
+const clock = (v) =>
+  dateFmt(v, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const dateKey = (v) =>
+  new Date(v).toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 const url = (c) => (c === "Home" ? "#" : "#section/" + encodeURIComponent(c));
 const href = (s) => "#article/" + s.id;
-const slot = (name) => latest.filter((s) => s.slot === name);
 const desk = (c) =>
   latest.filter((s) => s.desk === c || (c === "War in Ukraine" && s.war));
-let saved = [];
-try {
-  const ids = JSON.parse(localStorage.getItem("reading-20261217"));
-  if (Array.isArray(ids))
-    saved = [
-      ...new Set(
-        ids.filter((i) => Number.isInteger(i) && lookup.has(String(i))),
-      ),
-    ];
-} catch {}
+const templates = [...document.querySelectorAll("header,.topics,footer")].map(
+  (node) => [node, node.innerHTML],
+);
+let payload,
+  latest,
+  lookup,
+  saved = [],
+  edition,
+  route,
+  searchTimer;
+const savedKey = "kf-saved-stories-v1";
+const snapshot = (s) => ({
+  id: s.id,
+  title: s.rawTitle,
+  desk: s.desk,
+  publishedAt: s.publishedAt,
+});
+function persist() {
+  try {
+    localStorage.setItem(savedKey, JSON.stringify(saved));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function prepare() {
+  latest = payload.stories
+    .map((s) => {
+      const t = s.translations[lang] || s.translations.en;
+      const fallback = !s.translations[lang];
+      return {
+        ...s,
+        rawTitle: t.title,
+        original: t,
+        fallback,
+        title:
+          esc(t.title) + (fallback ? ' <small class="tag">EN</small>' : ""),
+        deck: esc(t.deck),
+        body: t.body.map(esc),
+        alt: esc(t.alt || s.alt),
+        topicKey: s.topic,
+        topic: esc(t.topic || s.topic),
+        kind: tr(s.kind === "Report" ? "News" : s.kind),
+        time: clock(s.publishedAt),
+        publisher: esc(s.source.name),
+        source: safe(s.source.url),
+        photo: safe(s.imageCredit.url),
+        author: esc(s.imageCredit.name),
+      };
+    })
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  edition = latest[0].publishedAt;
+  lookup = new Map();
+  for (const s of latest) {
+    lookup.set(s.id, s);
+    if (s.legacyId) lookup.set(String(s.legacyId), s);
+  }
+  const used = new Set();
+  const take = (name, match) => {
+    const s = latest.find((x) => !used.has(x) && match(x));
+    if (s) {
+      used.add(s);
+      s.position = name;
+    }
+  };
+  take(
+    "lead",
+    (x) =>
+      x.slot === "hero" ||
+      (x === latest[0] && !latest.some((y) => y.slot === "hero")),
+  );
+  const rails = ["left1", "right1", "left2", "right2"];
+  for (const position of rails) take(position, (x) => x.slot === "latest");
+  for (const position of rails)
+    if (!latest.some((x) => x.position === position))
+      take(position, () => true);
+  for (const x of latest)
+    if (!used.has(x))
+      x.position = x.slot === "pick" ? "pick" : x.placement || "standard";
+}
+const slot = (name) =>
+  latest
+    .filter((x) => x.position === name)
+    .slice(0, name === "timeline" ? 3 : name === "world" ? 2 : 4);
+function loadSaved() {
+  try {
+    const existing = localStorage.getItem(savedKey);
+    if (existing) {
+      saved = JSON.parse(existing).filter(
+        (s) =>
+          typeof s?.id === "string" &&
+          typeof s.title === "string" &&
+          typeof s.desk === "string" &&
+          Number.isFinite(Date.parse(s.publishedAt)),
+      );
+      return;
+    }
+    for (const key of Object.keys(localStorage).filter((k) =>
+      /^reading-\d{8}$/.test(k),
+    )) {
+      for (const id of JSON.parse(localStorage.getItem(key))) {
+        const s = lookup.get(String(id));
+        if (s && !saved.some((x) => x.id === s.id)) saved.push(snapshot(s));
+      }
+    }
+    if (saved.length) persist();
+  } catch {
+    saved = [];
+  }
+}
 function links(c) {
   return sections
 
@@ -43,40 +161,64 @@ function links(c) {
     )
     .join("");
 }
-menu.setAttribute("aria-label", "Sections");
-menu.innerHTML =
-  '<div class="flex"><b>Sections</b><button aria-label="Close menu" style="font-size:30px">×</button></div>' +
-  links(null) +
-  '<a href="#latest">Latest news</a><a href="#saved">Saved stories</a><a href="#about">About this edition</a>';
-menu.onclick = (e) => {
-  if (e.target.closest("button,a")) menu.close();
-};
+function populateMenu() {
+  menu.setAttribute("aria-label", "Sections");
+  menu.innerHTML =
+    '<div class="flex"><b>Sections</b><button aria-label="Close menu" style="font-size:30px">×</button></div>' +
+    links(null) +
+    '<a href="#latest">Latest news</a><a href="#saved">Saved stories</a><a href="#about">About this edition</a>';
+  menu.onclick = (e) => {
+    if (e.target.closest("button,a")) menu.close();
+  };
+}
 function pic(s, lazy = true) {
-  if (s.image == null) return "";
-  const src = "media/" + s.image + ".webp";
+  if (!s) return "";
+  const src = esc(
+    /^(https:\/\/|media\/)/.test(s.image) ? s.image : "media/fallback.webp",
+  );
   return (
-    "<img " +
-    (lazy ? 'loading="lazy"' : "") +
-    ' alt="' +
+    '<img decoding="async" ' +
+    (lazy ? 'loading="lazy"' : 'fetchpriority="high"') +
+    ' width="' +
+    (Number(s.width) || 1200) +
+    '" height="' +
+    (Number(s.height) || 720) +
+    '"  alt="' +
     s.alt +
     '" src="' +
     src +
-    '">'
+    '" onerror="this.onerror=null;this.src=&quot;media/fallback.webp&quot;">'
   );
 }
-const tag = (s) => '<span class="tag">' + s.topic + " · " + s.kind + "</span>";
+function tag(s) {
+  return '<span class="tag">' + s.topic + " · " + s.kind + "</span>";
+}
 function stamp(s) {
-  const words = [s.deck, ...s.body.filter((x) => typeof x === "string")]
-    .join(" ")
-    .split(/\s+/).length;
+  const mins = Math.ceil(
+    [s.deck, ...s.body].join(" ").split(/\s+/).length / 210,
+  );
+  const updated =
+    Date.parse(s.updatedAt) > Date.parse(s.publishedAt)
+      ? " · " + tr("Updated") + " " + clock(s.updatedAt) + " " + tr("Kyiv")
+      : "";
+  const date =
+    dateKey(s.publishedAt) !== dateKey(edition) && route !== "article"
+      ? day(s.publishedAt) + " "
+      : "";
   return (
-    '<span class="meta"><time datetime="2026-12-17T' +
+    '<span class="meta"><time datetime="' +
+    esc(s.publishedAt) +
+    '">' +
+    date +
     s.time +
-    ':00+02:00">' +
-    s.time +
-    " Kyiv</time> · " +
-    Math.ceil(words / 210) +
-    " min read</span>"
+    " " +
+    tr("Kyiv") +
+    "</time> · " +
+    mins +
+    " " +
+    tr("min read") +
+    updated +
+    "</span>"
   );
 }
 const rows = (list) =>
@@ -86,27 +228,31 @@ const rows = (list) =>
         '<a class="news" href="' +
         href(s) +
         '"><time>' +
-        s.time +
+        (dateKey(s.publishedAt) === dateKey(edition)
+          ? s.time
+          : day(s.publishedAt)) +
         "</time><span>" +
         s.title +
         "<small>" +
-        s.desk +
+        tr(s.desk) +
         " · " +
         s.kind +
         "</small></span></a>",
     )
     .join("");
 const card = (s, photo = true) =>
-  '<a class="brief" href="' +
-  href(s) +
-  '">' +
-  (photo ? pic(s) : "") +
-  tag(s) +
-  "<h3>" +
-  s.title +
-  "</h3>" +
-  stamp(s) +
-  "</a>";
+  !s
+    ? ""
+    : '<a class="brief" href="' +
+      href(s) +
+      '">' +
+      (photo ? pic(s) : "") +
+      tag(s) +
+      "<h3>" +
+      s.title +
+      "</h3>" +
+      stamp(s) +
+      "</a>";
 const bar = (name, target, label = "View all") =>
   '<div class="bar"><h2>' +
   name +
@@ -116,19 +262,21 @@ const bar = (name, target, label = "View all") =>
   label +
   " →</a></div>";
 const spread = (s) =>
-  '<a class="spread" href="' +
-  href(s) +
-  '">' +
-  pic(s) +
-  "<div>" +
-  tag(s) +
-  "<h3>" +
-  s.title +
-  "</h3><p>" +
-  s.deck +
-  "</p>" +
-  stamp(s) +
-  "</div></a>";
+  !s
+    ? ""
+    : '<a class="spread" href="' +
+      href(s) +
+      '">' +
+      pic(s) +
+      "<div>" +
+      tag(s) +
+      "<h3>" +
+      s.title +
+      "</h3><p>" +
+      s.deck +
+      "</p>" +
+      stamp(s) +
+      "</div></a>";
 function home() {
   const lead = slot("lead")[0];
   const rail = (side) =>
@@ -178,7 +326,7 @@ function home() {
           '<a class="region" href="' +
           url("Diplomacy") +
           "/" +
-          encodeURIComponent(s.topic) +
+          encodeURIComponent(s.topicKey) +
           '">' +
           s.topic +
           " →</a>" +
@@ -201,19 +349,24 @@ function article(s) {
   const credit =
     '<a href="' +
     s.photo +
-    '">Photo by ' +
+    '">' +
+    tr("Photo by") +
+    " " +
     s.author +
-    " / Unsplash</a> · Illustrative photograph";
+    " / Unsplash</a> · " +
+    tr("Illustrative photograph");
   return (
     '<article><a class="region" href="' +
     url(s.desk) +
     '">' +
-    s.desk +
+    tr(s.desk) +
     " →</a> " +
     tag(s) +
     "<h1>" +
     s.title +
-    '</h1><div class="byline">Reported by <a href="' +
+    '</h1><div class="byline">' +
+    tr("Reported by") +
+    ' <a href="' +
     s.source +
     '">' +
     s.publisher +
@@ -221,7 +374,11 @@ function article(s) {
     s.deck +
     "</p>" +
     stamp(s) +
-    ' · 17 Dec 2026<div class="actions"><button id="save"></button><button id="share">Copy link</button><button id="size" aria-pressed="false">Larger text</button></div><small>' +
+    " · " +
+    day(s.publishedAt) +
+    '<div class="actions"><button id="save"></button><button id="share">Copy link</button><button id="size" aria-pressed="false">Larger text</button>' +
+    shares(s) +
+    "</div><small>" +
     "Source publication time shown in Kyiv time</small>" +
     pic(s, false) +
     "<small class=credit>" +
@@ -235,7 +392,9 @@ function article(s) {
           : "<h2>" + x.heading + "</h2>",
       )
       .join("") +
-    '</div><div class="note">Read the original report at <a href="' +
+    '</div><div class="note">' +
+    tr("Read the original report at") +
+    ' <a href="' +
     s.source +
     '">' +
     s.publisher +
@@ -243,44 +402,9 @@ function article(s) {
     rows(related.sort((a, b) => score(b) - score(a)).slice(0, 3))
   );
 }
-function controls(s) {
-  const save = main.querySelector("#save");
-  function refresh() {
-    save.textContent = tr(
-      saved.includes(s.id) ? "Remove from saved" : "Save story",
-    );
-    save.setAttribute("aria-pressed", saved.includes(s.id));
-  }
-  refresh();
-  save.onclick = () => {
-    const next = saved.includes(s.id)
-      ? saved.filter((i) => i !== s.id)
-      : [s.id, ...saved];
-    try {
-      localStorage.setItem("reading-20261217", JSON.stringify(next));
-      saved = next;
-      refresh();
-    } catch {
-      save.textContent = "Storage unavailable";
-    }
-  };
-  main.querySelector("#share").onclick = async (e) => {
-    const btn = e.currentTarget;
-    try {
-      await navigator.clipboard.writeText(location.href);
-      btn.textContent = tr("Link copied");
-    } catch {
-      prompt("Copy this link", location.href);
-    }
-  };
-  main.querySelector("#size").onclick = (e) =>
-    e.target.setAttribute(
-      "aria-pressed",
-      main.querySelector(".copy").classList.toggle("large"),
-    );
-}
 function archive(c, topic) {
   const list = desk(c);
+  topic = list.find((x) => x.topicKey === topic)?.topic || topic;
   const topics = ["", ...new Set(list.map((s) => s.topic))];
   const filters =
     topics.length < 3
@@ -293,7 +417,10 @@ function archive(c, topic) {
               (t === topic ? 'aria-current="page"' : "") +
               ' href="' +
               url(c) +
-              (t ? "/" + encodeURIComponent(t) : "") +
+              (t
+                ? "/" +
+                  encodeURIComponent(list.find((x) => x.topic === t).topicKey)
+                : "") +
               '">' +
               (t || "All") +
               "</a>",
@@ -307,7 +434,9 @@ function archive(c, topic) {
       ? (visible.length > 1
           ? '<p class="kicker">Selected story</p>' +
             spread(visible.find((s) => s.image != null) || visible[0]) +
-            '<h2 class="section">All stories · ' +
+            '<h2 class="section">' +
+            tr("All stories") +
+            " · " +
             visible.length +
             "</h2>"
           : "") + rows(visible)
@@ -321,83 +450,538 @@ function decode(v) {
     return v;
   }
 }
-function render() {
-  const [r, v = "", topic = ""] = location.hash.slice(1).split("/").map(decode);
-  const story = r === "article" && lookup.get(v);
-  let title = "",
-    html = "";
+const prefix = () => payload.config.siteUrl.replace(/\/$/, "");
+function canonical(s) {
+  const path = s
+    ? "/article/" + s.id
+    : location.pathname.replace(/\/$/, "") || "/";
+  return prefix() + path + (lang === "en" ? "" : "?lang=" + lang);
+}
+function shareLink(s) {
+  return prefix() + "/article/" + s.id + "?lang=" + lang;
+}
+function shares(s) {
+  const u = encodeURIComponent(shareLink(s)),
+    t = encodeURIComponent(s.rawTitle);
+  return (
+    ["Telegram", "X", "WhatsApp"]
+      .map(
+        (label, i) =>
+          '<a target="_blank" rel="noopener noreferrer" href="' +
+          [
+            "https://t.me/share/url?url=" + u + "&amp;text=" + t,
+            "https://x.com/intent/tweet?url=" + u + "&amp;text=" + t,
+            "https://wa.me/?text=" + t + "%20" + u,
+          ][i] +
+          '">' +
+          label +
+          "</a>",
+      )
+      .join("") +
+    (navigator.share ? '<button id="native">' + tr("Share") + "</button>" : "")
+  );
+}
+function controls(s) {
+  const b = el("save"),
+    has = () => saved.some((x) => x.id === s.id);
+  function sync() {
+    b.textContent = tr(has() ? "Remove from saved" : "Save story");
+    b.setAttribute("aria-pressed", has());
+  }
+  sync();
+  b.onclick = () => {
+    const old = saved;
+    saved = has()
+      ? saved.filter((x) => x.id !== s.id)
+      : [snapshot(s), ...saved];
+    if (!persist()) {
+      saved = old;
+      b.textContent = tr("Storage unavailable");
+    } else sync();
+  };
+  el("share").onclick = async (e) => {
+    const btn = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(shareLink(s));
+      btn.textContent = tr("Link copied");
+    } catch {
+      prompt(tr("Copy link"), shareLink(s));
+    }
+  };
+  if (el("native"))
+    el("native").onclick = () =>
+      navigator.share({ title: s.rawTitle, url: shareLink(s) }).catch(() => {});
+  el("size").onclick = (e) => {
+    e.target.setAttribute(
+      "aria-pressed",
+      main.querySelector(".copy").classList.toggle("large"),
+    );
+    progress();
+  };
+}
+function savedPage() {
+  if (!saved.length)
+    return (
+      "<p>" +
+      tr("Select “Save story” on an article to read it later on this device.") +
+      '</p><a class="region" href="#latest">' +
+      tr("Latest news") +
+      " →</a>"
+    );
+  return (
+    '<button id="clear">' +
+    tr("Clear all") +
+    "</button>" +
+    saved
+      .map((x) =>
+        lookup.has(x.id)
+          ? rows([lookup.get(x.id)])
+          : '<div class="news"><time>' +
+            day(x.publishedAt) +
+            "</time><span>" +
+            esc(x.title) +
+            "<small>" +
+            esc(x.desk) +
+            "</small></span></div>",
+      )
+      .join("")
+  );
+}
+function imprint() {
+  const c = payload.config;
+  return (
+    '<h2 class="section">' +
+    tr("Masthead") +
+    "</h2>" +
+    Object.entries({
+      "Publisher / legal entity": c.publisher,
+      "Editor-in-chief / team": c.editor,
+      "Registered city": c.city,
+      "Editorial contact": c.email,
+    })
+      .map(
+        ([k, v]) =>
+          "<p><strong>" +
+          tr(k) +
+          "</strong><br>" +
+          esc(v || tr("Not supplied")) +
+          "</p>",
+      )
+      .join("") +
+    '<a class="region" href="' +
+    safe(c.telegram) +
+    '">Telegram · @kyivfrontline ↗</a>' +
+    [
+      [
+        "Editorial standards",
+        "We distinguish factual reporting from analysis and label estimates.",
+      ],
+      [
+        "Sourcing",
+        "Each summary links to its source. Stock photos are illustrative.",
+      ],
+      [
+        "Corrections",
+        "Send the article link and supporting evidence to the editorial team. We review reports and mark substantive changes with an update time.",
+      ],
+    ]
+      .map(
+        ([h, p]) =>
+          '<h2 class="section">' + tr(h) + "</h2><p>" + tr(p) + "</p>",
+      )
+      .join("")
+  );
+}
+function normalize(s) {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("ı", "i")
+    .replace(/киів|киев|kiyiv|kyiv|kyyiv|kiev|киив/g, "kyiv")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+function searchPage() {
+  return (
+    '<input type="search" id="query" aria-label="Search articles" placeholder="Search by topic or keyword"><div class="filters" id="desks">' +
+    ["All", ...sections.slice(1)]
+      .map((x) => '<button data-section="' + x + '">' + tr(x) + "</button>")
+      .join("") +
+    '</div><div class="actions"><label>' +
+    tr("Date") +
+    ' <input id="date" type="date"></label><label>' +
+    tr("Sort") +
+    ' <select id="sort"><option value="relevance">' +
+    tr("Relevance") +
+    '</option><option value="newest">' +
+    tr("Newest") +
+    '</option></select></label></div><div id="results" aria-live="polite"></div>'
+  );
+}
+function search(params) {
+  const field = el("query");
+  field.value = params.get("q") || "";
+  el("date").value = params.get("date") || "";
+  let chosen = sections.includes(params.get("desk"))
+    ? params.get("desk")
+    : "All";
+  if (params.get("sort") === "newest") el("sort").value = "newest";
+  const index = latest.map((s) => [
+    s,
+    ...Object.values(s.translations).map((t) => [
+      normalize(t.title),
+      normalize(
+        [s.desk, tr(s.desk), s.topic, t.topic, t.deck, ...t.body].join(" "),
+      ),
+    ]),
+  ]);
+  function results() {
+    const terms = normalize(field.value).split(" ").filter(Boolean);
+    const filtered = [];
+    for (const [s, ...fields] of index) {
+      if (
+        (chosen !== "All" &&
+          s.desk !== chosen &&
+          !(chosen === "War in Ukraine" && s.war)) ||
+        (el("date").value && dateKey(s.publishedAt) !== el("date").value)
+      )
+        continue;
+      const hits = terms.map((term) =>
+        Math.max(
+          ...fields.map(([title, text]) =>
+            title.includes(term) ? 4 : text.includes(term) ? 1 : 0,
+          ),
+        ),
+      );
+      if (hits.every(Boolean))
+        filtered.push([s, hits.reduce((a, b) => a + b, 0)]);
+    }
+    if (el("sort").value === "relevance") filtered.sort((a, b) => b[1] - a[1]);
+    el("results").innerHTML =
+      rows(filtered.map((x) => x[0])) ||
+      "<p>" + tr("No matching stories. Try a shorter search.") + "</p>";
+    for (const b of el("desks").children)
+      b.setAttribute("aria-pressed", b.dataset.section === chosen);
+    const q = new URLSearchParams(location.search);
+    for (const [k, v] of Object.entries({
+      q: field.value,
+      desk: chosen === "All" ? "" : chosen,
+      date: el("date").value,
+      sort: el("sort").value === "newest" ? "newest" : "",
+    }))
+      if (v) q.set(k, v);
+      else q.delete(k);
+    if (location.protocol !== "file:")
+      history.replaceState(
+        null,
+        "",
+        location.pathname + (q.size ? "?" + q : ""),
+      );
+  }
+  field.oninput = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(results, 150);
+  };
+  el("date").onchange = el("sort").onchange = results;
+  el("desks").onclick = (e) => {
+    if (e.target.dataset.section) {
+      chosen = e.target.dataset.section;
+      results();
+    }
+  };
+  results();
+}
+function metadata(title, s) {
+  const name = "The Kyiv Frontline",
+    u = canonical(s),
+    headline = s?.rawTitle || tr(title) || name;
+  document.title = (title ? headline + " | " : "") + name;
+  const image = new URL(
+    s?.image || latest.find((x) => x.position === "lead").image,
+    prefix() + "/",
+  ).href;
+  const description =
+    s?.original.deck || name + " · " + tr("Latest news") + " · " + day(edition);
+  for (const n of document.querySelectorAll("[data-seo]")) n.remove();
+  const add = (tag, attrs, text = "") => {
+    const node = document.createElement(tag);
+    node.dataset.seo = "";
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    node.textContent = text;
+    document.head.append(node);
+  };
+  add("link", { rel: "canonical", href: u });
+  const tags = {
+    description,
+    "og:type": s ? "article" : "website",
+    "og:site_name": name,
+    "og:title": headline,
+    "og:description": description,
+    "og:url": u,
+    "og:image": image,
+    "twitter:card": "summary_large_image",
+    "twitter:title": headline,
+    "twitter:description": description,
+    "twitter:image": image,
+  };
+  if (s)
+    Object.assign(tags, {
+      "article:published_time": s.publishedAt,
+      "article:section": tr(s.desk),
+    });
+  for (const [key, content] of Object.entries(tags))
+    add("meta", {
+      [key.startsWith("og:") || key.startsWith("article:")
+        ? "property"
+        : "name"]: key,
+      content,
+    });
+  const publisher = {
+    "@type": "NewsMediaOrganization",
+    name,
+    url: prefix(),
+    logo: { "@type": "ImageObject", url: prefix() + "/media/kf.webp" },
+  };
+  if (s || !route || route === "about")
+    add(
+      "script",
+      { type: "application/ld+json" },
+      JSON.stringify({
+        "@context": "https://schema.org",
+        ...(s
+          ? {
+              "@type": "NewsArticle",
+              headline,
+              description,
+              datePublished: s.publishedAt,
+              dateModified: s.updatedAt || s.publishedAt,
+              inLanguage: s.fallback ? "en" : lang,
+              image: [image],
+              publisher,
+              mainEntityOfPage: u,
+            }
+          : publisher),
+      }).replaceAll("<", "\\u003c"),
+    );
+}
+function pathFor(hash) {
+  const [r, v = "", topic = ""] = hash.slice(1).split("/").map(decode);
+  const path =
+    r === "article"
+      ? "/article/" + (lookup.get(v)?.id || encodeURIComponent(v))
+      : r === "section"
+        ? "/section/" + encodeURIComponent(slug(v))
+        : r === "q"
+          ? "/search"
+          : r
+            ? "/" + encodeURIComponent(r)
+            : "/";
+  const params = new URLSearchParams();
+  if (r === "q") params.set("q", v);
+  if (topic && r === "section") params.set("topic", topic);
+  if (lang !== "en") params.set("lang", lang);
+  return path + (params.size ? "?" + params : "");
+}
+function render(reset = true) {
+  clearTimeout(searchTimer);
+  lang = initialLanguage();
+  document.documentElement.lang = lang;
+  preference("language", lang);
+  prepare();
+  const file = location.protocol === "file:";
+  if (location.hash && !file)
+    history.replaceState(null, "", pathFor(location.hash));
+  const current = file
+    ? new URL(pathFor(location.hash), prefix())
+    : new URL(location.href);
+  const [r, v] = current.pathname.slice(1).split("/").map(decode);
+  route = r;
+  const params = current.searchParams;
+  const story = r === "article" ? lookup.get(v) : null;
+  const c = sections.find((x) => slug(x) === v);
+  for (const [node, html] of templates) node.innerHTML = html;
+  el("lang").value = lang;
+  el("lang").onchange = (e) => {
+    const value = e.target.value;
+    preference("language", value);
+    if (!file) {
+      const u = new URL(location.href);
+      u.searchParams.set("lang", value);
+      history.replaceState(null, "", u);
+    }
+    render(false);
+    el("lang").focus({ preventScroll: true });
+  };
+  populateMenu();
+  let html,
+    title = "";
   if (!r) html = home();
   else if (story) {
-    title = story.title;
+    title = story.rawTitle;
     html = article(story);
-  } else if (r === "section" && sections.slice(1).includes(v)) {
-    title = v;
-    html = archive(v, topic);
+  } else if (r === "section" && c) {
+    title = c;
+    html = archive(c, params.get("topic") || "");
   } else if (r === "latest") {
     title = "Latest news";
     html = rows(latest);
   } else if (r === "saved") {
     title = "Saved stories";
-    html =
-      rows(saved.map((id) => lookup.get(String(id)))) ||
-      '<p>Select “Save story” on an article to read it later on this device.</p><a class="region" href="#latest">Explore the latest →</a>';
-  } else if (r === "search" || r === "q") {
+    html = savedPage();
+  } else if (r === "search") {
     title = "Search";
-    html =
-      '<input type="search" aria-label="Search articles" placeholder="Search by topic or keyword"><div id="results" aria-live="polite"></div>';
+    html = searchPage();
   } else if (r === "about") {
     title = "About this edition";
-    html =
-      "<p>The Kyiv Frontline presents English-language summaries of reporting from Ukrinform and Ukrainska Pravda for 17 December 2026. Each story links to the original report and displays its publication time in Kyiv.</p><p>Photographs from Unsplash provide context and do not depict the reported events. Follow the credit beneath each photograph for the original.</p><p>Search covers this edition. Bookmarks are stored in this browser.</p>";
+    html = imprint();
   } else {
     title = "Page unavailable";
-    html = '<a href="#latest">Browse all stories →</a>';
+    html = '<a href="#latest">Latest news</a>';
   }
   document.querySelector("nav div").innerHTML = links(
-    story ? story.desk : r ? v : "Home",
+    story ? story.desk : !r ? "Home" : c,
   );
-  document.querySelector(".loss").hidden =
-    !!r && !(r === "section" && v === "War in Ukraine");
+  document.querySelector(".loss").hidden = !!r && c !== "War in Ukraine";
   document.querySelector(".topics").hidden = !!r;
+  document.querySelector(".topics time").textContent = new Intl.DateTimeFormat(
+    lang === "en" ? "en-US" : lang,
+    { dateStyle: "full", timeZone: "Europe/Kyiv" },
+  ).format(new Date(edition));
+  document.querySelector(".edition>p").textContent =
+    day(edition) +
+    " · " +
+    tr("Each summary links to its source. Stock photos are illustrative.");
+  document.querySelector(".edition details:last-child p").textContent = tr(
+    "These estimates have not been independently verified.",
+  );
+  losses(payload.losses);
   main.innerHTML = r
     ? '<div class="page">' +
-      (story ? "" : "<h1>" + title + "</h1>") +
+      (story ? "" : "<h1>" + tr(title) + "</h1>") +
       html +
       "</div>"
     : html;
-  document.title = (title ? title + " | " : "") + "The Kyiv Frontline";
   if (story) controls(story);
-  localize();
-  const field = main.querySelector("input");
-  if (field) {
-    field.value = v;
-    field.oninput = () => {
-      const terms = field.value.trim().toLowerCase().split(/\s+/);
-      const found = latest.filter((s) => {
-        const hay = [
-          s.title,
-          s.deck,
-          s.topic,
-          s.desk,
-          s.kind,
-          ...s.body.map((x) => x.heading || x),
-        ]
-          .join(" ")
-          .toLowerCase();
-        return terms.every((t) => hay.includes(t));
-      });
-      main.querySelector("#results").innerHTML =
-        rows(found) || "<p>No matching stories. Try a shorter search.</p>";
-      history.replaceState(
-        null,
-        "",
-        field.value ? "#q/" + encodeURIComponent(field.value) : "#search",
-      );
+  if (el("clear"))
+    el("clear").onclick = () => {
+      const old = saved;
+      saved = [];
+      if (!persist()) saved = old;
+      render();
     };
-    field.oninput();
+  if (r === "search") search(params);
+  localize();
+  metadata(title, story);
+  document.querySelector('footer a[href*="rss"]').href =
+    lang === "en" ? "/rss.xml" : "/rss-" + lang + ".xml";
+  if (!file)
+    for (const a of document.querySelectorAll('a[href^="#"]'))
+      a.setAttribute("href", pathFor(a.getAttribute("href")));
+  if (reset) {
+    if (r) (el("query") || main).focus({ preventScroll: true });
+    scrollTo(0, 0);
   }
-  if (r) (field || main).focus({ preventScroll: true });
-  scrollTo(0, 0);
+  el("progress").hidden = !story;
+  progress();
 }
-onhashchange = render;
-render();
+function progress() {
+  requestAnimationFrame(() => {
+    const body = document.querySelector("article");
+    if (!body) return;
+    const end = body.getBoundingClientRect().bottom + scrollY - innerHeight;
+    el("progress").firstElementChild.style.transform =
+      "scaleX(" + (end <= 0 ? 1 : Math.min(1, scrollY / end)) + ")";
+  });
+}
+addEventListener("scroll", progress, { passive: true });
+addEventListener("resize", progress);
+function go(path) {
+  if (location.protocol === "file:") {
+    location.hash = path.replace(/^\//, "");
+    return;
+  }
+  history.pushState(null, "", path);
+  render();
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (
+    !a ||
+    a.target ||
+    a.origin !== location.origin ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey ||
+    e.altKey ||
+    e.button ||
+    location.protocol === "file:" ||
+    !/^\/(?:article\/|section\/|(?:latest|search|saved|about)?$)/.test(
+      a.pathname,
+    )
+  )
+    return;
+  e.preventDefault();
+  go(a.href);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (menu.open) menu.close();
+    else el("query")?.blur();
+    return;
+  }
+  if (
+    e.key === "/" &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    !menu.open &&
+    !e.target.closest("input,textarea,select,[contenteditable]")
+  ) {
+    e.preventDefault();
+    if (el("query")) el("query").focus();
+    else go("/search");
+  }
+});
+async function start() {
+  const offline = location.protocol === "file:";
+  const [stories, losses, config] = await Promise.all(
+    ["stories", "losses", "site-config"].map(async (key) => {
+      if (!offline)
+        try {
+          const res = await fetch("data/" + key + ".json", {
+            signal: AbortSignal.timeout(4000),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (
+              key === "stories"
+                ? Array.isArray(data) && data.length
+                : key === "losses"
+                  ? data?.totals
+                  : data?.siteUrl
+            )
+              return data;
+          }
+        } catch {}
+      if (typeof fallback === "undefined") {
+        window.backup ||= new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "stories.js";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.append(script);
+        });
+        await window.backup;
+      }
+      return fallback[key === "site-config" ? "config" : key];
+    }),
+  );
+  payload = { stories, losses, config };
+  prepare();
+  loadSaved();
+  render();
+  window.onhashchange = window.onpopstate = () => render();
+  document.documentElement.dataset.ready = "true";
+}
+start();
