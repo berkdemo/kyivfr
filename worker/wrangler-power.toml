@@ -1,0 +1,20 @@
+name = "kyiv-frontline-power"
+main = "power-feed.js"
+compatibility_date = "2025-11-01"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+# Serve the feed on the site's own domain so the page's /data/power.json request hits the Worker.
+# Replace with your real domain (the zone must be on Cloudflare).
+routes = [
+  { pattern = "REPLACE-WITH-YOUR-DOMAIN/data/power.json", zone_name = "REPLACE-WITH-YOUR-ROOT-DOMAIN" },
+]
+
+[vars]
+# Exact site origin(s), comma separated, no trailing slash.
+ALLOWED_ORIGIN = "https://REPLACE-WITH-YOUR-DOMAIN"
+
+[[kv_namespaces]]
+binding = "POWER"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
