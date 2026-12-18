@@ -1,12 +1,9 @@
 nav .radar-link{display:inline-flex;align-items:center;gap:6px}
 .active-alerts:before,.radar.live .mode:before{content:"";display:inline-block;background:#e52d35;width:7px;height:7px;border-radius:50%;animation:ping 1.7s infinite}
-body.radar-page nav{background:#0a1c36;color:white}
-.radar-page nav a.active,.radar-page nav a:hover{color:white;border-color:#ffda33}
 .radar-page main{padding:0}
 .radar-page main,.focusband{width:100vw;margin-left:calc(50% - 50vw)}
 .radar{--navy:#0a1c36;--blue:#1466c7;--line:#d7dce2;background:white;font:14px Arial,sans-serif;color:#101c30;border:1px solid var(--line);position:relative}
 .embedded{margin:32px auto 0}
-.expanded{display:flex;flex-direction:column;height:calc(100dvh - 145px);min-height:600px}
 .rad-head,.sync,.maptools,.tabs,.filter>div,.rrow,.counts,.maphint{display:flex;align-items:center}
 .rad-head{padding:13px 18px;background:var(--navy);color:white;gap:15px;flex-wrap:wrap}
 .rad-head :is(h1,h2){padding:0 0 0 11px;margin:0;border:0;border-left:4px solid #ffda33;font:700 clamp(19px,1.65vw,26px) Georgia,serif;letter-spacing:-.4px}
@@ -14,7 +11,6 @@ body.radar-page nav{background:#0a1c36;color:white}
 .mode{font:bold 12px Arial;padding:5px 9px;background:#213958;border-radius:3px;display:flex;align-items:center;gap:7px}
 .demo .mode{background:#ffda33;color:#081831}
 .workspace{display:grid;grid-template-columns:minmax(0,68fr) minmax(320px,32fr);position:relative;height:515px;isolation:isolate;overflow:hidden}
-.expanded .workspace{grid-template-columns:minmax(0,1fr) 360px;flex:1}
 .mapbox{position:relative;background:#e9eff3;min-width:0;overflow:hidden}
 .atlas,.flat{position:absolute;inset:0;width:100%;height:100%;stroke:none;overflow:hidden}
 .flat text{font:bold 15px Arial;pointer-events:none}
@@ -79,13 +75,6 @@ body.radar-page nav{background:#0a1c36;color:white}
 .embedded .workspace{display:block;height:auto}
 .embedded .mapbox{height:420px}
 .embedded .rpanel{height:395px}
-.expanded .workspace{display:block}
-.expanded .mapbox{position:absolute;inset:0 0 42px}
-.expanded .rpanel{position:absolute;bottom:0;width:100%;height:45px;display:flex;z-index:4;border-radius:15px 15px 0 0;border:1px solid var(--line);box-shadow:0 -3px 12px #0a1c361a;overflow:hidden}
-.expanded[data-view=half] .rpanel{height:58%}
-.expanded[data-view=full] .rpanel{height:96%}
-.expanded .sync{touch-action:none;cursor:grab}
-.expanded .grab{display:block}
 .drawer{display:none}
 .rad-head{gap:8px;padding:11px}
 }
@@ -106,3 +95,73 @@ body.radar-page nav{background:#0a1c36;color:white}
 .rad-head .summary div:nth-child(3){color:#08753b}
 .rad-head .summary b{display:inline;font-size:14px;margin-right:4px}
 @media(max-width:950px){.rad-head .summary{order:4;width:100%}}
+
+/* Full-page radar only */
+body.radar-page {overflow:hidden}
+.radar-page footer{display:none}
+.radar-page #uaPanel{position:absolute;max-height:70dvh;overflow:auto}
+.radar-page .fieldmap{position:relative;width:100%;height:var(--field-height,calc(100dvh - 150px));overflow:hidden;isolation:isolate;background:#0d1520;border:0;color:#fff;font:13px Arial,sans-serif;--glass:rgba(10,22,40,.86);--gold:#ffda33;--rim:1px solid #ffffff30}
+.fieldmap .field-canvas{position:absolute;inset:0}
+.fieldmap :is(button,select){color:inherit;background:none;border:0;border-radius:0;font:600 13px Arial;cursor:pointer;white-space:nowrap;padding:0}
+.fieldmap :is(select,button):focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.fieldmap :is(button:hover,button[aria-expanded=true],button[aria-pressed=true],select:hover){color:var(--gold)}
+.fieldmap :is(.tools,.mapnote,.archive,.field-options,.zoomkeys,.stamp){background:var(--glass);border:var(--rim);border-radius:6px;box-shadow:0 4px 15px #030b1766;backdrop-filter:blur(8px)}
+.fieldmap .tools,.fieldmap .zoomkeys,.fieldmap .mapnote,.fieldmap .archive{position:absolute;z-index:3}
+.fieldmap .tools{top:17px;left:17px;display:flex;align-items:center}
+.fieldmap .tools :is(button,select){height:40px;padding:0 13px}
+.fieldmap .tools select{color:var(--gold);background:#0b1628a6;max-width:165px}
+.fieldmap .tools button{border-left:var(--rim);display:flex;align-items:center;gap:7px}
+.fieldmap .tools svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.65;fill:none}
+.fieldmap .field-options{position:absolute;top:48px;left:0;width:100%;padding:6px 12px}
+.field-options label{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 0;font-weight:bold}
+.field-options input{accent-color:var(--gold);width:16px;height:16px;margin:0}
+.field-options label+label{border-top:var(--rim)}
+.fieldmap .zoomkeys{top:17px;right:17px;display:grid}
+.fieldmap .zoomkeys button{width:38px;height:38px;font:21px Arial}
+.fieldmap .zoomkeys button+button{border-top:var(--rim)}
+.fieldmap .mapnote{right:71px;top:19px;font:12px/1.4 Arial;padding:9px 12px;color:#e0e6ee}
+.fieldmap .town{font:700 clamp(12px,1.1vw,17px) Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;-webkit-text-stroke:3px #09101c;paint-order:stroke fill}
+.fieldmap .town:before{content:'';display:inline-block;width:6px;height:6px;background:white;box-shadow:0 0 0 2px #0b1520;border-radius:50%;vertical-align:middle;margin-right:6px}
+.fieldmap .stamp{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;padding:6px 9px;pointer-events:none;font:bold 12px Georgia;white-space:nowrap;opacity:.9}
+.fieldmap .stamp b{grid-row:span 2;background:#09172b;color:var(--gold);font:700 18px Georgia;padding:4px;border:1px solid #ffda338c}
+.fieldmap .stamp time{font:11px Arial;color:#c7d4e3}
+.fieldmap .contact{width:32px;height:32px;display:grid;place-items:center;filter:drop-shadow(0 2px 2px #000)}
+.fieldmap .contact svg{width:22px;height:22px;fill:white;stroke:#0b1628;stroke-width:.65}
+.fieldmap .maplibregl-popup-content{border:var(--rim);border-left:4px solid var(--status);background:#0a1628f2;backdrop-filter:blur(10px);border-radius:6px;box-shadow:0 8px 28px #0005;color:white;font:14px/1.55 Arial;padding:14px 30px 14px 16px;min-width:185px}
+.fieldmap .maplibregl-popup-tip{display:none}
+.fieldmap .maplibregl-popup-close-button{padding:4px 8px;font-size:20px}
+.fieldmap .maplibregl-popup h3{color:white;font:700 19px Georgia;margin:3px 0 9px}
+.fieldmap .maplibregl-popup strong{display:inline-block;padding:3px 8px;border-radius:4px;font-size:12px;background:color-mix(in srgb,var(--status) 25%,transparent);color:color-mix(in srgb,var(--status) 60%,white)}
+.fieldmap .maplibregl-popup small{display:block;color:#c4cfdc}
+.fieldmap .maplibregl-popup time{display:block;font:bold 20px/1.5 Arial;font-variant-numeric:tabular-nums}
+.fieldmap .archive{bottom:32px;left:50%;transform:translateX(-50%);width:min(695px,96%);padding:10px 14px}
+.fieldmap .replay{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.fieldmap .replay button{font-size:12px;padding:4px}
+.fieldmap .replay output{flex:1;text-align:center;font-variant-numeric:tabular-nums}
+.fieldmap .replay [data-live]{border:1px solid currentColor;border-radius:4px;padding:4px 7px}
+.fieldmap .graph{position:relative;display:flex;height:35px;align-items:flex-end;gap:2px;margin-top:8px}
+.fieldmap .graph i{flex:1;background:#8799ae;min-height:2px}
+.fieldmap .graph input{position:absolute;width:100%;height:100%;margin:0;inset:0;opacity:0;cursor:ew-resize}
+.fieldmap .graph:focus-within{outline:1px solid var(--gold)}
+.fieldmap .graph span{position:absolute;height:100%;width:2px;background:var(--gold);pointer-events:none}
+.fieldmap .graph span:before{content:'';position:absolute;top:0;left:-3px;border:4px solid transparent;border-top:7px solid var(--gold)}
+.fieldmap .maplibregl-ctrl-attrib{font:10px/1.5 Arial;background:#0d1520ba;color:#b6c4d3}
+.fieldmap .maplibregl-ctrl-attrib a{color:inherit}
+.fieldmap .maplibregl-ctrl-attrib-button{filter:invert(1)}
+@media(max-width:750px){
+.fieldmap .tools{top:10px;left:9px}
+.fieldmap .tools :is(button,select){padding:0 8px;max-width:145px;font-size:12px}
+.fieldmap .zoomkeys{right:9px;top:10px}
+.fieldmap .mapnote{top:59px;left:9px;right:auto;font-size:11px;padding:5px 8px;z-index:1}
+.fieldmap .stamp{font-size:10px;padding:3px 5px}
+.fieldmap .stamp b{font-size:14px}
+.fieldmap .replay{gap:5px}
+.fieldmap .replay output{order:2;flex-basis:100%}
+}
+.fieldmap .front-source{display:block;font-size:11px;color:var(--gold);padding-bottom:8px}
+/* Keep fixture-only figures and links out of the radar's expanded Ukraine menu. */
+.radar-page #uaPanel .national > :has(mark),
+.radar-page #uaPanel .national:has(a mark):has(span:nth-child(2) mark):has(span:last-child mark),
+.radar-page #uaPanel .megagrid section > mark,
+.radar-page #uaPanel .megagrid section > mark ~ .dispatch,
+.radar-page #uaPanel:has(.national a mark) .alertpin{display:none}
