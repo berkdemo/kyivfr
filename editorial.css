@@ -533,6 +533,29 @@ main > .spread:last-child :is(.meta, .tag) {
     overflow-wrap: anywhere;
   }
 }
+.page .maplist {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 28px;
+}
+.page .maplist a {
+  display: inline-block;
+  padding: 5px 0;
+  color: var(--green);
+  font-weight: 700;
+}
+.page .maplist.columns {
+  columns: 2;
+  column-gap: 32px;
+}
+.page .maplist.columns li {
+  break-inside: avoid;
+}
+@media (max-width: 640px) {
+  .page .maplist.columns {
+    columns: 1;
+  }
+}
 .byline,
 .credit {
   font:

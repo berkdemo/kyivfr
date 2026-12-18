@@ -11,6 +11,14 @@ const sections = [
   "Black Sea",
   "Culture",
 ];
+const infoRoutes = {
+  "editorial-standards": "Editorial standards",
+  corrections: "Corrections",
+  contact: "Contact",
+  privacy: "Privacy policy",
+  terms: "Terms of use",
+  sitemap: "Sitemap",
+};
 const slug = (x) => x.toLowerCase().replaceAll(" ", "-");
 const esc = (x) =>
   String(x)
@@ -512,8 +520,108 @@ function savedPage() {
       .join("")
   );
 }
+function paras(lines) {
+  return lines.map((p) => "<p>" + tr(p) + "</p>").join("");
+}
+function mapGroup(title, items, columns) {
+  return (
+    '<h2 class="section">' +
+    tr(title) +
+    '</h2><ul class="maplist' +
+    (columns ? " columns" : "") +
+    '">' +
+    items
+      .map(
+        ([href, label]) =>
+          '<li><a href="' + href + '">' + esc(tr(label)) + "</a></li>",
+      )
+      .join("") +
+    "</ul>"
+  );
+}
+function infoPage(id) {
+  if (id === "editorial-standards")
+    return paras([
+      "We distinguish factual reporting from analysis and label estimates.",
+      "Each summary links to its source. Stock photos are illustrative.",
+      "Loss totals on the homepage are Ukrainian General Staff estimates. They are labeled as unverified.",
+      "The live radar, power schedules, and currency and fuel figures are monitoring views. During an alert, follow local sirens and official instructions.",
+    ]);
+  if (id === "corrections")
+    return (
+      paras([
+        "Send the article link and supporting evidence to the editorial team. We review reports and mark substantive changes with an update time.",
+        "A correction keeps the original address and publication time. When a story changes, the article shows an update time in Kyiv time.",
+      ]) + '<p><a class="region" href="/contact">' + tr("Contact") + "</a></p>"
+    );
+  if (id === "contact") {
+    const email = payload.config.email;
+    return (
+      paras([
+        "Send a tip, a correction, or a press question to the newsroom.",
+      ]) +
+      "<p><strong>" +
+      tr("Editorial contact") +
+      "</strong><br>" +
+      esc(email || tr("Not supplied")) +
+      '</p><p><a class="region" href="https://t.me/thekyivfrontline" target="_blank" rel="noopener noreferrer">Telegram · @thekyivfrontline ↗</a></p>' +
+      paras([
+        "Use Telegram for news tips. Do not send sensitive personal documents through an open channel.",
+      ])
+    );
+  }
+  if (id === "privacy")
+    return paras([
+      "Kyiv Frontline does not ask readers to create an account.",
+      "Search runs in this browser against the edition loaded on the page. It is not sent to a search server.",
+      "Saved stories, your language choice, radar display settings, and a power-queue selection stay in this browser. Clearing site data in the browser removes them.",
+      "Opening the radar loads map tiles from third-party map services. Article pages link to the original publications.",
+      "We do not sell personal information.",
+    ]);
+  if (id === "terms")
+    return paras([
+      "This site publishes independent reporting and live regional monitoring. It is not an official civil-defense warning service.",
+      "During air alerts, follow local sirens and the instructions of Ukrainian authorities. Radar reports are approximate.",
+      "Homepage loss totals are estimates from Ukraine’s General Staff and have not been independently verified by this newsroom.",
+      "You may share links to our articles. Summaries are not a substitute for the original report linked on each story.",
+      "We correct factual errors we can confirm and show the update time on the article.",
+    ]);
+  const regions = Object.keys(uaRegions).map((key) => [
+    "/ukraine/" + key,
+    uaRegions[key][lang === "uk" ? 1 : 0],
+  ]);
+  return (
+    mapGroup("News", [
+      ["/", "Home"],
+      ["/latest", "Latest news"],
+      ["/search", "Search"],
+      ["/saved", "Saved stories"],
+      ...sections.slice(1).map((name) => ["/section/" + slug(name), name]),
+    ]) +
+    mapGroup("Live Ukraine", [
+      ["/radar", "Live Radar"],
+      ["/ukraine?view=power", "Power outage schedules"],
+      ["/ukraine?view=economy", "Economy · FX & fuel"],
+      ["/ukraine?view=pulse", "Regional pulse"],
+      ["/ukraine", "All regions"],
+    ]) +
+    mapGroup("Ukraine Regions", regions, true) +
+    mapGroup("About Kyiv Frontline", [
+      ["/about", "About this edition"],
+      ["/editorial-standards", "Editorial standards"],
+      ["/corrections", "Corrections"],
+      ["/contact", "Contact"],
+      ["/privacy", "Privacy policy"],
+      ["/terms", "Terms of use"],
+      ["/rss.xml", "RSS"],
+    ])
+  );
+}
 function imprint() {
   const c = payload.config;
+  const handle =
+    String(c.telegram || "").replace(/\/+$/, "").split("/").pop() ||
+    "thekyivfrontline";
   return (
     '<h2 class="section">' +
     tr("Masthead") +
@@ -535,7 +643,9 @@ function imprint() {
       .join("") +
     '<a class="region" href="' +
     safe(c.telegram) +
-    '">Telegram · @kyivfrontline ↗</a>' +
+    '">Telegram · @' +
+    esc(handle) +
+    " ↗</a>" +
     [
       [
         "Editorial standards",
@@ -806,6 +916,9 @@ function render(reset = true) {
   } else if (r === "about") {
     title = "About this edition";
     html = imprint();
+  } else if (infoRoutes[r]) {
+    title = infoRoutes[r];
+    html = infoPage(r);
   } else {
     title = "Page unavailable";
     html = '<a href="#latest">Latest news</a>';
@@ -819,13 +932,17 @@ function render(reset = true) {
     lang === "en" ? "en-US" : lang,
     { dateStyle: "full", timeZone: "Europe/Kyiv" },
   ).format(new Date(edition));
-  document.querySelector(".edition>p").textContent =
-    day(edition) +
-    " · " +
-    tr("Each summary links to its source. Stock photos are illustrative.");
-  document.querySelector(".edition details:last-child p").textContent = tr(
-    "These estimates have not been independently verified.",
-  );
+  const editionNote = document.querySelector(".edition>p");
+  if (editionNote)
+    editionNote.textContent =
+      day(edition) +
+      " · " +
+      tr("Each summary links to its source. Stock photos are illustrative.");
+  const estimateNote = document.querySelector(".edition details:last-child p");
+  if (estimateNote)
+    estimateNote.textContent = tr(
+      "These estimates have not been independently verified.",
+    );
   losses(payload.losses);
   main.innerHTML = r && route!=="radar"
     ? '<div class="page">' +
@@ -851,6 +968,10 @@ function render(reset = true) {
   if (!file)
     for (const a of document.querySelectorAll('a[href^="#"]'))
       a.setAttribute("href", pathFor(a.getAttribute("href")));
+  for (const a of document.querySelectorAll("footer a[data-region]")) {
+    const names = uaRegions[a.dataset.region];
+    if (names) a.textContent = names[lang === "uk" ? 1 : 0];
+  }
   if (reset) {
     if (r) (el("query") || main).focus({ preventScroll: true });
     scrollTo(0, 0);
@@ -877,6 +998,20 @@ function go(path) {
   history.pushState(null, "", path);
   render();
 }
+document.addEventListener("submit", (e) => {
+  const form = e.target;
+  if (!form?.classList?.contains("directory-search")) return;
+  e.preventDefault();
+  const value = String(new FormData(form).get("q") || "").trim();
+  if (location.protocol === "file:") {
+    location.hash = value ? "q/" + encodeURIComponent(value) : "search";
+    return;
+  }
+  const params = new URLSearchParams();
+  if (value) params.set("q", value);
+  if (lang !== "en") params.set("lang", lang);
+  go("/search" + (params.size ? "?" + params : ""));
+});
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a");
   if (
@@ -889,7 +1024,7 @@ document.addEventListener("click", (e) => {
     e.altKey ||
     e.button ||
     location.protocol === "file:" ||
-    !/^\/(?:ukraine(?:\/|$)|article\/|section\/|(?:latest|search|saved|about|radar)?$)/.test(
+    !/^\/(?:ukraine(?:\/|$)|article\/|section\/|(?:latest|search|saved|about|radar|editorial-standards|corrections|contact|privacy|terms|sitemap)?$)/.test(
       a.pathname,
     )
   )

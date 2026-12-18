@@ -10,7 +10,7 @@ with sync_playwright() as p:
   t.select_option('#lang',l)
   assert t.evaluate('window.unchanged')
   assert t.locator('html').get_attribute('lang')==l
-  assert t.locator('.subscribe').get_attribute('href')=='https://t.me/kyivfrontline'
+  assert t.locator('.subscribe').get_attribute('href')=='https://t.me/thekyivfrontline'
   assert t.locator('#wire,#rates,#mode').count()==0
   assert t.locator('main a[href^="/article/"]').count()>=36
   for w in [320,390,820,821,1024,1051,1440]:

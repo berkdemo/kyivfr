@@ -173,6 +173,12 @@ export function update(input) {
   const paths = [
     "/",
     "/about",
+    "/editorial-standards",
+    "/corrections",
+    "/contact",
+    "/privacy",
+    "/terms",
+    "/sitemap",
     "/latest","/radar","/ukraine",...Object.keys(read("regions")).map(k=>"/ukraine/"+k),
     ...desks.map((d) => "/section/" + d.toLowerCase().replaceAll(" ", "-")),
   ];
