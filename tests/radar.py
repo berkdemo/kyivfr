@@ -25,6 +25,10 @@ with sync_playwright() as p:
      assert t.is_visible('.home-radar-title a[href="/radar"]')
     t.click('[data-layers]')
     assert not t.is_checked('[data-control]')
+    if not t.is_visible("[data-history]"):
+     assert t.evaluate("payload.config.regionalAlertsOnly")
+     t.keyboard.press("Escape")
+     continue
     t.check('[data-history]')
     assert t.is_visible('.archive')
     t.click('[data-period="1"]')

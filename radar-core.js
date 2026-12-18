@@ -106,12 +106,14 @@ function startRadar(root, base) {
 		towns = [],
 		markers = new Map(),
 		bins = [];
-	function note() {
+	const regional=payload.config.regionalAlertsOnly
+ if(regional)q('[data-history]').closest('label').hidden=true
+ function note() {
 		const text = [
 			mapError,
 			!alertsAt
 				? missing
-				: !contactsAt
+				 : regional ? l("Regional alerts · uBilling","Bölgesel alarmlar · uBilling","Обласні тривоги · uBilling") + " · " + clock(alertsAt) : !contactsAt
 					? l("Reports unavailable", "Raporlar alınamadı", "Немає повідомлень")
 					: "",
 			occupiedError && q("[data-control]").checked ? tr("Unavailable") : "",
@@ -550,7 +552,7 @@ function startRadar(root, base) {
 				"</small><h3>" +
 				esc(title(p)) +
 				"</h3><strong>" +
-				tr(statusText[r.status]) +
+				(regional&&r.status==="full"?l("Alert in region","Bölgede alarm var","Тривога в регіоні"):regional&&r.status==="safe"?l("No regional alert reported","Bölgesel alarm bildirilmedi","Немає повідомлення про обласну тривогу"):tr(statusText[r.status])) +
 				"</strong>" +
 				(start
 					? '<time data-since="' +
@@ -738,7 +740,7 @@ function startRadar(root, base) {
 		};
 		const [a, b] = await Promise.all([
 			get("alerts").catch(() => null),
-			get("threats").catch(() => null),
+			regional?null:get("threats").catch(() => null),
 		]);
 		busy = false;
 		if (abort.signal.aborted) return;

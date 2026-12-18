@@ -112,7 +112,7 @@ window.hub = (() => {
 		} catch {}
 	}
 	const live = (r) =>
-		r?.alert_active && (age(r.updated_at || t.updated_at) < 15);
+		r?.alert_active && (age(r.updated_at || t.updated_at) < 2);
 	function links(list) {
 		return list
 			.map(
@@ -168,7 +168,7 @@ window.hub = (() => {
 			(time ? "<small>" + day(time) + "</small>" : "") +
 			"</a>";
 		const count =
-			t && age(t.updated_at) < 15
+			t && age(t.updated_at) < 2
 				? Object.values(t.regions).filter(live).length
 				: null;
 		return (
@@ -176,7 +176,7 @@ window.hub = (() => {
 			cell(
 				path("", "power"),
 				l("Scheduled Outages", "Графіки відключень", "Planlı kesintiler"),
-				p && age(p.updated_at) < 1440 ? mode(p.national_status) : "—",
+				p && age(p.updated_at) < 1440 ? Object.keys(p.regions).length+" "+l("areas","регіонів","bölge") : "—",
 				p?.updated_at,
 			) +
 			cell(
@@ -350,14 +350,14 @@ window.hub = (() => {
 			'</div><div class="regionstatus"><a href="/radar">' +
 			(live(a)
 				? '<i class="alertpin"></i>' + l("Air alert", "Тривога", "Hava alarmı")
-				: a && (age(at) < 15)
-					? l("Alert lifted", "Відбій", "Alarm sona erdi")
+				: a && (age(at) < 2)
+					? l("No regional alert reported", "Немає повідомлення про обласну тривогу", "Bölgesel alarm bildirilmedi")
 					: missing()) +
 			" ↗</a>" +
-			(a && (age(at) < 15)
+			(a && (age(at) < 2)
 				? "<p>" + esc(lang === "uk" ? a.summary_ua : a.summary_en) + "</p>"
 				: "") +
-			stamp(at, 15) +
+			stamp(at, 2) +
 			"</div>" +
 			powerUI.region(s, pmCtx) +
 			box("economy", economy(s), u) +
@@ -411,7 +411,8 @@ window.hub = (() => {
 		const results = await Promise.all(
 			["threats", "power", "ukraine-pulse"].map(async (k) => {
 				try {
-					const r = await fetch("/data/" + k + ".json", {
+					const base = payload.config.regionalAlertsOnly && k !== 'ukraine-pulse' ? payload.config.radarApiBase : ''
+     const r = await fetch(base+"/data/" + k + ".json", {
 						cache: "no-cache",
 						signal: AbortSignal.timeout(9000),
 					});
@@ -421,12 +422,17 @@ window.hub = (() => {
 				} catch {}
 			}),
 		);
-		t = results[0] || t;
+		t = results[0] || null;
 		p = results[1] || p;
+ if(p){
+  const date=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Kyiv"})
+  p.regions=Object.fromEntries(Object.entries(p.regions).filter(([slug,r])=>Object.hasOwn(uaRegions,slug)&&r.date===date&&Object.keys(r.queues||{}).every(q=>/^\d{1,3}\.[12]$/.test(q)&&[24,48].includes(r.queues[q].length))))
+  if(!Object.keys(p.regions).length)p=null
+ }
 		u = results[2] || u;
-		await rates;
 		loading = false;
 		update();
+		await rates;
 	}
 	function mount(s) {
 		current = s || "";

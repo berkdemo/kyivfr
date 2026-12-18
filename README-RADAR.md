@@ -96,3 +96,7 @@ For an offline parser check, pipe JSON lines with text, source, id and a current
 ## Sources
 
 Simplified Ukraine boundaries and derived centers adapted from [OCHA Ukraine administrative boundaries](https://data.humdata.org/dataset/cod-ab-ukr), CC BY-IGO. Names translated and oblast IDs mapped to alerts.in.ua. MapLibre GL JS license accompanies the bundled files. Map data by OpenStreetMap contributors, OpenMapTiles and OpenFreeMap. Satellite imagery by Esri and partners. Check provider terms for production traffic.
+
+## Public regional feeds
+
+The Sites edition uses worker/public-feeds.js on Cloudflare with two service bindings, POWER to kyiv-frontline-power and ALERTS to kyivfr-live-data. The bridge reads only the public schedule and regional warning paths of thekyivfrontline.com. The browser uses radarApiBase and regionalAlertsOnly in site-config.json. No coordinates, projected tracks, historical targets or district-specific onset times are supplied in this mode. Unreported regions stay unknown. Schedule times are Kyiv local and only today's programs are displayed. Follow official sirens and operator notices.

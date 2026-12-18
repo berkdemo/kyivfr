@@ -5,7 +5,7 @@
   "city": "",
   "email": "",
   "telegram": "https://t.me/thekyivfrontline",
-  "radarApiBase": "",
+  "radarApiBase": "https://kyivfr-public-bridge.berkecankelleci.workers.dev",
   "ads": {
     "enabled": false,
     "provider": "adsense",
@@ -42,5 +42,6 @@
         "sponsor": null
       }
     }
-  }
+  },
+  "regionalAlertsOnly": true
 }

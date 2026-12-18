@@ -280,6 +280,7 @@ window.powerUI = (() => {
 	};
 	const areas = () => [
 		"kyiv",
+        ...(ctx.data()?.regions?.dnipro ? ["dnipro"] : []),
 		...ctx.keys.filter((k) => k.endsWith("-oblast")),
 		"autonomous-republic-of-crimea",
 		"sevastopol",
