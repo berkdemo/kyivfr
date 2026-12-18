@@ -1,3 +1,16 @@
+function cleanEdition(story) {
+	if (!story.id?.startsWith("ukraine-daily-")) return story;
+	for (const t of Object.values(story.translations || {})) {
+		const start = t.body.findIndex((x) =>
+			/^##Ukraine[’']s front pages/i.test(x),
+		);
+		if (start > 0) t.body = t.body.slice(0, start);
+	}
+	delete story.chartUrl;
+	delete story.chart;
+	delete story.chartAlt;
+	return story;
+}
 const site = "https://thekyivfrontline.com";
 const feeds = [
 	["Ukrinform", "https://www.ukrinform.net/rss/block-lastnews"],
@@ -229,6 +242,30 @@ export default {
 	},
 	async fetch(req, env) {
 		const path = new URL(req.url).pathname;
+		if (
+			path.startsWith("/article/ukraine-daily-") ||
+			path.startsWith("/editions/")
+		) {
+			const upstream = await env.EDITIONS.fetch(
+				new Request(site + path + new URL(req.url).search),
+			);
+			if (!upstream.ok) return upstream;
+			if (path.endsWith(".json"))
+				return Response.json(cleanEdition(await upstream.json()));
+			if (!path.startsWith("/article/")) return upstream;
+			const html = (await upstream.text())
+				.replace(
+					/<h2>Ukraine[’']s front pages[\s\S]*?(?=<\/div><details class="tkfrefs")/i,
+					"",
+				)
+				.replace(/ Ukraine[’']s front pages[^<"]*/g, "");
+			return new Response(html, {
+				headers: {
+					"Content-Type": "text/html;charset=utf-8",
+					"Cache-Control": "no-store",
+				},
+			});
+		}
 		if (path === "/clock" && req.method === "POST")
 			return env.CLOCK.get(env.CLOCK.idFromName("daily")).fetch(
 				"https://clock/",
@@ -267,7 +304,7 @@ export default {
 			return new Response("Not found", { status: 404 });
 		const original = await env.EDITIONS.fetch(new Request(site + path));
 		if (!original.ok) return original;
-		const base = await original.json();
+		const base = (await original.json()).map(cleanEdition);
 		try {
 			const id =
 				(req.headers.get("referer") || "").match(
