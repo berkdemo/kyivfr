@@ -12,11 +12,30 @@ function cleanEdition(story) {
 	return story;
 }
 const site = "https://thekyivfrontline.com";
+// Indexes 0-2 are kept: their ids already exist. New feeds are appended only.
+// Only feeds that were checked to be public RSS are listed; no AI is involved anywhere.
 const feeds = [
 	["Ukrinform", "https://www.ukrinform.net/rss/block-lastnews"],
 	["Ukrainska Pravda", "https://www.pravda.com.ua/eng/rss/"],
 	["The Kyiv Frontline", "https://t.me/s/thekyivfrontline"],
+	["Ukrinform", "https://www.ukrinform.net/rss/rubric-economy", "Economy"],
+	["Ukrinform", "https://www.ukrinform.net/rss/rubric-ato", "War in Ukraine"],
+	["Ukrinform", "https://www.ukrinform.net/rss/rubric-polytics", "Diplomacy"],
+	["Ukrinform", "https://www.ukrinform.net/rss/rubric-sports", "Sport"],
+	["Ukrinform", "https://www.ukrinform.net/rss/rubric-world"],
+	["Ukrinform", "https://www.ukrinform.net/rss/rubric-society"],
+	["Kyiv Independent", "https://kyivindependent.com/news-archive/rss/"],
+	["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"],
+	["Ukrainska Pravda UA", "https://www.pravda.com.ua/rss/"],
+	["UPL", "https://upl.ua/ua/news", "Sport"],
 ];
+const DAILY_LIMIT = 150,
+	PER_RUN = 25;
+const hash = (s) => {
+	let h = 2166136261;
+	for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+	return String(h);
+};
 const day = (t) =>
 	new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 const plain = (s) =>
@@ -37,7 +56,7 @@ const norm = (s) =>
 		.trim();
 function desk(s) {
 	if (
-		/Ukrainian Premier League|Shakhtar Donetsk|Dynamo Kyiv|Svitolina|Kostyuk|Olympic medal|УПЛ|олімпійськ|футбол|теніс/i.test(
+		/Ukrainian Premier League|Shakhtar|Dynamo Kyiv|Svitolina|Kostyuk|Olympic|football|soccer|tennis|basketball|boxing|UEFA|FIFA|Champions League|Premier League|Formula 1|world cup|УПЛ|олімпійськ|футбол|теніс|баскетбол|бокс/i.test(
 			s,
 		)
 	)
@@ -60,7 +79,7 @@ function desk(s) {
 		: "Culture";
 }
 export function parse(xml, index) {
-	const [name, feed] = feeds[index],
+	const [name, feed, forced] = feeds[index],
 		out = [];
 	function add(title, body, url, date) {
 		const ts = Date.parse(date);
@@ -74,19 +93,26 @@ export function parse(xml, index) {
 		)
 			return;
 		if (
+			/aljazeera|rubric-world/.test(feed) &&
+			!/ukrain|kyiv|russia|moscow|nato|european union|black sea|zelensk|putin|football|tennis|olympic|champions league/i.test(
+				title + " " + body,
+			)
+		)
+			return;
+		if (
 			/sponsored|advertorial|casino|subscribe now|реклама|розіграш/i.test(
 				title + body,
 			)
 		)
 			return;
-		const id =
-			"brief-" +
-			index +
-			"-" +
-			(index === 1
+		const num =
+			index === 1
 				? url.split("/").filter(Boolean).pop()
-				: url.match(/\/(\d{3,})(?:[-\/]|$)/)?.[1] || "");
-		if (!/^brief-[012]-[0-9]+$/.test(id)) return;
+				: index === 0 || index === 2
+					? url.match(/\/(\d{3,})(?:[-\/]|$)/)?.[1] || ""
+					: [...url.matchAll(/(\d{5,})/g)].at(-1)?.[1] || hash(url);
+		const id = "brief-" + index + "-" + num;
+		if (!/^brief-\d{1,2}-[0-9]+$/.test(id)) return;
 		out.push({
 			id,
 			name,
@@ -94,11 +120,22 @@ export function parse(xml, index) {
 			title,
 			ts,
 			body,
-			desk: desk(title),
+			desk: forced || desk(title + " " + body),
 			key: norm(title),
 		});
 	}
-	if (index === 2) {
+	if (feed === "https://upl.ua/ua/news") {
+		for (const block of xml.split('class="item-news"').slice(1)) {
+			const nid = block.match(/data-href="\/ua\/news\/view\/(\d+)"/)?.[1],
+				title = plain(
+					block.match(/class="news-title">([\s\S]*?)<\/div>/)?.[1] || "",
+				),
+				d = block.match(/class="date">(\d\d)\.(\d\d)\.(\d{4})/);
+			if (!nid || !d || !title) continue;
+			const ts = Math.min(Date.now() - 60000, Date.parse(d[3] + "-" + d[2] + "-" + d[1] + "T09:00:00Z"));
+			add(title, "Ukrainian Premier League news.", "https://upl.ua/ua/news/view/" + nid, new Date(ts).toISOString());
+		}
+	} else if (index === 2) {
 		for (const part of xml.split('data-post="thekyivfrontline/').slice(1)) {
 			const id = part.match(/^\d+/)?.[0],
 				text = part.match(
@@ -157,15 +194,23 @@ async function run(env) {
 	const now = Date.now(),
 		today = day(now);
 	const { results: old } = await db
-		.prepare("SELECT title,day FROM briefs ORDER BY ts DESC LIMIT 400")
+		.prepare("SELECT title,day FROM briefs ORDER BY ts DESC LIMIT 800")
 		.all();
 	const keys = old.map((x) => x.title),
 		batch = [];
 	const todayCount = old.filter((x) => x.day === today).length;
+	// Round-robin over desks so one busy desk cannot use the whole daily budget.
+	const byDesk = new Map();
 	for (const x of results
 		.flatMap((r) => r.items || [])
-		.sort((a, b) => b.ts - a.ts)) {
-		if (batch.length >= Math.min(12, 100 - todayCount)) break;
+		.sort((a, b) => b.ts - a.ts))
+		byDesk.set(x.desk, [...(byDesk.get(x.desk) || []), x]);
+	const queues = [...byDesk.values()],
+		ordered = [];
+	for (let i = 0; queues.some((q) => i < q.length); i++)
+		for (const q of queues) if (i < q.length) ordered.push(q[i]);
+	for (const x of ordered) {
+		if (batch.length >= Math.min(PER_RUN, DAILY_LIMIT - todayCount)) break;
 		if (
 			x.ts > now ||
 			now - x.ts > 21600000 ||
@@ -176,7 +221,7 @@ async function run(env) {
 		batch.push(
 			db
 				.prepare(
-					"INSERT OR IGNORE INTO briefs SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM briefs WHERE day=?)<100",
+					"INSERT OR IGNORE INTO briefs SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM briefs WHERE day=?)<" + DAILY_LIMIT,
 				)
 				.bind(x.id, x.key, today, x.ts, JSON.stringify(x), today),
 		);
@@ -202,7 +247,7 @@ async function run(env) {
 	console.log(JSON.stringify(state));
 }
 function format(x, base) {
-	const category = desk(x.title + " " + x.body);
+	const category = x.desk || desk(x.title + " " + x.body);
 	const pics = base.filter(
 		(s) => s.desk === category && s.image.startsWith("media/photo-"),
 	);
@@ -231,14 +276,13 @@ function format(x, base) {
 		war: ["Defense", "War in Ukraine"].includes(category),
 		kind: "Brief",
 		slot: "latest",
-		topic: x.name,
+		topic: category,
 		image: p.image,
 		imageCredit: p.imageCredit,
 		alt: p.alt,
 		source: { name: x.name, url: x.url },
-		contextLinks: [{ title: x.name + " · Original", url: x.url }],
 		translations: uk
-			? { uk: t, en: { ...t, topic: "UA · " + x.name } }
+			? { uk: t, en: { ...t, topic: category } }
 			: { en: t },
 	};
 }
@@ -392,7 +436,7 @@ export default {
 					/\/article\/(brief-\d+-\d+)/,
 				)?.[1] || "";
 			const { results } = await env.DB.prepare(
-				"SELECT data FROM briefs WHERE id IN (SELECT id FROM briefs ORDER BY ts DESC LIMIT 200) OR id=? ORDER BY ts DESC",
+				"SELECT data FROM briefs WHERE id IN (SELECT id FROM briefs ORDER BY ts DESC LIMIT 450) OR id=? ORDER BY ts DESC",
 			)
 				.bind(id)
 				.all();
