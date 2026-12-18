@@ -143,7 +143,8 @@ export function dedupe(list) {
 		const o = best.get(k);
 		const sources = new Set([...(o?.sources || []), ...(x.sources || [x.source])]);
 		const newest = !o || Date.parse(x.reportedAt) > Date.parse(o.reportedAt) ? x : o;
-		best.set(k, { ...newest, sources: [...sources], confirmations: sources.size });
+		const firstSeenAt = new Date(Math.min(...[o?.firstSeenAt, x.firstSeenAt, x.reportedAt].filter(Boolean).map(Date.parse))).toISOString();
+		best.set(k, { ...newest, sources: [...sources], confirmations: sources.size, firstSeenAt });
 	}
 	return [...best.values()].sort((a, b) => Date.parse(b.reportedAt) - Date.parse(a.reportedAt));
 }
