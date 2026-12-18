@@ -4,8 +4,9 @@ const routes={'/api/alerts':15,'/data/threats.json':15,'/data/power.json':120}
 export default {async fetch(req,env,ctx){
  const {origin,pathname}=new URL(req.url)
  if(req.method!=='GET'||!Object.hasOwn(routes,pathname))return new Response(null,{status:404})
- const headers={'Access-Control-Allow-Origin':site,'Cache-Control':'no-store'}
- if(req.headers.get('Origin')&&req.headers.get('Origin')!==site)return new Response(null,{status:403})
+ const caller=req.headers.get('Origin')||site
+ const headers={Vary:'Origin','Access-Control-Allow-Origin':caller,'Cache-Control':'no-store'}
+ if(![site,'https://thekyivfrontline.com','https://www.thekyivfrontline.com'].includes(caller))return new Response(null,{status:403})
  let stage=1
  try{
  const r=await (pathname==='/data/power.json'?env.POWER:env.ALERTS).fetch(new Request('https://thekyivfrontline.com'+pathname))
