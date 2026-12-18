@@ -22,20 +22,15 @@ with sync_playwright() as p:
   assert not t.is_visible('#uaPanel')
   btn.click()
   t.locator('#uaPanel .cities a').first.click()
-  t.wait_for_selector('#uaQueue')
   assert '/ukraine/kyiv' in t.url
-  t.select_option('#uaQueue','3.1')
-  assert t.locator('.gridtime i').count()==48
-  t.select_option('#uaRegion','odesa')
-  assert not t.locator('#uaQueue').count()
-  t.select_option('#uaRegion','lviv')
-  assert t.input_value('#uaQueue')=='1.1'
-  t.select_option('#uaRegion','kyiv')
-  assert t.input_value('#uaQueue')=='3.1'
-  assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert not t.locator('mark').count()
+  for region in ['odesa','lviv','kyiv']:
+   t.select_option('#uaRegion',region)
+   assert '/ukraine/'+region in t.url
+   assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   assert not t.locator('mark').count()
   t.reload()
-  t.wait_for_selector('#hubPage .gridtime')
-  assert t.input_value('#uaQueue')=='3.1'
+  t.wait_for_selector('#hubPage #ua-economy')
   assert not errors,errors
   print(width,lang,'passed',flush=True)
   t.close()

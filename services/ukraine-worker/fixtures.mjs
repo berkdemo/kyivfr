@@ -1,4 +1,4 @@
-import fs from "node:fs";
+
 import { kyiv, validate } from "./validate.mjs";
 import cities from "../../data/regions.json" with { type: "json" };
 const now = new Date(),
@@ -125,13 +125,4 @@ for (const [i, [slug, [en, ua]]] of Object.entries(cities).entries()) {
 	};
 }
 u.regions.kyiv.fuel_local_uah = { ...u.fuel_avg_uah, a95: 60.25 };
-for (const [k, v] of Object.entries({
-	power: p,
-	threats: t,
-	"ukraine-pulse": u,
-})) {
-	const file = new URL("../../data/" + k + ".json", import.meta.url);
-	if (fs.existsSync(file) && !JSON.parse(fs.readFileSync(file)).demo)
-		throw Error("Refusing to overwrite live data");
-	fs.writeFileSync(file, JSON.stringify(validate(k, v)));
-}
+export const fixtures = {power:validate("power",p),threats:validate("threats",t),"ukraine-pulse":validate("ukraine-pulse",u)};

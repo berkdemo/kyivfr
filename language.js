@@ -227,7 +227,6 @@ function losses(data) {
 for(const line of `Live Radar|Canlı radar|Радар наживо
 Air alerts & reported threats|Hava alarmları ve bildirilen tehditler|Повітряні тривоги та повідомлення
 Full screen radar|Tam ekran radar|Радар на весь екран
-Demo · Simulated alerts, not live|Demo · Örnek alarmlar, canlı değil|Демо · Змодельовані, не реальні тривоги
 Connecting|Bağlanıyor|З’єднання
 Reconnecting|Yeniden bağlanıyor|Повторне з’єднання
 Live|Canlı|Наживо
@@ -276,7 +275,6 @@ Toggle panel|Paneli aç veya kapat|Перемкнути панель
 Close|Kapat|Закрити
 Reported heading|Bildirilen yön|Повідомлений напрямок
 Reports show approximate areas, not verified flight paths. Follow official civil defense instructions and local sirens.|Bildirimler yaklaşık bölgelerdir, doğrulanmış uçuş yolları değildir. Resmî sivil savunma talimatlarına ve yerel sirenlere uyun.|Повідомлення показують приблизні райони, а не перевірені траєкторії. Виконуйте вказівки цивільного захисту та реагуйте на місцеві сирени.
-Simulation|Simülasyon|Симуляція
 Boundary map|Sınır haritası|Мапа меж
 Map of Ukraine|Ukrayna haritası|Мапа України
 Use buttons to zoom|Yakınlaştırmak için düğmeleri kullanın|Масштаб змінюється кнопками

@@ -19,8 +19,6 @@ window.hub = (() => {
 		),
 		pulse: l("Regional pulse", "Новини регіонів", "Bölge haberleri"),
 	});
-	const demo = (f) =>
-		f?.demo ? "<mark>" + l("Demo", "Демо", "Demo") + "</mark> " : "";
 	const missing = () => l("Unavailable", "Немає даних", "Veri yok");
 	const age = (t) =>
 		Math.max(0, Math.floor((Date.now() - Date.parse(t)) / 60000));
@@ -116,7 +114,7 @@ window.hub = (() => {
 		} catch {}
 	}
 	const live = (r) =>
-		r?.alert_active && (t.demo || age(r.updated_at || t.updated_at) < 15);
+		r?.alert_active && (age(r.updated_at || t.updated_at) < 15);
 	function links(list) {
 		return list
 			.map(
@@ -147,7 +145,7 @@ window.hub = (() => {
 						"</b> " +
 						stamp(h.published_at, 180) +
 						'<a href="' +
-						(u.demo ? path(h.id.split("-sample")[0]) : safe(h.url)) +
+						safe(h.url) +
 						'">' +
 						esc(lang === "uk" ? h.title_ua : h.title_en) +
 						"</a>" +
@@ -158,27 +156,58 @@ window.hub = (() => {
 		);
 	}
 	function strip() {
-		const fx = officialFx();
-		return (
-			'<div class="national"><a href="/radar">' +
-			demo(t) +
-			l("Air alerts", "Тривоги", "Hava alarmı") +
-			" · " +
-			(t && (t.demo || age(t.updated_at) < 15)
+		const fx = officialFx(),
+			fuel = u?.fuel_avg_uah;
+		const value = (n) => (Number.isFinite(n) ? n.toFixed(2) : "—");
+		const cell = (href, title, body, time) =>
+			'<a href="' +
+			href +
+			'"><b>' +
+			title +
+			"</b><span>" +
+			body +
+			"</span>" +
+			(time ? "<small>" + day(time) + "</small>" : "") +
+			"</a>";
+		const count =
+			t && age(t.updated_at) < 15
 				? Object.values(t.regions).filter(live).length
-				: "—") +
-			stamp(t?.updated_at, 15) +
-			"</a><span>" +
-			demo(p) +
-			mode(p?.national_status) +
-			stamp(p?.updated_at, 120) +
-			"</span><span>" +
-			"NBU &nbsp; USD/UAH " +
-			(fx ? fx.usd.toFixed(2) : "—") +
-			" &nbsp; EUR/UAH " +
-			(fx ? fx.eur.toFixed(2) : "—") +
-			stamp(fx?.updated_at, 1440) +
-			"</span></div>"
+				: null;
+		return (
+			'<div class="national">' +
+			cell(
+				path("", "power"),
+				l("Scheduled Outages", "Графіки відключень", "Planlı kesintiler"),
+				p && age(p.updated_at) < 1440 ? mode(p.national_status) : "—",
+				p?.updated_at,
+			) +
+			cell(
+				"/radar",
+				l("Air Alerts", "Повітряні тривоги", "Hava alarmları"),
+				count === null ? "—" : String(count),
+				count === null ? null : t.updated_at,
+			) +
+			cell(
+				path("", "economy"),
+				l("Exchange Rates", "Курси валют", "Döviz kurları") + " · NBU",
+				"USD/UAH " + value(fx?.usd) + " &nbsp; EUR/UAH " + value(fx?.eur),
+				fx?.updated_at,
+			) +
+			cell(
+				path("", "fuel"),
+				l("Gas Station Prices", "Ціни на пальне", "Akaryakıt fiyatları") +
+					" · ₴/L",
+				"A-95 " +
+					value(fuel?.a95) +
+					" &nbsp; " +
+					l("Diesel", "ДП", "Dizel") +
+					" " +
+					value(fuel?.diesel) +
+					" &nbsp; LPG " +
+					value(fuel?.lpg),
+				fuel?.updated_at,
+			) +
+			"</div>"
 		);
 	}
 	function mega() {
@@ -201,8 +230,7 @@ window.hub = (() => {
 			'">' +
 			directory() +
 			" ↗</a></h3>" +
-			demo(u) +
-			stories("", 2) +
+			(Object.values(u?.regions||{}).some(x=>x.headlines?.length)?stories("", 2):links(["kyiv-oblast","lviv-oblast","odesa-oblast"])) +
 			"</section></div>"
 		);
 	}
@@ -222,7 +250,7 @@ window.hub = (() => {
 			" ↗</a> · " +
 			mode(row.mode) +
 			stamp(row.updated_at, 120);
-		if ((!p.demo && row.date !== date()) || row.mode !== "scheduled")
+		if ((row.date !== date()) || row.mode !== "scheduled")
 			return (
 				head +
 				"<p>" +
@@ -323,13 +351,13 @@ window.hub = (() => {
 				: "")
 		);
 	}
-	function economy(s) {
+	function economy(s,fuelOnly=false) {
 		if (!u) return missing();
 		const a = officialFx(),
 			b = !u.demo && u.fx?.privatbank,
 			local = u.demo ? null : u.regions[s]?.fuel_local_uah,
 			f = local || u.fuel_avg_uah;
-		return (
+		const rates=(
 			"<table><thead><tr><th>UAH</th><th>NBU</th><th>PrivatBank · " +
 			l("Buy / Sell", "Купівля / Продаж", "Alış / Satış") +
 			"</th></tr></thead><tbody>" +
@@ -349,8 +377,11 @@ window.hub = (() => {
 				.join("") +
 			"</tbody></table>" +
 			(a ? "NBU " + stamp(a.updated_at, 1440) : "") +
-			(b ? "PrivatBank " + stamp(b.updated_at, 120) : "") +
-			"<h4>" +
+			(b ? "PrivatBank " + stamp(b.updated_at, 120) : "")
+		);
+		const pumps = !f
+			? ""
+			: "<h4>" +
 			(local ? name(s) : label()) +
 			' · UAH/L</h4><div class="hours">' +
 			["a95_plus", "a95", "diesel", "lpg"]
@@ -364,18 +395,17 @@ window.hub = (() => {
 				)
 				.join("") +
 			"</div>" +
-			stamp(f.updated_at, 1440)
-		);
+			stamp(f.updated_at, 1440);
+		return (fuelOnly ? "" : rates) + pumps;
 	}
 	function page(s) {
 		const a = t?.regions[s],
 			r = p?.regions[s],
 			at = a?.updated_at || t?.updated_at;
-		const box = (k, body, f) =>
+		const box = (k, body) =>
 			'<section class="hubbox" id="ua-' +
 			k +
 			'"><h2>' +
-			demo(f) +
 			titles()[k] +
 			"</h2>" +
 			body +
@@ -434,7 +464,7 @@ window.hub = (() => {
 								.join("") || missing(),
 							p,
 						)
-					: view === "economy"
+					: view === "fuel" ? box("economy",economy("",true),u) : view === "economy"
 						? box("economy", economy(""), u)
 						: view === "pulse"
 							? box("pulse", stories("", 30), u)
@@ -449,16 +479,14 @@ window.hub = (() => {
 			" ↗</a>" +
 			regionSelect +
 			'</div><div class="regionstatus"><a href="/radar">' +
-			demo(t) +
 			(live(a)
 				? '<i class="alertpin"></i>' + l("Air alert", "Тривога", "Hava alarmı")
-				: a && (t.demo || age(at) < 15)
+				: a && (age(at) < 15)
 					? l("Alert lifted", "Відбій", "Alarm sona erdi")
 					: missing()) +
 			" ↗</a> · " +
-			demo(p) +
 			mode(r?.mode) +
-			(a && (t.demo || age(at) < 15)
+			(a && (age(at) < 15)
 				? "<p>" + esc(lang === "uk" ? a.summary_ua : a.summary_en) + "</p>"
 				: "") +
 			stamp(at, 15) +
@@ -520,7 +548,7 @@ window.hub = (() => {
 					});
 					if (!r.ok) return;
 					const x = await r.json();
-					if (x.regions && Number.isFinite(Date.parse(x.updated_at))) return x;
+					if (x?.regions && !x.demo && Number.isFinite(Date.parse(x.updated_at))) return x;
 				} catch {}
 			}),
 		);

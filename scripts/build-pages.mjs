@@ -61,6 +61,10 @@ try {
     cfg.radarApiBase = radarBase;
     fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
   }
+  for (const key of ["power", "threats", "ukraine-pulse"])
+    if (read(key)?.demo) throw Error("Test data cannot be published");
+  for (const file of ["alerts-demo.json", "threats-demo.json"])
+    fs.rmSync(out + "/data/" + file, { force: true });
   const paths = await p.evaluate(() => [
     "/",
     "/latest","/radar","/ukraine",...Object.keys(uaRegions).map(k=>"/ukraine/"+k),

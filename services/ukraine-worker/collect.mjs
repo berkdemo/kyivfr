@@ -249,6 +249,34 @@ function remember(key, value) {
 	writeFxCache(key, value);
 	return value;
 }
+async function nbuArchive() {
+	const date = new Date().toLocaleDateString("uk-UA", {
+		timeZone: "Europe/Kyiv",
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	});
+	const archive = await bankJson(
+		"https://api.privatbank.ua/p24api/exchange_rates?json&date=" + date,
+	);
+	if (archive.date !== date || archive.baseCurrencyLit !== "UAH")
+		throw Error("Invalid bank date");
+	const rate = (k) => {
+		const n = Number(
+			archive.exchangeRate.find((x) => x.currency === k)?.saleRateNB,
+		);
+		if (!(n > 0)) throw Error("missing rate");
+		return n;
+	};
+	return nbu.parse({ usd: rate("USD"), eur: rate("EUR"), updated_at: quotedAt() });
+}
+function nbuFromCash(cash) {
+	return nbu.parse({
+		usd: (cash.usd_buy + cash.usd_sell) / 2,
+		eur: (cash.eur_buy + cash.eur_sell) / 2,
+		updated_at: quotedAt(),
+	});
+}
 export const economy = {
 	async nbu() {
 		try {
@@ -264,26 +292,13 @@ export const economy = {
 			);
 		} catch {}
 		try {
-			const cash = parsePrivat(await bankJson(PRIVAT_URL));
-			return remember(
-				"nbu",
-				nbu.parse({
-					usd: (cash.usd_buy + cash.usd_sell) / 2,
-					eur: (cash.eur_buy + cash.eur_sell) / 2,
-					updated_at: quotedAt(),
-				}),
-			);
+			return remember("nbu", await nbuArchive());
 		} catch {}
 		try {
-			const cash = parseMono(await bankJson(MONO_URL));
-			return remember(
-				"nbu",
-				nbu.parse({
-					usd: (cash.usd_buy + cash.usd_sell) / 2,
-					eur: (cash.eur_buy + cash.eur_sell) / 2,
-					updated_at: quotedAt(),
-				}),
-			);
+			return remember("nbu", nbuFromCash(parsePrivat(await bankJson(PRIVAT_URL))));
+		} catch {}
+		try {
+			return remember("nbu", nbuFromCash(parseMono(await bankJson(MONO_URL))));
 		} catch {}
 		const last = readFxCache().nbu;
 		if (last) return nbu.parse(last);

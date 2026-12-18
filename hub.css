@@ -49,28 +49,26 @@ nav div a {
 	flex-wrap: wrap;
 }
 .hub .national {
-	background: #0a1c36;
-	color: white;
-	font-size: 14px;
-	font-weight: bold;
-	padding: 15px 3%;
-	font-variant-numeric: tabular-nums;
+ display:grid;grid-template-columns:1fr .8fr 1.55fr 1.85fr;gap:0;align-items:stretch;
+ background:#f7f5ef;color:#101c30;padding:15px 2%;border-bottom:1px solid #cdd2d5;
+ font-variant-numeric:tabular-nums;
+}
+.hub .national a{padding:2px 1.25vw;display:flex;flex-direction:column;gap:4px;min-width:0}
+.hub .national a+a{border-left:1px solid #cdd2d5}
+.hub .national b{color:#0b605c;font:700 12px/1.35 Inter,Arial;letter-spacing:.045em;text-transform:uppercase}
+.hub .national span{font:650 14px/1.5 Inter,Arial}
+.hub .national a:hover{background:#e9eee9;text-decoration:none}
+.hub .national small{font-size:11px;color:#556573}
+@media(max-width:1100px){
+.hub .national{grid-template-columns:1fr 1fr;row-gap:12px}
+.hub .national a:nth-child(3){border-left:0}
+.hub .national a{padding-inline:10px}
+.hub .national span{font-size:13px}
 }
 .hub small {
 	display: block;
 	font: 12px / 1.65 Arial;
 	color: #54637a;
-}
-.national small {
-	color: #ccd7e6;
-}
-.hub mark {
-	background: #ffda33;
-	color: #081831;
-	font: 700 11px Arial;
-	text-transform: uppercase;
-	padding: 3px 5px;
-	vertical-align: middle;
 }
 .megagrid,
 .hubgrid,

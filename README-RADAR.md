@@ -1,6 +1,6 @@
 # Civil alert map
 
-An empty radarApiBase leaves the full-page radar without alert colors. The homepage embed then shows a labeled simulation. A failed or stale alerts request on that embed switches to simulation while retrying. When alerts work but the listener is offline, threat icons are unavailable. A missing report never guarantees safety. Follow Ukrainian civil defense instructions and local sirens.
+An empty radarApiBase leaves both radar views without alert colors. When alerts work but the listener is offline, threat icons are unavailable. A missing report never guarantees safety. Follow Ukrainian civil defense instructions and local sirens.
 
 ## Live alert feed
 
