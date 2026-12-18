@@ -137,6 +137,7 @@ try {
       render();
       const clone = document.documentElement.cloneNode(true);
       clone.removeAttribute("data-ready");
+      clone.querySelectorAll('script[src*="googletagmanager.com"]').forEach((s) => s.remove());
       const base = document.createElement("base");
       base.href = "/";
       clone.querySelector("head").prepend(base);
