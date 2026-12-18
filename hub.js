@@ -50,8 +50,6 @@ window.hub = (() => {
 			),
 			emergency: l("Emergency", "Аварійні відключення", "Acil kesinti"),
 		})[k?.replace("_outages", "")] || missing();
-	const date = () =>
-		new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 	let [t, p, u] = window.hubSeed || [],
 		current = "",
 		timer,
@@ -133,123 +131,13 @@ window.hub = (() => {
 			"</section></div>"
 		);
 	}
-	function power(s) {
-		const row = p?.regions[s];
-		if (!row)
-			return l(
-				"No schedule published",
-				"Графік не опубліковано",
-				"Takvim yayımlanmadı",
-			);
-		const head =
-			'<a href="' +
-			safe(row.source_url) +
-			'">' +
-			esc(row.operator) +
-			" ↗</a> · " +
-			mode(row.mode) +
-			stamp(row.updated_at, 120);
-		if ((row.date !== date()) || row.mode !== "scheduled")
-			return (
-				head +
-				"<p>" +
-				l(
-					"Check the operator for today’s schedule.",
-					"Уточніть графік на сьогодні в оператора.",
-					"Bugünkü takvim için dağıtım şirketine bakın.",
-				) +
-				"</p>"
-			);
-		const opts = Object.keys(row.queues).sort();
-		if (!opts.length) return head;
-		let q;
-		try {
-			q = localStorage.getItem("kf-queue-" + s);
-		} catch {}
-		if (!opts.includes(q)) q = opts[0];
-		const slots = row.queues[q],
-			blocks = [];
-		const [h, m] = new Date()
-			.toLocaleTimeString("en-GB", {
-				hour: "2-digit",
-				minute: "2-digit",
-				timeZone: "Europe/Kyiv",
-			})
-			.split(":")
-			.map(Number);
-		const minute = h * 60 + m;
-		const colors = {
-			on: l("On", "Є світло", "Elektrik var"),
-			off: l("Outage", "Відключення", "Kesinti"),
-			possible: l("Possible", "Можливо", "Olası"),
-		};
-		for (const x of slots)
-			if (x.state === "off") {
-				if (blocks.at(-1)?.end === x.start) blocks.at(-1).end = x.end;
-				else blocks.push({ ...x });
-			}
-		const wait = blocks
-			.map(
-				(x) =>
-					Number(x.start.slice(0, 2)) * 60 + Number(x.start.slice(3)) - minute,
-			)
-			.find((x) => x > 0);
-		return (
-			head +
-			"<label>" +
-			l("Group", "Група", "Grup") +
-			' <select id="uaQueue">' +
-			opts
-				.map(
-					(x) =>
-						"<option " +
-						(x === q ? "selected" : "") +
-						">" +
-						esc(x) +
-						"</option>",
-				)
-				.join("") +
-			'</select></label><div class="gridtime"><strong style="left:' +
-			minute / 14.4 +
-			'%">' +
-			l("Now", "Зараз", "Şimdi") +
-			"</strong>" +
-			slots
-				.map(
-					(x) =>
-						'<i class="' +
-						x.state +
-						'" title="' +
-						x.start +
-						"–" +
-						x.end +
-						" " +
-						colors[x.state] +
-						'"></i>',
-				)
-				.join("") +
-			'</div><div class="hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>' +
-			Object.entries(colors)
-				.map(([k, v]) => '<i class="key ' + k + '"></i>' + v + " ")
-				.join("") +
-			"<p>" +
-			colors.off +
-			" · " +
-			(blocks.map((x) => x.start + "–" + x.end).join(", ") || "—") +
-			"</p>" +
-			(wait
-				? l("Next outage in", "До відключення", "Sonraki kesintiye") +
-					" " +
-					Math.floor(wait / 60) +
-					" " +
-					l("h", "год", "sa") +
-					" " +
-					(wait % 60) +
-					" " +
-					l("min", "хв", "dk")
-				: "")
-		);
-	}
+	const pmCtx = {
+		data: () => p,
+		name,
+		path,
+		keys,
+		stamp,
+	};
 	function economy(s,fuelOnly=false) {
 		if (!u) return missing();
 		const { nbu: a, privatbank: b } = u.fx,
@@ -297,7 +185,6 @@ window.hub = (() => {
 	}
 	function page(s) {
 		const a = t?.regions[s],
-			r = p?.regions[s],
 			at = a?.updated_at || t?.updated_at;
 		const box = (k, body) =>
 			'<section class="hubbox" id="ua-' +
@@ -327,6 +214,7 @@ window.hub = (() => {
 				.join("") +
 			"</select>";
 		const view = new URLSearchParams(location.search).get("view");
+		if (!s && view === "power") return powerUI.index(pmCtx);
 		if (!s) {
 			const list = keys.filter((k) => k.endsWith("-oblast"));
 			const dir =
@@ -342,26 +230,7 @@ window.hub = (() => {
 				links(keys.filter((k) => !list.includes(k) && k !== "kyiv")) +
 				"</div>";
 			const content =
-				view === "power"
-					? box(
-							"power",
-							Object.entries(p?.regions || {})
-								.map(
-									([k, x]) =>
-										'<p><a href="' +
-										path(k) +
-										'">' +
-										name(k) +
-										" → " +
-										mode(x.mode) +
-										"</a>" +
-										stamp(x.updated_at, 120) +
-										"</p>",
-								)
-								.join("") || missing(),
-							p,
-						)
-					: view === "fuel" ? box("economy",economy("",true),u) : view === "economy"
+				view === "fuel" ? box("economy",economy("",true),u) : view === "economy"
 						? box("economy", economy(""), u)
 						: view === "pulse"
 							? box("pulse", stories("", 30), u)
@@ -381,27 +250,27 @@ window.hub = (() => {
 				: a && (age(at) < 15)
 					? l("Alert lifted", "Відбій", "Alarm sona erdi")
 					: missing()) +
-			" ↗</a> · " +
-			mode(r?.mode) +
+			" ↗</a>" +
 			(a && (age(at) < 15)
 				? "<p>" + esc(lang === "uk" ? a.summary_ua : a.summary_en) + "</p>"
 				: "") +
 			stamp(at, 15) +
-			'</div><div class="hubgrid">' +
-			box("power", power(s), p) +
-			box("economy", economy(s), u) +
 			"</div>" +
+			powerUI.region(s, pmCtx) +
+			box("economy", economy(s), u) +
 			box("pulse", stories(s, 30), u)
 		);
 	}
 	function update() {
 		const host = document.getElementById("hubPage"),
 			panel = document.getElementById("uaPanel");
-		if (host) {
+		const typing = document.activeElement?.matches?.("input, select");
+		if (host && !(typing && host.contains(document.activeElement))) {
 			const focus = host.contains(document.activeElement)
 				? document.activeElement.id
 				: null;
 			host.innerHTML = page(current);
+			powerUI.bind(host, pmCtx);
 			if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
 		}
 		if (panel && !panel.contains(document.activeElement))
@@ -604,14 +473,6 @@ window.hub = (() => {
 		document.addEventListener(type, close);
 	document.addEventListener("change", (e) => {
 		if (e.target.id === "uaRegion") go(path(e.target.value));
-		if (e.target.id === "uaQueue") {
-			try {
-				localStorage.setItem("kf-queue-" + current, e.target.value);
-			} catch {}
-			e.target.blur();
-			update();
-			document.getElementById("uaQueue").focus({ preventScroll: true });
-		}
 	});
 	return { mount, label, name };
 })();
