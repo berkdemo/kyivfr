@@ -168,9 +168,9 @@ function startRadar(root, base) {
 	});
 	try {
 		try {
-			style.value = localStorage.getItem("kf-radar-basemap-v2") || "satellite";
+			style.value = localStorage.getItem("kf-radar-basemap-v3") || "dark";
 		} catch {}
-		if (!style.value) style.value = "satellite";
+		if (!style.value) style.value = "dark";
 		map = new maplibregl.Map({
 			container: box,
  scrollZoom:!embedded,
@@ -226,7 +226,7 @@ function startRadar(root, base) {
   syncing = true;
   try {
    if(e.key===viewKey && !restoreView(e.newValue)) fit();
-   if(e.key==="kf-radar-basemap-v2" && ["satellite","dark","scheme"].includes(e.newValue)){
+   if(e.key==="kf-radar-basemap-v3" && ["satellite","dark","scheme"].includes(e.newValue)){
     style.value=e.newValue;
     styleLabel();
     applyStyle();
@@ -645,7 +645,7 @@ function startRadar(root, base) {
 		pop(
 			{ id: x.id },
 			[x.lon, x.lat],
-			"<h3>" +
+			'<h3><i class="dot" style="background:' + (urgent ? colors.full : colors.partial) + '"></i>' +
 				tr(eventText[x.type]) +
 				"</h3><strong>" +
 				tr("Reported heading") +
@@ -706,8 +706,10 @@ function startRadar(root, base) {
 			markers.get(x.id)?.remove();
 			const el = document.createElement("button");
 			el.className = "contact";
+			el.dataset.type = x.type;
+			if (x.confirmations > 1) el.classList.add("confirmed");
 			el.dataset.signature = signature;
-			el.style.opacity = x.confirmations > 1 ? "1" : ".6";
+			el.style.opacity = x.confirmations > 1 ? "1" : ".72";
 			el.setAttribute("aria-label", tr(eventText[x.type]));
 			el.innerHTML =
 				'<svg viewBox="0 0 24 24" style="transform:rotate(' +
@@ -952,7 +954,7 @@ function startRadar(root, base) {
 	styleLabel();
 	on(style, "change", () => {
 		try {
-			localStorage.setItem("kf-radar-basemap-v2", style.value);
+			localStorage.setItem("kf-radar-basemap-v3", style.value);
 		} catch {}
 		styleLabel();
 		setLayers(false);
