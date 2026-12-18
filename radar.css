@@ -133,7 +133,12 @@ body.radar-page {overflow:hidden}
 .fieldmap .stamp b{grid-row:span 2;background:#09172b;color:var(--gold);font:700 18px Georgia;padding:4px;border:1px solid #ffda338c}
 .fieldmap .stamp time{font:11px Arial;color:#c7d4e3}
 .fieldmap .contact{width:32px;height:32px;display:grid;place-items:center;filter:drop-shadow(0 2px 2px #000)}
-.fieldmap .contact svg{width:22px;height:22px;fill:white;stroke:#0b1628;stroke-width:.65}
+.fieldmap .contact{--c:#ffb020;width:34px;height:34px;border:0;background:radial-gradient(circle,color-mix(in srgb,var(--c) 38%,transparent) 0,transparent 68%);border-radius:50%;cursor:pointer;padding:0}
+.fieldmap .contact[data-type=recon_uav]{--c:#7dd3fc}.fieldmap .contact[data-type=cruise_missile]{--c:#ff6b6b}.fieldmap .contact[data-type=ballistic]{--c:#ff3b5c}.fieldmap .contact[data-type=kab]{--c:#c084fc}
+.fieldmap .contact svg{width:21px;height:21px;fill:var(--c);stroke:#05080d;stroke-width:1;stroke-linejoin:round;filter:drop-shadow(0 0 5px var(--c))}
+.fieldmap .contact.confirmed{animation:kfpulse 2s ease-out infinite}
+@keyframes kfpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 55%,transparent)}100%{box-shadow:0 0 0 16px transparent}}
+.fieldmap .maplibregl-popup h3 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px}
 .fieldmap .maplibregl-popup-content{border:var(--rim);border-left:4px solid var(--status);background:#0a1628f2;backdrop-filter:blur(10px);border-radius:6px;box-shadow:0 8px 28px #0005;color:white;font:14px/1.55 Arial;padding:14px 30px 14px 16px;min-width:185px}
 .fieldmap .maplibregl-popup-tip{display:none}
 .fieldmap .maplibregl-popup-close-button{padding:4px 8px;font-size:20px}

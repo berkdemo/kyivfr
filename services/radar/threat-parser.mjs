@@ -63,6 +63,8 @@ for (const [name, stems] of Object.entries(OBLAST_STEMS)) {
 	placeIndex.push({ name: name.replace(" область", " обл."), lonlat: oblastCentre[name], re: new RegExp(`(?<![\\p{L}-])(?:${stems.map(esc).join("|")})[\\p{L}]{0,4}(?![\\p{L}-])`, "gu"), kind: "oblast" });
 }
 
+// Centre of these oblasts is a frontline/occupied area: drawing a drone there would be fiction.
+const NO_CENTRE = new Set(["Донецька обл.", "Луганська обл.", "Автономна Республіка Крим обл.", "Крим обл."]);
 function mentions(text) {
 	const out = [];
 	for (const e of placeIndex)
@@ -97,8 +99,8 @@ export function parseThreats(rawText, source, mid, reportedAt, ttlMs = 25 * 6000
 		const cut = dir ? dir.index : -1;
 		// bare "на <місто>" in the accusative (not -і/-ї/-ах) means "heading to", not "located at"
 		const isDest = (m) => cut >= 0 ? m.at >= cut : /(?<!\p{L})на\s+$/u.test(line.slice(0, m.at)) && !/(і|ї|ах|ях)$/.test(line.slice(m.at, m.end));
-		const from = ms.find((m) => !isDest(m));
-		if (!from) return; // destination only: we do not know where it is now
+		const from = ms.find((m) => !isDest(m) && !NO_CENTRE.has(m.e.name));
+		if (!from) return; // destination only, or an oblast whose centre sits on the front line
 		const to = ms.find((m) => isDest(m) && m.at > from.at);
 		const [lon, lat] = from.e.lonlat;
 		out.push({
