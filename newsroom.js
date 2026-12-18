@@ -1,4 +1,4 @@
-let disposeMap,wireObserver,wirePool=[]
+let disposeMap,wireObserver
 function advert(key){
  const cfg=payload.config.ads,slot=cfg?.slots?.[key]
  if(!cfg?.enabled||!slot?.enabled)return ''
@@ -36,41 +36,10 @@ function newsroom(){
  const cards=list=>list.map(x=>card(x)).join('')
  const split=(c,title)=>{const list=take(4,x=>x.desk===c);return '<section>'+bar(tr(title),url(c))+card(list.shift())+rows(list)+'</section>'}
  const desks='<div class="deskduo">'+split('Kyiv','Kyiv')+split('Culture','Culture & Society')+'</div>'
- wirePool=pool
  return radarShell()+bar(tr('Editors’ picks'),'#latest','Latest news')+'<div class="trio">'+cards(picks)+'</div>'+advert('home_mid_1')+
  bar(tr('War in Ukraine & Defense'),url('Defense'),tr('View all Defense'))+'<div class="defdesk">'+spread(defense.shift())+'<div>'+cards(defense)+'</div></div>'+
  bar(tr('Energy & Economy'),url('Economy'))+'<div class="quartet energy">'+cards(energy)+'</div>'+advert('home_mid_2')+
- '<section class="focusband"><div class="wrap">'+bar(tr('In focus & analysis'),url('Diplomacy'))+'<div class="trio">'+cards(focus)+'</div></div></section>'+desks+
- bar(tr('Newsroom wire'),'#latest','Latest news')+'<div class="filters wirefilter">'+['All',...sections.slice(1)].map(x=>'<button data-wire="'+x+'">'+tr(x)+'</button>').join('')+'</div><div id="wireitems"></div><button id="loadmore">'+tr('Load more stories')+'</button>'
-}
-function setupWire(){
- const more=el('loadmore'),container=el('wireitems')
- let list,index,busy=false,version=0
- function append(){
- const batch=list.slice(index,index+8)
- index+=batch.length
- container.insertAdjacentHTML('beforeend',rows(batch)+(batch.length===8?advert('home_wire_infeed'):''))
- if(location.protocol!=="file:")for(const a of container.querySelectorAll('a[href^="#"]'))a.setAttribute("href",pathFor(a.getAttribute("href")))
- more.hidden=index>=list.length;busy=false;mountAds()
- }
- function load(){
- if(busy||more.hidden)return
- busy=true;const v=version
- container.insertAdjacentHTML('beforeend','<div class="skeleton" aria-hidden="true"></div>')
- setTimeout(()=>{if(v!==version||!container.isConnected)return;container.querySelector('.skeleton')?.remove();append()},170)
- }
- function filter(value){
- version++;index=0;busy=false;list=value==='All'?wirePool:desk(value)
- container.replaceChildren()
- for(const b of document.querySelectorAll('[data-wire]'))b.setAttribute('aria-pressed',value===b.dataset.wire)
- append()
- }
- filter('All');more.onclick=load
- document.querySelector('.wirefilter').onclick=e=>{if(e.target.dataset.wire)filter(e.target.dataset.wire)}
- if('IntersectionObserver'in window){
- wireObserver=new IntersectionObserver(entries=>{if(entries[0].isIntersecting)load()},{rootMargin:'160px'})
- wireObserver.observe(more)
- }
+ '<section class="focusband"><div class="wrap">'+bar(tr('In focus & analysis'),url('Diplomacy'))+'<div class="trio">'+cards(focus)+'</div></div></section>'+desks
 }
 function enhance(s){
  if(s){
@@ -83,7 +52,6 @@ function enhance(s){
  main.querySelector('article').insertAdjacentHTML('afterend',advert('article_bottom'))
  }
  if(window.prebuilding)return
- if(el('loadmore'))setupWire()
  mountAds()
  const root=main.querySelector('.radar')
  if(root){
