@@ -57,7 +57,64 @@ window.hub = (() => {
 	let [t, p, u] = window.hubSeed || [],
 		current = "",
 		timer,
-		loading = false;
+		loading = false,
+		liveFx = null;
+	try {
+		liveFx = JSON.parse(localStorage.getItem("kf-fx-live") || "null");
+	} catch {}
+	function officialFx() {
+		if (u && !u.demo && u.fx?.nbu?.usd > 0 && u.fx.nbu.eur > 0) return u.fx.nbu;
+		if (liveFx?.usd > 0 && liveFx?.eur > 0) return liveFx;
+		return null;
+	}
+	function rememberFx(value) {
+		if (!(value?.usd > 0) || !(value?.eur > 0)) return;
+		liveFx = {
+			usd: Number(value.usd),
+			eur: Number(value.eur),
+			updated_at: value.updated_at || new Date().toISOString(),
+		};
+		try {
+			localStorage.setItem("kf-fx-live", JSON.stringify(liveFx));
+		} catch {}
+	}
+	async function refreshRates() {
+		const headers = { Accept: "application/json" };
+		const pull = async (url) => {
+			const r = await fetch(url, {
+				headers,
+				cache: "no-store",
+				signal: AbortSignal.timeout(8000),
+			});
+			if (!r.ok) throw Error();
+			return r.json();
+		};
+		try {
+			const rows = await pull(
+				"https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json",
+			);
+			const rate = (cc) => Number(rows.find((x) => x.cc === cc)?.rate);
+			const usd = rate("USD"),
+				eur = rate("EUR");
+			if (usd > 0 && eur > 0)
+				return rememberFx({
+					usd,
+					eur,
+					updated_at: new Date().toISOString(),
+				});
+		} catch {}
+		try {
+			const rows = await pull("https://api.monobank.ua/bank/currency");
+			const pair = (code) =>
+				rows.find((x) => x.currencyCodeA === code && x.currencyCodeB === 980);
+			const mid = (row) =>
+				Number(row?.rateCross || (row?.rateBuy + row?.rateSell) / 2);
+			const usd = mid(pair(840)),
+				eur = mid(pair(978));
+			if (usd > 0 && eur > 0)
+				rememberFx({ usd, eur, updated_at: new Date().toISOString() });
+		} catch {}
+	}
 	const live = (r) =>
 		r?.alert_active && (t.demo || age(r.updated_at || t.updated_at) < 15);
 	function links(list) {
@@ -101,7 +158,7 @@ window.hub = (() => {
 		);
 	}
 	function strip() {
-		const fx = u?.fx.nbu;
+		const fx = officialFx();
 		return (
 			'<div class="national"><a href="/radar">' +
 			demo(t) +
@@ -116,11 +173,10 @@ window.hub = (() => {
 			mode(p?.national_status) +
 			stamp(p?.updated_at, 120) +
 			"</span><span>" +
-			demo(u) +
 			"NBU &nbsp; USD/UAH " +
-			(fx?.usd.toFixed(2) || "—") +
+			(fx ? fx.usd.toFixed(2) : "—") +
 			" &nbsp; EUR/UAH " +
-			(fx?.eur.toFixed(2) || "—") +
+			(fx ? fx.eur.toFixed(2) : "—") +
 			stamp(fx?.updated_at, 1440) +
 			"</span></div>"
 		);
@@ -269,8 +325,9 @@ window.hub = (() => {
 	}
 	function economy(s) {
 		if (!u) return missing();
-		const { nbu: a, privatbank: b } = u.fx,
-			local = u.regions[s]?.fuel_local_uah,
+		const a = officialFx(),
+			b = !u.demo && u.fx?.privatbank,
+			local = u.demo ? null : u.regions[s]?.fuel_local_uah,
 			f = local || u.fuel_avg_uah;
 		return (
 			"<table><thead><tr><th>UAH</th><th>NBU</th><th>PrivatBank · " +
@@ -282,18 +339,17 @@ window.hub = (() => {
 						"<tr><th>" +
 						k.toUpperCase() +
 						"</th><td>" +
-						a[k].toFixed(2) +
+						(a ? a[k].toFixed(2) : "—") +
 						"</td><td>" +
-						b[k + "_buy"].toFixed(2) +
-						" / " +
-						b[k + "_sell"].toFixed(2) +
+						(b
+							? b[k + "_buy"].toFixed(2) + " / " + b[k + "_sell"].toFixed(2)
+							: "—") +
 						"</td></tr>",
 				)
 				.join("") +
-			"</tbody></table>NBU " +
-			stamp(a.updated_at, 1440) +
-			"PrivatBank " +
-			stamp(b.updated_at, 120) +
+			"</tbody></table>" +
+			(a ? "NBU " + stamp(a.updated_at, 1440) : "") +
+			(b ? "PrivatBank " + stamp(b.updated_at, 120) : "") +
 			"<h4>" +
 			(local ? name(s) : label()) +
 			' · UAH/L</h4><div class="hours">' +
@@ -454,6 +510,7 @@ window.hub = (() => {
 	async function refresh() {
 		if (loading || document.hidden || window.prebuilding) return;
 		loading = true;
+		const rates = refreshRates();
 		const results = await Promise.all(
 			["threats", "power", "ukraine-pulse"].map(async (k) => {
 				try {
@@ -470,6 +527,7 @@ window.hub = (() => {
 		t = results[0] || t;
 		p = results[1] || p;
 		u = results[2] || u;
+		await rates;
 		loading = false;
 		update();
 	}

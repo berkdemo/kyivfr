@@ -52,6 +52,15 @@ try {
     "sitemap.xml",
   ])
     fs.cpSync(f, out + "/" + f, { recursive: true });
+  if (process.env.RADAR_API_BASE) {
+    const cfgPath = out + "/data/site-config.json";
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    const radarBase = process.env.RADAR_API_BASE.replace(/\/$/, "");
+    if (new URL(radarBase).protocol !== "https:")
+      throw Error("RADAR_API_BASE must be https");
+    cfg.radarApiBase = radarBase;
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
+  }
   const paths = await p.evaluate(() => [
     "/",
     "/latest","/radar","/ukraine",...Object.keys(uaRegions).map(k=>"/ukraine/"+k),

@@ -64,6 +64,9 @@ try {
 const queue = read("data/power.json").regions.kyiv.queues;
 const prior = global.fetch;
 process.env.OPENAI_API_KEY = "local-test";
+const fxFile = path.join(os.tmpdir(), "kf-fx-unit-" + process.pid + ".json");
+process.env.FX_CACHE_FILE = fxFile;
+fs.rmSync(fxFile, { force: true });
 let tries = 0;
 try {
 	global.fetch = async (url, options) => {
@@ -71,11 +74,14 @@ try {
 			return new Response("test", {
 				headers: { "Content-Type": "image/jpeg" },
 			});
-		if (url.includes("bank.gov.ua"))
+		if (url.includes("bank.gov.ua")) {
+			assert.equal(options.headers.Accept, "application/json");
+			assert.match(options.headers["User-Agent"], /Mozilla\/5\.0/);
 			return Response.json([
 				{ cc: "USD", rate: 42 },
 				{ cc: "EUR", rate: 49 },
 			]);
+		}
 		if (url.includes("privatbank")) return new Response(null, { status: 403 });
 		assert.ok(
 			JSON.parse(options.body).messages[0].content[1].image_url.url.startsWith(
@@ -92,8 +98,37 @@ try {
 	assert.deepEqual(result.queues, queue);
 	assert.equal((await economy.nbu()).usd, 42);
 	await assert.rejects(economy.privatbank());
+	global.fetch = async (url, options) => {
+		assert.equal(options.headers.Accept, "application/json");
+		if (url.includes("bank.gov.ua")) return new Response(null, { status: 403 });
+		if (url.includes("privatbank"))
+			return Response.json([
+				{ ccy: "USD", buy: "40", sale: "42" },
+				{ ccy: "EUR", buy: "46", sale: "48" },
+			]);
+		throw Error(url);
+	};
+	const viaCash = await economy.nbu();
+	assert.equal(viaCash.usd, 41);
+	assert.equal(viaCash.eur, 47);
+	assert.equal((await economy.privatbank()).usd_buy, 40);
+	global.fetch = async (url) => {
+		if (url.includes("monobank"))
+			return Response.json([
+				{ currencyCodeA: 840, currencyCodeB: 980, rateBuy: 43, rateSell: 45 },
+				{ currencyCodeA: 978, currencyCodeB: 980, rateBuy: 49, rateSell: 51 },
+			]);
+		return new Response(null, { status: 403 });
+	};
+	const viaMono = await economy.nbu();
+	assert.equal(viaMono.usd, 44);
+	assert.equal(viaMono.eur, 50);
+	global.fetch = async () => new Response(null, { status: 403 });
+	assert.equal((await economy.nbu()).usd, 44);
+	assert.equal((await economy.privatbank()).usd_sell, 42);
 } finally {
 	global.fetch = prior;
+	fs.rmSync(fxFile, { force: true });
 }
 console.log(
 	"Schemas, state, atomic replacement, expiration, vision retry and source isolation passed",

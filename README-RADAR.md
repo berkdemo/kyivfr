@@ -1,6 +1,25 @@
 # Civil alert map
 
-An empty radarApiBase displays a labeled simulation. A failed or stale alerts request switches to simulation while retrying. When alerts work but the listener is offline, the threats count is unavailable. A missing report never guarantees safety. Follow Ukrainian civil defense instructions and local sirens.
+An empty radarApiBase leaves the full-page radar without alert colors. The homepage embed then shows a labeled simulation. A failed or stale alerts request on that embed switches to simulation while retrying. When alerts work but the listener is offline, threat icons are unavailable. A missing report never guarantees safety. Follow Ukrainian civil defense instructions and local sirens.
+
+## Live alert feed
+
+The browser does not call alerts.in.ua directly. It polls `{radarApiBase}/api/alerts`, which the Cloudflare Worker proxies. `data/site-config.json` ships with `radarApiBase` empty, so live colors stay disconnected until that URL is set.
+
+No public CORS-friendly feed can replace the proxy:
+
+- `https://api.alerts.in.ua/v1/alerts/active.json` returns 401 without a token and sends no `Access-Control-Allow-Origin`. Request a token at https://alerts.in.ua/api-request.html. Public sites must proxy it. Do not put the token in the page.
+- `https://api.ukrainealarm.com/api/v3/alerts` answers 403 from this network without that service's own key.
+- `https://ubilling.net.ua/aerialalerts/` is oblast-only and not browser-CORS-friendly. `https://alerts.com.ua/api/states` is not current.
+
+Turn live raion alerts on with:
+
+1. Worker secret `ALERTS_API_TOKEN` — Bearer token for `https://api.alerts.in.ua/v1/alerts/active.json`.
+2. Worker variable `ALLOWED_ORIGIN` — exact site origin, no trailing slash.
+3. `radarApiBase` in `data/site-config.json`, or `RADAR_API_BASE` at build time — Worker origin without `/api`, for example `https://kyiv-frontline-alerts.workers.dev`.
+4. Threat icons additionally need Worker secret `INGEST_SECRET`, KV binding `THREATS`, and the listener variables `TG_API_ID`, `TG_API_HASH`, `TG_SESSION`, and `RADAR_API_BASE`.
+
+Alert fills do not wait for the threat listener. Rebuild after changing `RADAR_API_BASE`.
 
 ## Cloudflare
 
@@ -21,7 +40,7 @@ Use Node 24, a Cloudflare account with Workers KV and an authorized alerts.in.ua
        curl -fsS https://YOUR-WORKER.workers.dev/api/alerts
 
 4. Verify 27 regions and the source timestamp. The edge cache lasts 15 seconds per location. Monitor quota across locations. The threats endpoint returns 503 until it receives a listener heartbeat. KV is eventually consistent. A poll takes up to 15 seconds plus any propagation time. This is not a guaranteed low-latency service.
-5. Set radarApiBase in data/site-config.json to the HTTPS Worker origin without /api. Rebuild from the project root with node scripts/build-pages.mjs and publish dist. Inspect both views before announcing live availability. Keep all secrets out of static files.
+5. Set radarApiBase in data/site-config.json to the HTTPS Worker origin without /api, or export RADAR_API_BASE to the same origin and rebuild. From the project root run node scripts/build-pages.mjs and publish dist. Inspect both views before announcing live availability. Keep all secrets out of static files.
 
 ## Optional public Telegram reports
 

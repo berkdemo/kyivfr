@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { load } from "cheerio";
 import { z } from "zod";
 import {
@@ -169,34 +172,130 @@ export async function parse(role, c, p) {
 			await new Promise((r) => setTimeout(r, 1000));
 		}
 }
+const NBU_URL =
+		"https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json";
+const PRIVAT_URL =
+	"https://api.privatbank.ua/p24api/pubinfo?json&exchange&coursid=5";
+const MONO_URL = "https://api.monobank.ua/bank/currency";
+const jsonHeaders = {
+	Accept: "application/json",
+	"User-Agent":
+		"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+};
+const fxCachePath = () =>
+	env.FX_CACHE_FILE ||
+	path.join(
+		path.dirname(
+			env.STATE_FILE ||
+				fileURLToPath(new URL("./.state.json", import.meta.url)),
+		),
+		"fx-cache.json",
+	);
+function readFxCache() {
+	try {
+		const data = JSON.parse(fs.readFileSync(fxCachePath(), "utf8"));
+		return data?.demo ? {} : data || {};
+	} catch {
+		return {};
+	}
+}
+function writeFxCache(key, value) {
+	if (process.argv.includes("--dry-run")) return;
+	try {
+		const all = readFxCache();
+		all[key] = value;
+		delete all.demo;
+		fs.mkdirSync(path.dirname(fxCachePath()), { recursive: true });
+		fs.writeFileSync(fxCachePath(), JSON.stringify(all));
+	} catch {}
+}
+async function bankJson(url) {
+	return await (await request(url, { headers: jsonHeaders })).json();
+}
+const quotedAt = () => new Date().toISOString();
+function parsePrivat(rows) {
+	const rate = (k, f) => {
+		const n = Number(rows.find((x) => x.ccy === k)?.[f]);
+		if (!(n > 0)) throw Error("missing rate");
+		return n;
+	};
+	return privatbank.parse({
+		usd_buy: rate("USD", "buy"),
+		usd_sell: rate("USD", "sale"),
+		eur_buy: rate("EUR", "buy"),
+		eur_sell: rate("EUR", "sale"),
+		updated_at: quotedAt(),
+	});
+}
+function parseMono(rows) {
+	const pair = (code) =>
+		rows.find((x) => x.currencyCodeA === code && x.currencyCodeB === 980);
+	const side = (row, key) => {
+		const n = Number(row?.[key] ?? row?.rateCross);
+		if (!(n > 0)) throw Error("missing rate");
+		return n;
+	};
+	const usd = pair(840),
+		eur = pair(978);
+	return {
+		usd_buy: side(usd, "rateBuy"),
+		usd_sell: side(usd, "rateSell"),
+		eur_buy: side(eur, "rateBuy"),
+		eur_sell: side(eur, "rateSell"),
+		updated_at: quotedAt(),
+	};
+}
+function remember(key, value) {
+	writeFxCache(key, value);
+	return value;
+}
 export const economy = {
 	async nbu() {
-		const rows = await (
-			await request(
-				"https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json",
-			)
-		).json();
-		const rate = (k) => rows.find((x) => x.cc === k).rate;
-		return nbu.parse({
-			usd: rate("USD"),
-			eur: rate("EUR"),
-			updated_at: new Date().toISOString(),
-		});
+		try {
+			const rows = await bankJson(NBU_URL);
+			const rate = (k) => {
+				const n = Number(rows.find((x) => x.cc === k)?.rate);
+				if (!(n > 0)) throw Error("missing rate");
+				return n;
+			};
+			return remember(
+				"nbu",
+				nbu.parse({ usd: rate("USD"), eur: rate("EUR"), updated_at: quotedAt() }),
+			);
+		} catch {}
+		try {
+			const cash = parsePrivat(await bankJson(PRIVAT_URL));
+			return remember(
+				"nbu",
+				nbu.parse({
+					usd: (cash.usd_buy + cash.usd_sell) / 2,
+					eur: (cash.eur_buy + cash.eur_sell) / 2,
+					updated_at: quotedAt(),
+				}),
+			);
+		} catch {}
+		try {
+			const cash = parseMono(await bankJson(MONO_URL));
+			return remember(
+				"nbu",
+				nbu.parse({
+					usd: (cash.usd_buy + cash.usd_sell) / 2,
+					eur: (cash.eur_buy + cash.eur_sell) / 2,
+					updated_at: quotedAt(),
+				}),
+			);
+		} catch {}
+		const last = readFxCache().nbu;
+		if (last) return nbu.parse(last);
+		throw Error("Upstream request failed");
 	},
 	async privatbank() {
-		const rows = await (
-			await request(
-				"https://api.privatbank.ua/p24api/pubinfo?exchange&coursid=5",
-			)
-		).json();
-		const rate = (k, f) => Number(rows.find((x) => x.ccy === k)[f]);
-		return privatbank.parse({
-			usd_buy: rate("USD", "buy"),
-			usd_sell: rate("USD", "sale"),
-			eur_buy: rate("EUR", "buy"),
-			eur_sell: rate("EUR", "sale"),
-			updated_at: new Date().toISOString(),
-		});
+		try {
+			return remember("privatbank", parsePrivat(await bankJson(PRIVAT_URL)));
+		} catch {}
+		const last = readFxCache().privatbank;
+		if (last) return privatbank.parse(last);
+		throw Error("Upstream request failed");
 	},
 	async fuel() {
 		if (!env.FUEL_URL) return minfin();
