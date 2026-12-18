@@ -629,6 +629,10 @@ function startRadar(root, base) {
 		if (f) district(f.properties, e.lngLat);
 		else close();
 	});
+	const ago = (iso) => {
+		const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+		return m < 1 ? l("just now", "az önce", "щойно") : l(m + " min ago", m + " dk önce", m + " хв тому");
+	};
 	function contact(x) {
 		const urgent = ["ballistic", "cruise_missile", "kab"].includes(x.type);
 		const dist = (p) => ((p.lon - x.lon) * 0.67) ** 2 + (p.lat - x.lat) ** 2;
@@ -651,7 +655,9 @@ function startRadar(root, base) {
 				tr("Reported heading") +
 				" · " +
 				(x.bearing == null ? "—" : x.bearing + "°") +
-				"</strong><p>" +
+				"</strong><p>📍 ≈ " +
+				esc(x.location || title(nearest)) +
+				" <span>(" + l("approximate", "yaklaşık", "орієнтовно") + ")</span></p><p>🕐 " + l("first seen ", "ilk görüldü ", "вперше помічена ") + ago(x.firstSeenAt || x.reportedAt) + "</p><p>🔄 " + l("updated ", "güncellendi ", "оновлено ") + ago(x.reportedAt) + "</p><p hidden>" +
 				esc(title(nearest)) +
 				"</p><small>" +
 				fmt(Date.parse(x.reportedAt)) +
