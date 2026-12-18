@@ -28,6 +28,41 @@ const feeds = [
 	["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"],
 	["Ukrainska Pravda UA", "https://www.pravda.com.ua/rss/"],
 	["UPL", "https://upl.ua/ua/news", "Sport"],
+	["kyivindependent_official", "https://t.me/s/kyivindependent_official"],
+	["UkraineNowEnglish", "https://t.me/s/UkraineNowEnglish"],
+	["euromaidanpress", "https://t.me/s/euromaidanpress"],
+	["rferl", "https://t.me/s/rferl"],
+	["cnnbrk", "https://t.me/s/cnnbrk"],
+	["apnews", "https://t.me/s/apnews"],
+	["bbcbreaking", "https://t.me/s/bbcbreaking"],
+	["kyivpost_official", "https://t.me/s/kyivpost_official"],
+	["suspilnenews", "https://t.me/s/suspilnenews"],
+	["hromadske_ua", "https://t.me/s/hromadske_ua"],
+	["rbc_ukraine", "https://t.me/s/rbc_ukraine"],
+	["censor_net", "https://t.me/s/censor_net"],
+	["ukrpravda_news", "https://t.me/s/ukrpravda_news"],
+	["DeepStateUA", "https://t.me/s/DeepStateUA", "War in Ukraine"],
+	["OperativnoZSU", "https://t.me/s/OperativnoZSU", "War in Ukraine"],
+	["GeneralStaff_ua", "https://t.me/s/GeneralStaff_ua", "War in Ukraine"],
+	["tsaplienko", "https://t.me/s/tsaplienko"],
+	["insiderUKR", "https://t.me/s/insiderUKR"],
+	["TCH_channel", "https://t.me/s/TCH_channel"],
+	["novynylive", "https://t.me/s/novynylive"],
+	["spravdi", "https://t.me/s/spravdi"],
+	["Ukrenergo", "https://t.me/s/Ukrenergo", "Energy"],
+	["nbu_ua", "https://t.me/s/nbu_ua", "Economy"],
+	["SBUkr", "https://t.me/s/SBUkr", "Defense"],
+	["dsns_telegram", "https://t.me/s/dsns_telegram", "War in Ukraine"],
+	["pravda_gerashchenko", "https://t.me/s/pravda_gerashchenko"],
+	["cumhuriyet", "https://t.me/s/cumhuriyet", "War in Ukraine"],
+	["anadoluajansi", "https://t.me/s/anadoluajansi", "War in Ukraine"],
+	["yenisafak", "https://t.me/s/yenisafak", "War in Ukraine"],
+	["haber7", "https://t.me/s/haber7", "War in Ukraine"],
+	["sondakika", "https://t.me/s/sondakika", "War in Ukraine"],
+	["haberler", "https://t.me/s/haberler", "War in Ukraine"],
+	["bbc_turkce", "https://t.me/s/bbc_turkce", "War in Ukraine"],
+	["euronews_tr", "https://t.me/s/euronews_tr", "War in Ukraine"],
+	["ensonhaber", "https://t.me/s/ensonhaber", "War in Ukraine"],
 ];
 
 const CTX = {
@@ -135,19 +170,19 @@ function desk(s) {
 	)
 		return "Sport";
 	for (const [d, r] of [
-		["Energy", /power grid|electric|outage|energy|nuclear plant|енерг/],
+		["Energy", /power grid|electric|outage|energy|nuclear plant|енерг|світл|відключен|електро/],
 		["Black Sea", /black sea|maritime|odesa port|чорн.*мор/],
-		["Economy", /econom|budget|trade|export|finance|bank|billion|tax |економ/],
+		["Economy", /econom|budget|trade|export|finance|bank|billion|tax |економ|бюджет|податк|гривн|нбу|банк/],
 		[
 			"Diplomacy",
-			/summit|talks|negotiat|diploma|sanctions|ambassador|foreign minister|european union|переговор/,
+			/summit|talks|negotiat|diploma|sanctions|ambassador|foreign minister|european union|переговор|саміт|санкц|посол|євросоюз/,
 		],
-		["Culture", /museum|music|artist|film|literature|culture|heritage|культур/],
-		["Defense", /defen[cs]e|military|task force|nato|оборон/],
+		["Culture", /museum|music|artist|film|literature|culture|heritage|культур|музе|кіно|театр|виставк/],
+		["Defense", /defen[cs]e|military|task force|nato|оборон|зсу|генштаб|армі|військов/],
 		["Kyiv", /kyiv|київ/],
 	])
 		if (r.test(s.toLowerCase())) return d;
-	return /russia|war |strike|attack|occupation|frontline|війни|росі/i.test(s)
+	return /russia|war |strike|attack|occupation|frontline|війни|росі|[\u0400-\u04ff]/i.test(s)
 		? "War in Ukraine"
 		: "Culture";
 }
@@ -166,8 +201,10 @@ export function parse(xml, index) {
 		)
 			return;
 		if (
-			/aljazeera|rubric-world/.test(feed) &&
-			!/ukrain|kyiv|russia|moscow|nato|european union|black sea|zelensk|putin|football|tennis|olympic|champions league/i.test(
+			/aljazeera|rubric-world|t\.me\/s\/(cnnbrk|apnews|bbcbreaking|rferl|cumhuriyet|anadoluajansi|yenisafak|haber7|sondakika|haberler|bbc_turkce|euronews_tr|ensonhaber)$/.test(
+				feed,
+			) &&
+			!/ukrain|kyiv|russia|moscow|nato|european union|black sea|zelensk|putin|football|tennis|olympic|champions league|ukrayna|rusya|kiev|kırım|zelenski|karadeniz|avrupa birliği/i.test(
 				title + " " + body,
 			)
 		)
@@ -482,25 +519,6 @@ export default {
 					.first("state")
 					.then(JSON.parse),
 			);
-		if (path === "/data/probe") {
-			const names = (new URL(req.url).searchParams.get("ch") || "")
-				.split(",")
-				.filter((n) => /^[A-Za-z0-9_]{4,32}$/.test(n))
-				.slice(0, 40);
-			const out = await Promise.all(
-				names.map(async (n) => {
-					try {
-						const r = await fetch("https://t.me/s/" + n, { signal: AbortSignal.timeout(9000), redirect: "manual" });
-						const t = r.ok ? await r.text() : "";
-						const posts = (t.match(/data-post="/g) || []).length;
-						return { n, status: r.status, posts, title: (t.match(/og:title" content="([^"]*)/) || [])[1] };
-					} catch (e) {
-						return { n, error: e.name };
-					}
-				}),
-			);
-			return Response.json(out);
-		}
 		if (path === "/data/sport.json")
 			return Response.json(await sportFeed(), {
 				headers: { "Cache-Control": "public,max-age=300" },
