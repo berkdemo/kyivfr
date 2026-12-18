@@ -3,10 +3,38 @@ import { chromium } from "playwright-core";
 import { update, read } from "./update-feed.mjs";
 const list = update();
 const base = read("site-config").siteUrl;
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
-  args: ["--no-sandbox"],
-});
+const browser = await openBrowser();
+if (!browser) process.exit(0);
+async function openBrowser() {
+  const candidates = [
+    process.env.CHROMIUM,
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+  ].filter((path) => path && fs.existsSync(path));
+  let last;
+  for (const executablePath of candidates) {
+    try {
+      return await chromium.launch({
+        executablePath,
+        args: ["--no-sandbox"],
+      });
+    } catch (error) {
+      last = error;
+    }
+  }
+  try {
+    return await chromium.launch({ args: ["--no-sandbox"] });
+  } catch (error) {
+    last = error;
+  }
+  console.warn(
+    "No browser available for prerender; the client app will render pages.",
+  );
+  if (last) console.warn(last.message || last);
+  return null;
+}
 try {
   const p = await browser.newPage();
   const errors = [];
