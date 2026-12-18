@@ -326,7 +326,9 @@ export function parse(xml, index) {
     }
   } else if (feed.startsWith("https://t.me/s/")) {
     const ch = feed.split("/s/")[1];
-    for (const part of xml.split('data-post="' + ch + "/").slice(1)) {
+    for (const part of xml
+      .split(new RegExp('data-post="' + ch + "/", "i"))
+      .slice(1)) {
       const id = part.match(/^\d+/)?.[0],
         text = part.match(
           /class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/,
@@ -342,7 +344,10 @@ export function parse(xml, index) {
         if (!m) continue;
         lines = [m[1], m[2]];
       }
-      const [title, ...rest] = lines;
+      const [rawTitle, ...rest] = lines;
+      const title = rawTitle
+        .replace(/^[^\p{L}\d"“'‘]+/u, "")
+        .replace(/\s+([.,!?;:])/g, "$1");
       const bad =
         /(https?:|t\.me|@[a-z]|підпис|підписатися|abone|subscribe|join us|donate|реклама)/i;
       if (!title || bad.test(title)) continue;
