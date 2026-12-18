@@ -103,7 +103,7 @@ The Sites edition uses worker/public-feeds.js on Cloudflare with two service bin
 
 ## Telegram scan without a server (estimated positions)
 
-`worker/threat-scan.js` is a Cloudflare Worker with a 2-minute Cron Trigger. It reads the public pages `t.me/s/<channel>` of the channels in `THREAT_CHANNELS` (default `kpszsu`), needs no Telegram login and no AI, and serves `/api/threats` in the format the radar already draws.
+`worker/threat-scan.js` is a Cloudflare Worker with a 5-minute Cron Trigger. It reads the public pages `t.me/s/<channel>` of the channels in `THREAT_CHANNELS` (default `kpszsu`), needs no Telegram login and no AI, and serves `/api/threats` in the format the radar already draws.
 
 - Markers are ESTIMATES at the centre of a named city or oblast, with an arrow when the post names a heading. They are not tracks and never an exact position.
 - Only unambiguous lines are used. A destination without a known current place, mixed missile types, cancellations and unverified posts are skipped. Markers expire after 25 minutes.

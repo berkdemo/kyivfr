@@ -1,4 +1,4 @@
-// Cloudflare Worker: every 2 minutes read the PUBLIC web pages of Telegram channels (t.me/s/<channel>),
+// Cloudflare Worker: every 5 minutes read the PUBLIC web pages of Telegram channels (t.me/s/<channel>),
 // turn explicit place/oblast mentions into ESTIMATED markers and serve them at /api/threats.
 // No Telegram login, no VPS, no AI. Monitor only channels you may republish from.
 import { dedupe, parseChannelPage, parseThreats } from "../services/radar/threat-parser.mjs";
@@ -50,10 +50,10 @@ export default {
 		if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
 		if (req.method !== "GET" || url.pathname !== "/api/threats") return Response.json({ error: "not found" }, { status: 404, headers: h });
 		const at = Number(await env.THREATS.get("scannedAt"));
-		if (!at || Date.now() - at > 360000) return Response.json({ error: "scanner offline" }, { status: 503, headers: h });
+		if (!at || Date.now() - at > 660000) return Response.json({ error: "scanner offline" }, { status: 503, headers: h });
 		const now = Date.now();
 		const threats = ((await env.THREATS.get("threats", "json")) || []).filter((x) => Date.parse(x.expiresAt) > now);
-		// updatedAt is the time of this answer: the radar rejects anything older than 90 s, and the cron runs every 2 min.
+		// updatedAt is the time of this answer: the radar rejects anything older than 90 s, and the cron runs every 5 min.
 		return Response.json({ updatedAt: new Date(now).toISOString(), scannedAt: new Date(at).toISOString(), estimated: true, threats }, { headers: h });
 	},
 };
