@@ -816,7 +816,7 @@ function metadata(title, s) {
     "@type": "NewsMediaOrganization",
     name,
     url: prefix(),
-    logo: { "@type": "ImageObject", url: prefix() + "/media/kf.webp" },
+    logo: { "@type": "ImageObject", url: prefix() + "/media/brand-mark.svg" },
   };
   if (s || !route || route === "about")
     add(

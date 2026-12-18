@@ -298,7 +298,7 @@ Ukraine Regions|Ukrayna bölgeleri|Регіони України
 Live Ukraine|Canlı Ukrayna|Україна наживо
 Politics & Diplomacy|Siyaset ve diplomasi|Політика і дипломатія
 World & Economy|Dünya ve ekonomi|Світ і економіка
-About Kyiv Frontline|Kyiv Frontline hakkında|Про Kyiv Frontline
+About The Kyiv Frontline|The Kyiv Frontline hakkında|Про The Kyiv Frontline
 Strikes|Saldırılar|Удари
 All regions|Tüm bölgeler|Усі регіони
 Power outage schedules|Kesinti takvimi|Графіки відключень
@@ -311,15 +311,15 @@ Israel|İsrail|Ізраїль
 Sanctions|Yaptırımlar|Санкції
 Russia|Rusya|Росія
 Europe|Avrupa|Європа
-FOLLOW KYIV FRONTLINE|KYIV FRONTLINE’İ TAKİP EDİN|СТЕЖТЕ ЗА KYIV FRONTLINE
+FOLLOW THE KYIV FRONTLINE|THE KYIV FRONTLINE’İ TAKİP EDİN|СТЕЖТЕ ЗА THE KYIV FRONTLINE
 Join on Telegram|Telegram’da katılın|Долучитися в Telegram
 Terms of use|Kullanım koşulları|Умови використання
 Privacy policy|Gizlilik politikası|Політика конфіденційності
 Contact|İletişim|Контакт
 Sitemap|Site haritası|Мапа сайту
 Send a tip|İpucu gönderin|Надіслати новину
-Search Kyiv Frontline|Kyiv Frontline’de ara|Пошук у Kyiv Frontline
-Search Kyiv Frontline...|Kyiv Frontline’de ara...|Пошук у Kyiv Frontline...
+Search The Kyiv Frontline|The Kyiv Frontline’de ara|Пошук у The Kyiv Frontline
+Search The Kyiv Frontline...|The Kyiv Frontline’de ara...|Пошук у The Kyiv Frontline...
 Loss totals on the homepage are Ukrainian General Staff estimates. They are labeled as unverified.|Ana sayfadaki kayıp toplamları Ukrayna Genelkurmayı tahminleridir ve doğrulanmamış olarak işaretlenir.|Підсумки втрат на головній сторінці є оцінками Генштабу ЗСУ. Вони позначені як неперевірені.
 The live radar, power schedules, and currency and fuel figures are monitoring views. During an alert, follow local sirens and official instructions.|Canlı radar, kesinti takvimleri ile döviz ve yakıt verileri izleme ekranlarıdır. Alarm sırasında yerel sirenlere ve resmî talimatlara uyun.|Живий радар, графіки відключень і дані про валюту та пальне є моніторингом. Під час тривоги виконуйте вказівки влади та реагуйте на місцеві сирени.
 A correction keeps the original address and publication time. When a story changes, the article shows an update time in Kyiv time.|Düzeltme özgün adresi ve yayımlanma saatini korur. Haber değişirse makalede Kıyiv saatiyle güncelleme zamanı görünür.|Виправлення зберігає початкову адресу й час публікації. Якщо матеріал змінено, на сторінці показано час оновлення за Києвом.
@@ -335,6 +335,6 @@ During air alerts, follow local sirens and the instructions of Ukrainian authori
 Homepage loss totals are estimates from Ukraine’s General Staff and have not been independently verified by this newsroom.|Ana sayfadaki kayıp toplamları Ukrayna Genelkurmayı tahminleridir ve bu yayın tarafından bağımsız olarak doğrulanmamıştır.|Підсумки втрат на головній сторінці є оцінками Генштабу ЗСУ і не були незалежно перевірені цією редакцією.
 You may share links to our articles. Summaries are not a substitute for the original report linked on each story.|Makale bağlantılarını paylaşabilirsiniz. Özetler, her haberde bağlantısı verilen özgün raporun yerine geçmez.|Посиланнями на статті можна ділитися. Огляди не замінюють оригінал, на який веде посилання в кожному матеріалі.
 We correct factual errors we can confirm and show the update time on the article.|Doğruladığımız olgusal hataları düzeltir ve makalede güncelleme saatini gösteririz.|Ми виправляємо фактичні помилки, які можемо підтвердити, і показуємо час оновлення в матеріалі.
-© 2026 Kyiv Frontline. Independent Ukrainian news & live regional monitoring.|© 2026 Kyiv Frontline. Bağımsız Ukrayna haberciliği ve canlı bölgesel izleme.|© 2026 Kyiv Frontline. Незалежні українські новини й живий регіональний моніторинг.`.split('\n')){
+© 2026 The Kyiv Frontline. Independent Ukrainian news & live regional monitoring.|© 2026 The Kyiv Frontline. Bağımsız Ukrayna haberciliği ve canlı bölgesel izleme.|© 2026 The Kyiv Frontline. Незалежні українські новини й живий регіональний моніторинг.`.split('\n')){
  const [key,t,u]=line.split('|');dictionary[key]=[t,u]
 }
