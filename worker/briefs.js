@@ -36,6 +36,12 @@ const norm = (s) =>
 		.replace(/[^\p{L}\d]+/gu, " ")
 		.trim();
 function desk(s) {
+	if (
+		/Ukrainian Premier League|Shakhtar Donetsk|Dynamo Kyiv|Svitolina|Kostyuk|Olympic medal|УПЛ|олімпійськ|футбол|теніс/i.test(
+			s,
+		)
+	)
+		return "Sport";
 	for (const [d, r] of [
 		["Energy", /power grid|electric|outage|energy|nuclear plant|енерг/],
 		["Black Sea", /black sea|maritime|odesa port|чорн.*мор/],
@@ -236,6 +242,72 @@ function format(x, base) {
 			: { en: t },
 	};
 }
+export async function sportFeed() {
+	const sources = [
+		"https://upl.ua/ua/news",
+		"https://www.ukrinform.net/rss/rubric-sports",
+	];
+	const lists = await Promise.all(
+		sources.map(async (url, i) => {
+			try {
+				const res = await fetch(url, {
+					signal: AbortSignal.timeout(6500),
+					cf: { cacheTtl: 600, cacheEverything: true },
+				});
+				if (!res.ok) return [];
+				const doc = await res.text();
+				if (i === 0)
+					return doc
+						.split('class="item-news"')
+						.slice(1)
+						.flatMap((block) => {
+							const id = block.match(
+								/data-href="\/ua\/news\/view\/(\d+)"/,
+							)?.[1];
+							const title = plain(
+								block.match(/class="news-title">([\s\S]*?)<\/div>/)?.[1] || "",
+							)
+								.replace(/&rsquo;/g, "’")
+								.replace(/&mdash;/g, "—");
+							const d = block.match(/class="date">(\d\d)\.(\d\d)\.(\d{4})/);
+							return id && d && title
+								? [
+										{
+											id,
+											title,
+											date: d[3] + "-" + d[2] + "-" + d[1],
+											url: "https://upl.ua/ua/news/view/" + id,
+										},
+									]
+								: [];
+						})
+						.slice(0, 12);
+				return doc
+					.split("<item>")
+					.slice(1)
+					.flatMap((block) => {
+						const tag = (k) =>
+							plain(
+								block.split("<" + k + ">")[1]?.split("</" + k + ">")[0] || "",
+							);
+						const url = tag("link"),
+							title = tag("title"),
+							ts = Date.parse(tag("pubDate"));
+						return url.startsWith("https://www.ukrinform.net/rubric-sports/") &&
+							title &&
+							Number.isFinite(ts)
+							? [{ title, url, date: day(ts) }]
+							: [];
+					})
+					.slice(0, 12);
+			} catch {
+				return [];
+			}
+		}),
+	);
+	return { league: lists[0], athletes: lists[1] };
+}
+
 export default {
 	scheduled(event, env, ctx) {
 		ctx.waitUntil(run(env));
@@ -278,8 +350,17 @@ export default {
 					.first("state")
 					.then(JSON.parse),
 			);
-		if (path === "/latest" || path.startsWith("/article/brief-")) {
+		if (path === "/data/sport.json")
+			return Response.json(await sportFeed(), {
+				headers: { "Cache-Control": "public,max-age=300" },
+			});
+		if (
+			path === "/section/sport" ||
+			path === "/latest" ||
+			path.startsWith("/article/brief-")
+		) {
 			if (
+				path !== "/section/sport" &&
 				path !== "/latest" &&
 				!(await env.DB.prepare("SELECT id FROM briefs WHERE id=?")
 					.bind(path.slice(9))

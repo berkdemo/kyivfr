@@ -42,6 +42,7 @@ function newsroom(){
  '<section class="focusband"><div class="wrap">'+bar(tr('In focus & analysis'),url('Diplomacy'))+'<div class="trio">'+cards(focus)+'</div></div></section>'+desks
 }
 function enhance(s){
+ updateSections()
  if(s){
  const paragraphs=main.querySelectorAll('.copy>p')
  if(paragraphs.length>=5){
@@ -63,4 +64,64 @@ function enhance(s){
  observer.observe(root);disposeMap=()=>{closed=true;observer.disconnect();radar?.()}
  }
  }
+}
+
+// The daily edition also serves a separate copy of app.js.
+Object.assign(dictionary,{Sport:['Spor','Спорт'],War:['Savaş','Війна']})
+document.addEventListener('DOMContentLoaded',()=>{
+ if(!sections.includes('Sport')){
+  sections.push('Sport')
+  if(document.querySelector('#uaToggle'))render(false)
+ }
+})
+function updateSections(){
+ const bar=document.querySelector('nav div'), toggle=el('uaToggle')
+ for(const root of [bar,menu]){
+  for(const a of root.querySelectorAll('a')){
+   const path=decodeURIComponent(a.getAttribute('href')||'').toLowerCase()
+   if(path.endsWith('section/kyiv'))a.remove()
+   if(/section\/war[ -]in[ -]ukraine$/.test(path))a.textContent=tr('War')
+  }
+ }
+ const links=[...bar.querySelectorAll('a')]
+ if(toggle&&links.length){
+  const left=document.createElement('span'),right=document.createElement('span')
+  left.append(...links.slice(0,5));right.append(...links.slice(5))
+  bar.replaceChildren(left,toggle,right)
+  bar.classList.add('sectionbar')
+ }
+ if(location.pathname.replace(/\/$/,'')==='/section/sport')sportPage()
+}
+function sportPage(){
+ const l=(en,tr,uk)=>lang==='uk'?uk:lang==='tr'?tr:en
+ const box=document.createElement('section')
+ box.className='sportdesk'
+ const league=l('Ukrainian Premier League','Ukrayna Premier Ligi','Українська Прем’єр-ліга')
+ const athletes=l('Ukrainian athletes & teams','Ukraynalı sporcular ve takımlar','Українські спортсмени та команди')
+ const labels={
+  12417:['Referee Maksym Kozyriatskyi ends his UPL career in Rivne','Hakem Maksım Kozıryatskıy Premier Lig kariyerini Rivne’de noktaladı'],
+  12415:['Voting opens for December’s UPL player and coach of the month','Aralık ayının futbolcusu ve teknik direktörü için oylama başladı'],
+  12412:['Obolon’s Oleh Slobodian sets league record with two quick penalties against Epitsentr','Obolon’dan Oleh Slobodyan, Epitsentr karşısında iki penaltı golüyle lig rekoru kırdı'],
+  12410:['Veres takes player and coach awards in matchweek 16','16. haftanın oyuncu ve teknik direktör ödülleri Veres’e gitti'],
+  12409:['Seven Premier League clubs learn their Ukrainian Cup quarter-final opponents','Yedi Premier Lig takımının Ukrayna Kupası çeyrek finalindeki rakipleri belli oldu'],
+  12408:['Matchweek 16 in numbers','Rakamlarla 16. hafta'],
+  12407:['Karpaty and Kryvbas draw for the first time in 14 years','Karpatı ile Krıvbas 14 yıl sonra ilk kez berabere kaldı']
+ }
+ box.innerHTML='<div><h2>'+league+'</h2><a class="fixture" href="https://upl.ua/ua/tournaments/games">'+l('Fixtures & results','Fikstür ve sonuçlar','Розклад і результати')+' ↗</a><div data-league></div></div><div><h2>'+athletes+'</h2><div data-athletes></div></div>'
+ const page=main.querySelector('.page')
+ page.replaceChildren(page.querySelector('h1'),box)
+ if(desk('Sport').length)page.insertAdjacentHTML('beforeend',rows(desk('Sport')))
+ for(const [k,url] of [['league','https://upl.ua/ua/news'],['athletes','https://www.ukrinform.net/rubric-sports']]){
+  box.querySelector('[data-'+k+']').innerHTML='<a class="sportlink" href="'+url+'">'+(k==='league'?'UPL':'Ukrinform')+' ↗</a>'
+ }
+ fetch('/data/sport.json',{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(data=>{
+  for(const key of ['league','athletes']){
+   if(!data[key]?.length)continue
+   box.querySelector('[data-'+key+']').innerHTML=data[key].map(x=>{
+    const text=lang!=='uk'&&labels[x.id]?labels[x.id][lang==='tr'?1:0]:x.title
+    const date=new Date(x.date+'T12:00:00Z').toLocaleDateString(lang==='en'?'en-GB':lang,{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Kyiv'})
+    return '<a class="sportlink" href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer"><small>'+date+' · '+(key==='league'?'UPL · UA':'Ukrinform · EN')+' ↗</small>'+esc(text)+'</a>'
+   }).join('')
+  }
+ }).catch(()=>{})
 }
