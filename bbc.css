@@ -63,3 +63,10 @@ a:hover h1,a:hover h3,a:hover b{text-decoration:underline;text-decoration-thickn
 .filters button,.filters a,.actions a{border-radius:0!important}
 footer{background:#000!important;color:#fff!important}
 footer a{color:#fff!important}
+
+/* Section fronts use full page width like BBC */
+@media (min-width:900px){
+ .page:has(.sf-top){max-width:1240px!important;width:100%!important}
+ .sf-top{grid-template-columns:2fr 1fr!important;gap:28px!important}
+ .sf-grid{grid-template-columns:repeat(4,1fr)!important;gap:24px!important}
+}
