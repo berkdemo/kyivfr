@@ -70,3 +70,18 @@ footer a{color:#fff!important}
  .sf-top{grid-template-columns:2fr 1fr!important;gap:28px!important}
  .sf-grid{grid-template-columns:repeat(4,1fr)!important;gap:24px!important}
 }
+
+/* Leftover accents → neutral */
+.feature div,.feature>div{background:#fff!important}
+#uaToggle,nav button{font:500 15px/1 Inter,"Helvetica Neue",Arial,sans-serif!important;text-transform:none!important;letter-spacing:0!important;color:var(--bbc-ink)!important}
+.page article .actions a,.actions a,.actions button{border-color:#c9cbcd!important;color:var(--bbc-ink)!important;font:600 13px Inter,Arial,sans-serif!important}
+article .deck,.page .deck{font-size:19px!important;line-height:1.45!important}
+
+/* Mobile masthead */
+@media (max-width:700px){
+ body>header,header:has(.logo){height:auto!important;padding:10px 0!important;row-gap:8px}
+ header .logo{font-size:22px!important}
+ header .logo .kf-mark img{width:30px;height:30px}
+ header .subscribe{height:32px!important;padding:0 12px!important;font-size:13px!important}
+ .brief h3,.sf-mini b,.sf-tile b{font-size:16px!important}
+}
