@@ -46,7 +46,7 @@ const FORMS = {
 	Краматорськ: ["краматорськ", "краматорська", "краматорську"],
 };
 
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const esc = (s) => s.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
 const word = (alts) => new RegExp(`(?<![\\p{L}-])(?:${alts.map(esc).join("|")})(?![\\p{L}-])`, "gu");
 const placeIndex = [];
 const seen = new Map();

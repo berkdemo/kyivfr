@@ -742,7 +742,7 @@ function startRadar(root, base) {
 		};
 		const [a, b] = await Promise.all([
 			get("alerts").catch(() => null),
-			get("threats").catch(() => null),
+			get("threats").catch(() => undefined),
 		]);
 		busy = false;
 		if (abort.signal.aborted) return;
