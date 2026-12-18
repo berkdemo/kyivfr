@@ -221,8 +221,10 @@ function losses(data) {
     tr("Official report") +
     "</a>.";
   const link = document.querySelector(".edition details:last-child a");
-  link.href = safe(data.sourceUrl);
-  link.textContent = tr("Official report") + " · " + date;
+  if (link) {
+    link.href = safe(data.sourceUrl);
+    link.textContent = tr("Official report") + " · " + date;
+  }
 }
 for(const line of `Live Radar|Canlı radar|Радар наживо
 Air alerts & reported threats|Hava alarmları ve bildirilen tehditler|Повітряні тривоги та повідомлення
@@ -288,6 +290,49 @@ Newsroom wire|Haber akışı|Стрічка новин
 Load more stories|Daha fazla haber yükle|Завантажити більше
 View all Defense|Tüm savunma haberleri|Усі новини оборони
 Advertisement|Reklam|Реклама
-Background|Arka plan|Контекст`.split('\n')){
+Background|Arka plan|Контекст
+Frontline & War|Cephe ve savaş|Фронт і війна
+Ukraine Regions|Ukrayna bölgeleri|Регіони України
+Live Ukraine|Canlı Ukrayna|Україна наживо
+Politics & Diplomacy|Siyaset ve diplomasi|Політика і дипломатія
+World & Economy|Dünya ve ekonomi|Світ і економіка
+About The Kyiv Frontline|The Kyiv Frontline hakkında|Про The Kyiv Frontline
+Strikes|Saldırılar|Удари
+All regions|Tüm bölgeler|Усі регіони
+Power outage schedules|Kesinti takvimi|Графіки відключень
+Economy · FX & fuel|Ekonomi · Döviz ve yakıt|Економіка · Валюта та пальне
+Regional pulse|Bölge haberleri|Новини регіонів
+NATO|NATO|НАТО
+Washington|Washington|Вашингтон
+Baltics|Baltık ülkeleri|Балтія
+Israel|İsrail|Ізраїль
+Sanctions|Yaptırımlar|Санкції
+Russia|Rusya|Росія
+Europe|Avrupa|Європа
+FOLLOW THE KYIV FRONTLINE|THE KYIV FRONTLINE’İ TAKİP EDİN|СТЕЖТЕ ЗА THE KYIV FRONTLINE
+Join on Telegram|Telegram’da katılın|Долучитися в Telegram
+Terms of use|Kullanım koşulları|Умови використання
+Privacy policy|Gizlilik politikası|Політика конфіденційності
+Contact|İletişim|Контакт
+Sitemap|Site haritası|Мапа сайту
+Send a tip|İpucu gönderin|Надіслати новину
+Search The Kyiv Frontline|The Kyiv Frontline’de ara|Пошук у The Kyiv Frontline
+Search The Kyiv Frontline...|The Kyiv Frontline’de ara...|Пошук у The Kyiv Frontline...
+Loss totals on the homepage are Ukrainian General Staff estimates. They are labeled as unverified.|Ana sayfadaki kayıp toplamları Ukrayna Genelkurmayı tahminleridir ve doğrulanmamış olarak işaretlenir.|Підсумки втрат на головній сторінці є оцінками Генштабу ЗСУ. Вони позначені як неперевірені.
+The live radar, power schedules, and currency and fuel figures are monitoring views. During an alert, follow local sirens and official instructions.|Canlı radar, kesinti takvimleri ile döviz ve yakıt verileri izleme ekranlarıdır. Alarm sırasında yerel sirenlere ve resmî talimatlara uyun.|Живий радар, графіки відключень і дані про валюту та пальне є моніторингом. Під час тривоги виконуйте вказівки влади та реагуйте на місцеві сирени.
+A correction keeps the original address and publication time. When a story changes, the article shows an update time in Kyiv time.|Düzeltme özgün adresi ve yayımlanma saatini korur. Haber değişirse makalede Kıyiv saatiyle güncelleme zamanı görünür.|Виправлення зберігає початкову адресу й час публікації. Якщо матеріал змінено, на сторінці показано час оновлення за Києвом.
+Send a tip, a correction, or a press question to the newsroom.|Haber ipucu, düzeltme veya basın sorusu için yazın.|Надішліть новину, виправлення або запит преси до редакції.
+Use Telegram for news tips. Do not send sensitive personal documents through an open channel.|Haber ipuçları için Telegram’ı kullanın. Hassas kişisel belgeleri açık bir kanaldan göndermeyin.|Для новинних повідомлень використовуйте Telegram. Не надсилайте чутливі особисті документи відкритим каналом.
+Kyiv Frontline does not ask readers to create an account.|Kyiv Frontline okurlardan hesap açmalarını istemez.|Kyiv Frontline не просить читачів створювати обліковий запис.
+Search runs in this browser against the edition loaded on the page. It is not sent to a search server.|Arama, sayfada yüklü sayı üzerinde bu tarayıcıda çalışır. Bir arama sunucusuna gönderilmez.|Пошук виконується в цьому браузері за вже завантаженим випуском. Запит не надсилається на пошуковий сервер.
+Saved stories, your language choice, radar display settings, and a power-queue selection stay in this browser. Clearing site data in the browser removes them.|Kaydedilen haberler, dil seçimi, radar görünümü ve elektrik kuyruğu seçimi bu tarayıcıda kalır. Tarayıcıdaki site verisini silmek bunları kaldırır.|Збережені статті, вибір мови, налаштування радара й обрана черга відключень залишаються в цьому браузері. Очищення даних сайту в браузері їх видаляє.
+Opening the radar loads map tiles from third-party map services. Article pages link to the original publications.|Radarı açmak üçüncü taraf harita hizmetlerinden karo yükler. Makale sayfaları özgün yayına bağlantı verir.|Радар завантажує тайли мапи зі сторонніх картографічних служб. Сторінки статей посилаються на першоджерела.
+We do not sell personal information.|Kişisel bilgi satmayız.|Ми не продаємо персональні дані.
+This site publishes independent reporting and live regional monitoring. It is not an official civil-defense warning service.|Bu site bağımsız haber ve canlı bölgesel izleme yayımlar. Resmî bir sivil savunma uyarı hizmeti değildir.|Сайт публікує незалежні новини й живий регіональний моніторинг. Це не офіційна служба оповіщення цивільного захисту.
+During air alerts, follow local sirens and the instructions of Ukrainian authorities. Radar reports are approximate.|Hava alarmında yerel sirenlere ve Ukrayna makamlarının talimatlarına uyun. Radar bildirimleri yaklaşıktır.|Під час повітряної тривоги реагуйте на місцеві сирени й виконуйте вказівки українських органів влади. Повідомлення радара є приблизними.
+Homepage loss totals are estimates from Ukraine’s General Staff and have not been independently verified by this newsroom.|Ana sayfadaki kayıp toplamları Ukrayna Genelkurmayı tahminleridir ve bu yayın tarafından bağımsız olarak doğrulanmamıştır.|Підсумки втрат на головній сторінці є оцінками Генштабу ЗСУ і не були незалежно перевірені цією редакцією.
+You may share links to our articles. Summaries are not a substitute for the original report linked on each story.|Makale bağlantılarını paylaşabilirsiniz. Özetler, her haberde bağlantısı verilen özgün raporun yerine geçmez.|Посиланнями на статті можна ділитися. Огляди не замінюють оригінал, на який веде посилання в кожному матеріалі.
+We correct factual errors we can confirm and show the update time on the article.|Doğruladığımız olgusal hataları düzeltir ve makalede güncelleme saatini gösteririz.|Ми виправляємо фактичні помилки, які можемо підтвердити, і показуємо час оновлення в матеріалі.
+© 2026 The Kyiv Frontline. Independent Ukrainian news & live regional monitoring.|© 2026 The Kyiv Frontline. Bağımsız Ukrayna haberciliği ve canlı bölgesel izleme.|© 2026 The Kyiv Frontline. Незалежні українські новини й живий регіональний моніторинг.`.split('\n')){
  const [key,t,u]=line.split('|');dictionary[key]=[t,u]
 }
