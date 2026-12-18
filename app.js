@@ -544,7 +544,6 @@ function infoPage(id) {
     return paras([
       "We distinguish factual reporting from analysis and label estimates.",
       "Each summary links to its source. Stock photos are illustrative.",
-      "Loss totals on the homepage are Ukrainian General Staff estimates. They are labeled as unverified.",
       "The live radar, power schedules, and currency and fuel figures are monitoring views. During an alert, follow local sirens and official instructions.",
     ]);
   if (id === "corrections")
@@ -582,7 +581,6 @@ function infoPage(id) {
     return paras([
       "This site publishes independent reporting and live regional monitoring. It is not an official civil-defense warning service.",
       "During air alerts, follow local sirens and the instructions of Ukrainian authorities. Radar reports are approximate.",
-      "Homepage loss totals are estimates from Ukraine’s General Staff and have not been independently verified by this newsroom.",
       "You may share links to our articles. Summaries are not a substitute for the original report linked on each story.",
       "We correct factual errors we can confirm and show the update time on the article.",
     ]);
@@ -926,7 +924,6 @@ function render(reset = true) {
   document.querySelector("nav div").innerHTML = links(
     story ? story.desk : !r ? "Home" : c,
   );
-  document.querySelector(".loss").hidden = !!r && c !== "War in Ukraine";
   document.querySelector(".topics").hidden = !!r;
   document.querySelector(".topics time").textContent = new Intl.DateTimeFormat(
     lang === "en" ? "en-US" : lang,
@@ -943,7 +940,6 @@ function render(reset = true) {
     estimateNote.textContent = tr(
       "These estimates have not been independently verified.",
     );
-  losses(payload.losses);
   main.innerHTML = r && route!=="radar"
     ? '<div class="page">' +
       (story ? "" : "<h1>" + tr(title) + "</h1>") +
@@ -1053,8 +1049,8 @@ document.addEventListener("keydown", (e) => {
 });
 async function start() {
   const offline = location.protocol === "file:";
-  const [stories, losses, config] = await Promise.all(
-    ["stories", "losses", "site-config"].map(async (key) => {
+  const [stories, config] = await Promise.all(
+    ["stories", "site-config"].map(async (key) => {
       if (!offline)
         try {
           const res = await fetch("data/" + key + ".json", {
@@ -1065,9 +1061,7 @@ async function start() {
             if (
               key === "stories"
                 ? Array.isArray(data) && data.length
-                : key === "losses"
-                  ? data?.totals
-                  : data?.siteUrl
+                : data?.siteUrl
             )
               return data;
           }
@@ -1085,7 +1079,7 @@ async function start() {
       return fallback[key === "site-config" ? "config" : key];
     }),
   );
-  payload = { stories, losses, config };
+  payload = { stories, config };
   prepare();
   loadSaved();
   render();
