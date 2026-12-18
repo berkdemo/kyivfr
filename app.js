@@ -10,6 +10,7 @@ const sections = [
   "Economy",
   "Black Sea",
   "Culture",
+  "Sport",
 ];
 const infoRoutes = {
   "editorial-standards": "Editorial standards",
