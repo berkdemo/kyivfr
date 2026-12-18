@@ -3,8 +3,57 @@ import { chromium } from "playwright-core";
 import { update, read } from "./update-feed.mjs";
 const list = update();
 const base = read("site-config").siteUrl;
+const out = "dist";
+const assets = [
+	"regions.js",
+	"hub.css",
+	"hub.js",
+	"media",
+	"vendor",
+	"radar.css",
+	"radar-core.js",
+	"newsroom.js",
+	"data",
+	"app.js",
+	"language.js",
+	"stories.js",
+	"fonts.css",
+	"editorial.css",
+	"rss.xml",
+	"rss-tr.xml",
+	"rss-uk.xml",
+	"robots.txt",
+	"sitemap.xml",
+];
+function stageSite() {
+	fs.mkdirSync(out, { recursive: true });
+	for (const f of assets) fs.cpSync(f, out + "/" + f, { recursive: true });
+	if (process.env.RADAR_API_BASE) {
+		const cfgPath = out + "/data/site-config.json";
+		const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+		const radarBase = process.env.RADAR_API_BASE.replace(/\/$/, "");
+		if (new URL(radarBase).protocol !== "https:")
+			throw Error("RADAR_API_BASE must be https");
+		cfg.radarApiBase = radarBase;
+		fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
+	}
+	for (const key of ["power", "threats", "ukraine-pulse"])
+		if (read(key)?.demo) throw Error("Test data cannot be published");
+	for (const file of ["alerts-demo.json", "threats-demo.json"])
+		fs.rmSync(out + "/data/" + file, { force: true });
+}
 const browser = await openBrowser();
-if (!browser) process.exit(0);
+if (!browser) {
+	stageSite();
+	fs.writeFileSync(
+		out + "/index.html",
+		fs
+			.readFileSync("index.html", "utf8")
+			.replace("<html lang=en>", '<html lang=en><base href="/">'),
+	);
+	console.log("Client app staged in dist");
+	process.exit(0);
+}
 async function openBrowser() {
   const candidates = [
     process.env.CHROMIUM,
@@ -54,7 +103,6 @@ try {
   await p.addInitScript(seed=>{window.prebuilding=true;window.hubSeed=seed},["threats","power","ukraine-pulse"].map(read));
   await p.goto(base);
   await p.waitForSelector("html[data-ready]", { timeout: 3000 });
-  const out = "dist";
   const prior = out + "/.generated-pages.json";
   const expected = await p.evaluate(() =>
     latest.map((s) => "/article/" + s.id),
@@ -65,34 +113,7 @@ try {
         fs.rmSync(out + old + "/index.html", { force: true });
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(prior, JSON.stringify(expected));
-  for (const f of [
-    "regions.js","hub.css","hub.js","media","vendor","radar.css","radar-core.js","newsroom.js",
-    "data",
-    "app.js",
-    "language.js",
-    "stories.js",
-    "fonts.css",
-    "editorial.css",
-    "rss.xml",
-    "rss-tr.xml",
-    "rss-uk.xml",
-    "robots.txt",
-    "sitemap.xml",
-  ])
-    fs.cpSync(f, out + "/" + f, { recursive: true });
-  if (process.env.RADAR_API_BASE) {
-    const cfgPath = out + "/data/site-config.json";
-    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
-    const radarBase = process.env.RADAR_API_BASE.replace(/\/$/, "");
-    if (new URL(radarBase).protocol !== "https:")
-      throw Error("RADAR_API_BASE must be https");
-    cfg.radarApiBase = radarBase;
-    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
-  }
-  for (const key of ["power", "threats", "ukraine-pulse"])
-    if (read(key)?.demo) throw Error("Test data cannot be published");
-  for (const file of ["alerts-demo.json", "threats-demo.json"])
-    fs.rmSync(out + "/data/" + file, { force: true });
+  stageSite();
   const paths = await p.evaluate(() => [
     "/",
     "/latest","/radar","/ukraine",...Object.keys(uaRegions).map(k=>"/ukraine/"+k),
