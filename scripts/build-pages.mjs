@@ -38,7 +38,7 @@ try {
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(prior, JSON.stringify(expected));
   for (const f of [
-    "regions.js","hub.css","hub.js","media","vendor","radar.css","radar-core.js","newsroom.js",
+    "regions.js","hub.css","hub.js","power.css","power.js","media","vendor","radar.css","radar-core.js","newsroom.js",
     "data",
     "app.js",
     "language.js",
