@@ -124,11 +124,16 @@ function startRadar(root, base) {
 		notices.hidden = !text;
 	}
 	const box = q(".field-canvas");
-	function fit() {
+	const viewKey = "kf-radar-view";
+ let customView = false, syncing = false;
+ function fit() {
+  customView = false;
+  try { localStorage.removeItem(viewKey); } catch {}
 		const w = box.clientWidth,
 			h = box.clientHeight;
 		if (!map || !w || !h) return;
-		map.fitBounds(
+		const previousSync = syncing; syncing = true;
+  map.fitBounds(
 			[
 				[21.95, 44.22],
 				[40.4, 52.55],
@@ -143,8 +148,9 @@ function startRadar(root, base) {
 				duration: 0,
 			},
 		);
-	}
-	function size() {
+  syncing = previousSync;
+ }
+ function size() {
  if(embedded){map?.resize();return}
 		root.style.setProperty(
 			"--field-height",
@@ -158,13 +164,13 @@ function startRadar(root, base) {
 	ro.observe(document.querySelector("nav"));
 	on(window, "resize", () => {
 		size();
-		fit();
+  if (!customView) fit();
 	});
 	try {
 		try {
-			style.value = localStorage.getItem("kf-radar-field-style") || "dark";
+			style.value = localStorage.getItem("kf-radar-basemap-v2") || "satellite";
 		} catch {}
-		if (!style.value) style.value = "dark";
+		if (!style.value) style.value = "satellite";
 		map = new maplibregl.Map({
 			container: box,
  scrollZoom:!embedded,
@@ -173,7 +179,7 @@ function startRadar(root, base) {
 			center: [31.1656, 48.3794],
 			zoom: 5,
 			minZoom: 3,
-			maxZoom: 13,
+			maxZoom: 18,
 			maxPitch: 0,
 			dragRotate: false,
 			touchPitch: false,
@@ -199,8 +205,35 @@ function startRadar(root, base) {
 				'<a href="https://data.humdata.org/dataset/cod-ab-ukr">OCHA</a>',
 		}),
 	);
-	fit();
-	function marker(el, point, anchor = "center") {
+	function restoreView(raw) {
+  try {
+   const [x,y,z] = JSON.parse(raw);
+   if (![x,y,z].every(Number.isFinite) || Math.abs(y)>85 || z<3 || z>18) return false;
+   customView = true;
+   map.jumpTo({center:[x,y],zoom:z});
+   return true;
+  } catch { return false; }
+ }
+ let savedView;
+ try { savedView = localStorage.getItem(viewKey); } catch {}
+ if (!restoreView(savedView)) fit();
+ map.on("movestart", e => { if (!syncing && e.originalEvent?.type !== "resize") customView = true; });
+ map.on("moveend", () => {
+  if (!customView || syncing) return;
+  try { localStorage.setItem(viewKey, JSON.stringify([...map.getCenter().toArray(),map.getZoom()])); } catch {}
+ });
+ on(window,"storage",e=>{
+  syncing = true;
+  try {
+   if(e.key===viewKey && !restoreView(e.newValue)) fit();
+   if(e.key==="kf-radar-basemap-v2" && ["satellite","dark","scheme"].includes(e.newValue)){
+    style.value=e.newValue;
+    styleLabel();
+    applyStyle();
+   }
+  } finally { syncing=false; }
+ });
+ function marker(el, point, anchor = "center") {
 		return new maplibregl.Marker({ element: el, anchor })
 			.setLngLat(point)
 			.addTo(map);
@@ -210,7 +243,7 @@ function startRadar(root, base) {
 		["Lviv", 24.03, 49.84],
 		["Kharkiv", 36.23, 49.99],
 		["Dnipro", 35.05, 48.46],
-		["Odesa", 30.08, 46.82],
+		["Odesa", 30.7233, 46.4825],
 	]) {
 		const el = document.createElement("div");
 		el.className = "town";
@@ -229,7 +262,7 @@ function startRadar(root, base) {
 				width = el.offsetWidth;
 			const left = pt.x + width > box.clientWidth ? pt.x - width + 7 : pt.x;
 			el.style.marginLeft = left - pt.x + "px";
-			const hide = used.some(
+			const hide = map.getZoom() >= 6 || used.some(
 				(r) =>
 					Math.abs(pt.y - r.y) < 22 &&
 					left < r.end + 5 &&
@@ -342,7 +375,9 @@ function startRadar(root, base) {
 		if (rev !== revision || abort.signal.aborted) return;
 		ready = false;
 		note();
-		map.setStyle(data, { diff: false });
+		data.glyphs = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
+  data.sources.openmaptiles ??= {type:"vector",url:"https://tiles.openfreemap.org/planet"};
+  map.setStyle(data, { diff: false });
 	}
 	function paint() {
 		if (!ready || !geo) return;
@@ -435,8 +470,20 @@ function startRadar(root, base) {
 			"line-opacity": 1,
 		});
 		map.setLayoutProperty("national", "line-join", "round");
-		ready = true;
-		paint();
+		map.addLayer({
+   id:"settlements", type:"symbol", source:"openmaptiles", "source-layer":"place", minzoom:6,
+   filter:["in","class","city","town","village","hamlet","suburb","neighbourhood","isolated_dwelling"],
+   layout:{
+    "text-field":["coalesce",["get","name:"+lang],["get",lang==="uk"?"name":"name:en"],["get","name"]],
+    "text-font":["Noto Sans Regular"],
+    "text-size":["match",["get","class"],"city",17,"town",15,12],
+    "text-padding":4,
+    "symbol-sort-key":["coalesce",["get","rank"],99]
+   },
+   paint:{"text-color":"#fff","text-halo-color":"#081831","text-halo-width":1.7}
+  });
+  ready = true;
+  paint();
 		hatch();
 	});
 	let border;
@@ -903,7 +950,7 @@ function startRadar(root, base) {
 	styleLabel();
 	on(style, "change", () => {
 		try {
-			localStorage.setItem("kf-radar-field-style", style.value);
+			localStorage.setItem("kf-radar-basemap-v2", style.value);
 		} catch {}
 		styleLabel();
 		setLayers(false);
