@@ -1,8 +1,21 @@
 {
   "devDependencies": {
-    "playwright-core": "^1.66.1"
+    "@biomejs/biome": "^2.6.11",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "cheerio": "^1.2.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "zod": "^4.6.7"
   },
   "dependencies": {
     "maplibre-gl": "^5.24.2"
+  },
+  "scripts": {
+    "build": "node scripts/build-pages.mjs",
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --target esnext --module nodenext services/ukraine-worker/contracts.mts",
+    "lint": "biome lint --diagnostic-level=warn hub.js services/ukraine-worker/*.mjs services/ukraine-worker/contracts.mts && node --check app.js",
+    "test:hub": "node tests/hub.mjs",
+    "worker": "node --use-system-ca --use-env-proxy services/ukraine-worker/worker.mjs"
   }
 }

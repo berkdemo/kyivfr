@@ -6,6 +6,7 @@ function radarShell(full=false){
  const t=tr
  return `<section class="radar ${full?'expanded':'embedded'}" aria-label="${t('Live Radar')}">
  <div class="rad-head">${full?'<h1>':'<h2>'}${t('Air alerts & reported threats')}${full?'</h1>':'</h2>'}<span class="mode" role="status">${t('Connecting')}</span>${full?'':'<div class="counts summary"></div><a href="/radar">'+t('Full screen radar')+' ↗</a>'}</div>
+ ${full?'<div hidden id="uaReports"></div>':''}
  <div class="workspace"><div class="mapbox"><div class="atlas" aria-label="${t('Map of Ukraine')}"></div>
  <div class="maptools"><select aria-label="${t('Map style')}">${['Editorial Light','Tactical Dark','Satellite'].map((k,i)=>'<option value="'+['positron','dark','satellite'][i]+'">'+t(k)+'</option>').join('')}</select>
  <button data-act="reset" title="${t('Reset view')}">⌂ ${t('Reset view')}</button><button data-act="kyiv" aria-label="${t('Center on Kyiv')}">◎ ${t('Kyiv')}</button></div>

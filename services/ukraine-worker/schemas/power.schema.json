@@ -1,0 +1,164 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "demo": {
+      "type": "boolean",
+      "const": true
+    },
+    "national_status": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "scheduled_outages",
+        "emergency_outages"
+      ]
+    },
+    "national_note_en": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "national_note_ua": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "regions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z]+(-[a-z]+)*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "operator": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "scheduled",
+              "emergency"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "queues": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[1-6]\\.[12]$"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "minItems": 24,
+                  "maxItems": 24,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "end": {
+                        "type": "string",
+                        "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "on",
+                          "off",
+                          "possible"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "minItems": 48,
+                  "maxItems": 48,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "end": {
+                        "type": "string",
+                        "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "on",
+                          "off",
+                          "possible"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              ]
+            }
+          },
+          "source_url": {
+            "type": "string",
+            "pattern": "^https:\\/\\/"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "operator",
+          "mode",
+          "date",
+          "queues",
+          "source_url",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "updated_at",
+    "national_status",
+    "national_note_en",
+    "national_note_ua",
+    "regions"
+  ],
+  "additionalProperties": false
+}

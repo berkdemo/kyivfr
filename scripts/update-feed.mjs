@@ -79,6 +79,7 @@ const prolog = '<?xml version="1.0" encoding="UTF-8"?>';
 export const kyivDay = (date) =>
   new Date(date).toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 export function update(input) {
+  write("regions.js","const uaRegions="+JSON.stringify(read("regions"))+";\n");
   const cfg = read("site-config"),
     base = cfg.siteUrl.replace(/\/$/, "");
   if (!link(base)) throw Error("Invalid siteUrl");
@@ -172,7 +173,7 @@ export function update(input) {
   const paths = [
     "/",
     "/about",
-    "/latest","/radar",
+    "/latest","/radar","/ukraine",...Object.keys(read("regions")).map(k=>"/ukraine/"+k),
     ...desks.map((d) => "/section/" + d.toLowerCase().replaceAll(" ", "-")),
   ];
   write(

@@ -165,7 +165,7 @@ function populateMenu() {
   menu.setAttribute("aria-label", "Sections");
   menu.innerHTML =
     '<div class="flex"><b>Sections</b><button aria-label="Close menu" style="font-size:30px">×</button></div>' +
-    links(null) +
+    '<a href="/ukraine">'+hub.label()+'</a>' + links(null) +
     '<a href="#latest">Latest news</a><a href="#saved">Saved stories</a><a href="#about">About this edition</a>';
   menu.onclick = (e) => {
     if (e.target.closest("button,a")) menu.close();
@@ -766,7 +766,7 @@ function render(reset = true) {
  document.body.classList.toggle('radar-page',route==='radar');
   const params = current.searchParams;
   const story = r === "article" ? lookup.get(v) : null;
-  const c = sections.find((x) => slug(x) === v);
+  const c = r === "section" ? sections.find((x) => slug(x) === v) : null;
   for (const [node, html] of templates) node.innerHTML = html;
   el("lang").value = lang;
   el("lang").onchange = (e) => {
@@ -783,7 +783,10 @@ function render(reset = true) {
   populateMenu();
   let html,
     title = "";
-  if (!r) html = home();
+  if(r==='ukraine'&&(!v||Object.hasOwn(uaRegions,v))){
+    title=v?hub.name(v)+' · '+hub.label():hub.label()
+    html='<div class="hub" id="hubPage"></div>'
+  }else if (!r) html = home();
  else if(route==='radar'){title='Live Radar';html=radarShell(true)}
   else if (story) {
     title = story.rawTitle;
@@ -830,6 +833,7 @@ function render(reset = true) {
       html +
       "</div>"
     : html;
+  hub.mount(v);
   enhance(story);
   if (story) controls(story);
   if (el("clear"))
@@ -885,7 +889,7 @@ document.addEventListener("click", (e) => {
     e.altKey ||
     e.button ||
     location.protocol === "file:" ||
-    !/^\/(?:article\/|section\/|(?:latest|search|saved|about|radar)?$)/.test(
+    !/^\/(?:ukraine(?:\/|$)|article\/|section\/|(?:latest|search|saved|about|radar)?$)/.test(
       a.pathname,
     )
   )

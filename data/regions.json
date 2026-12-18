@@ -1,0 +1,218 @@
+{
+  "kyiv": [
+    "Kyiv",
+    "Київ"
+  ],
+  "lviv": [
+    "Lviv",
+    "Львів"
+  ],
+  "odesa": [
+    "Odesa",
+    "Одеса"
+  ],
+  "kharkiv": [
+    "Kharkiv",
+    "Харків"
+  ],
+  "dnipro": [
+    "Dnipro",
+    "Дніпро"
+  ],
+  "zaporizhzhia": [
+    "Zaporizhzhia",
+    "Запоріжжя"
+  ],
+  "ivano-frankivsk": [
+    "Ivano-Frankivsk",
+    "Івано-Франківськ"
+  ],
+  "vinnytsia": [
+    "Vinnytsia",
+    "Вінниця"
+  ],
+  "poltava": [
+    "Poltava",
+    "Полтава"
+  ],
+  "mykolaiv": [
+    "Mykolaiv",
+    "Миколаїв"
+  ],
+  "sumy": [
+    "Sumy",
+    "Суми"
+  ],
+  "chernihiv": [
+    "Chernihiv",
+    "Чернігів"
+  ],
+  "cherkasy": [
+    "Cherkasy",
+    "Черкаси"
+  ],
+  "chernivtsi": [
+    "Chernivtsi",
+    "Чернівці"
+  ],
+  "donetsk": [
+    "Donetsk",
+    "Донецьк"
+  ],
+  "kherson": [
+    "Kherson",
+    "Херсон"
+  ],
+  "khmelnytskyi": [
+    "Khmelnytskyi",
+    "Хмельницький"
+  ],
+  "kropyvnytskyi": [
+    "Kropyvnytskyi",
+    "Кропивницький"
+  ],
+  "luhansk": [
+    "Luhansk",
+    "Луганськ"
+  ],
+  "lutsk": [
+    "Lutsk",
+    "Луцьк"
+  ],
+  "rivne": [
+    "Rivne",
+    "Рівне"
+  ],
+  "ternopil": [
+    "Ternopil",
+    "Тернопіль"
+  ],
+  "uzhhorod": [
+    "Uzhhorod",
+    "Ужгород"
+  ],
+  "zhytomyr": [
+    "Zhytomyr",
+    "Житомир"
+  ],
+  "mariupol": [
+    "Mariupol",
+    "Маріуполь"
+  ],
+  "kryvyi-rih": [
+    "Kryvyi Rih",
+    "Кривий Ріг"
+  ],
+  "kramatorsk": [
+    "Kramatorsk",
+    "Краматорськ"
+  ],
+  "simferopol": [
+    "Simferopol",
+    "Сімферополь"
+  ],
+  "sevastopol": [
+    "Sevastopol",
+    "Севастополь"
+  ],
+  "autonomous-republic-of-crimea": [
+    "Autonomous Republic of Crimea",
+    "Автономна Республіка Крим"
+  ],
+  "vinnytsia-oblast": [
+    "Vinnytsia Oblast",
+    "Вінницька область"
+  ],
+  "volyn-oblast": [
+    "Volyn Oblast",
+    "Волинська область"
+  ],
+  "dnipropetrovsk-oblast": [
+    "Dnipropetrovsk Oblast",
+    "Дніпропетровська область"
+  ],
+  "donetsk-oblast": [
+    "Donetsk Oblast",
+    "Донецька область"
+  ],
+  "zhytomyr-oblast": [
+    "Zhytomyr Oblast",
+    "Житомирська область"
+  ],
+  "zakarpattia-oblast": [
+    "Zakarpattia Oblast",
+    "Закарпатська область"
+  ],
+  "zaporizhzhia-oblast": [
+    "Zaporizhzhia Oblast",
+    "Запорізька область"
+  ],
+  "ivano-frankivsk-oblast": [
+    "Ivano-Frankivsk Oblast",
+    "Івано-Франківська область"
+  ],
+  "kyiv-oblast": [
+    "Kyiv Oblast",
+    "Київська область"
+  ],
+  "kirovohrad-oblast": [
+    "Kirovohrad Oblast",
+    "Кіровоградська область"
+  ],
+  "luhansk-oblast": [
+    "Luhansk Oblast",
+    "Луганська область"
+  ],
+  "lviv-oblast": [
+    "Lviv Oblast",
+    "Львівська область"
+  ],
+  "mykolaiv-oblast": [
+    "Mykolaiv Oblast",
+    "Миколаївська область"
+  ],
+  "odesa-oblast": [
+    "Odesa Oblast",
+    "Одеська область"
+  ],
+  "poltava-oblast": [
+    "Poltava Oblast",
+    "Полтавська область"
+  ],
+  "rivne-oblast": [
+    "Rivne Oblast",
+    "Рівненська область"
+  ],
+  "sumy-oblast": [
+    "Sumy Oblast",
+    "Сумська область"
+  ],
+  "ternopil-oblast": [
+    "Ternopil Oblast",
+    "Тернопільська область"
+  ],
+  "kharkiv-oblast": [
+    "Kharkiv Oblast",
+    "Харківська область"
+  ],
+  "kherson-oblast": [
+    "Kherson Oblast",
+    "Херсонська область"
+  ],
+  "khmelnytskyi-oblast": [
+    "Khmelnytskyi Oblast",
+    "Хмельницька область"
+  ],
+  "cherkasy-oblast": [
+    "Cherkasy Oblast",
+    "Черкаська область"
+  ],
+  "chernivtsi-oblast": [
+    "Chernivtsi Oblast",
+    "Чернівецька область"
+  ],
+  "chernihiv-oblast": [
+    "Chernihiv Oblast",
+    "Чернігівська область"
+  ]
+}

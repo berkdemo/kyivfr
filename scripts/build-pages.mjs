@@ -23,7 +23,7 @@ try {
           : "index.html",
     });
   });
-  await p.addInitScript(()=>window.prebuilding=true);
+  await p.addInitScript(seed=>{window.prebuilding=true;window.hubSeed=seed},["threats","power","ukraine-pulse"].map(read));
   await p.goto(base);
   await p.waitForSelector("html[data-ready]", { timeout: 3000 });
   const out = "dist";
@@ -38,7 +38,7 @@ try {
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(prior, JSON.stringify(expected));
   for (const f of [
-    "media","vendor","radar.css","radar-core.js","newsroom.js",
+    "regions.js","hub.css","hub.js","media","vendor","radar.css","radar-core.js","newsroom.js",
     "data",
     "app.js",
     "language.js",
@@ -54,7 +54,7 @@ try {
     fs.cpSync(f, out + "/" + f, { recursive: true });
   const paths = await p.evaluate(() => [
     "/",
-    "/latest","/radar",
+    "/latest","/radar","/ukraine",...Object.keys(uaRegions).map(k=>"/ukraine/"+k),
     "/about",
     "/search",
     "/saved",
