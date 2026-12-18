@@ -340,11 +340,9 @@ function article(s) {
     s.title +
     '</h1><div class="byline">' +
     tr("Reported by") +
-    ' <a href="' +
-    s.source +
-    '">' +
+ ' <span class="source">' +
     s.publisher +
-    ' ↗</a></div><p class="deck">' +
+    '</span></div><p class="deck">' +
     s.deck +
     "</p>" +
     stamp(s) +
@@ -367,23 +365,23 @@ function article(s) {
       )
       .join("") +
     '</div><div class="note">' +
-    tr("Read the original report at") +
-    ' <a href="' +
-    s.source +
-    '">' +
+    tr("Source") +
+    ': <span class="source">' +
     s.publisher +
-    ' ↗</a></div></article><h2 class="section">Read next</h2>' +
+    '</span></div></article><h2 class="section">Read next</h2>' +
     rows(related.sort((a, b) => score(b) - score(a)).slice(0, 3))
   );
 }
 function archive(c, topic) {
   const list = desk(c);
   topic = list.find((x) => x.topicKey === topic)?.topic || topic;
-  const topics = ["", ...new Set(list.map((s) => s.topic))];
-  const filters =
+  const topics = ["", ...new Set(list.map((s) => s.topic))].slice(0, 14);
+  const chips =
     topics.length < 3
       ? ""
-      : '<div class="filters">' +
+      : '<nav class="sf-tabs" aria-label="' +
+        esc(tr(c)) +
+        '">' +
         topics
           .map(
             (t) =>
@@ -396,25 +394,96 @@ function archive(c, topic) {
                   encodeURIComponent(list.find((x) => x.topic === t).topicKey)
                 : "") +
               '">' +
-              (t || "All") +
+              (t || tr("All")) +
               "</a>",
           )
           .join("") +
-        "</div>";
+        "</nav>";
   const visible = list.filter((s) => !topic || s.topic === topic);
+  if (!visible.length) return '<a href="' + url(c) + '">Return to section</a>';
+  const withPhoto = visible.filter((s) => s.image != null);
+  const lead = withPhoto[0] || visible[0];
+  const rest = visible.filter((s) => s !== lead);
+  const side = rest.slice(0, 3),
+    grid = rest.slice(3, 11),
+    more = rest.slice(11);
+  const when = (s) =>
+    dateKey(s.publishedAt) === dateKey(edition) ? s.time : day(s.publishedAt);
+  const compact = (s) =>
+    '<a class="sf-mini" href="' +
+    href(s) +
+    '"><span><small>' +
+    esc(s.topic) +
+    "</small><b>" +
+    s.title +
+    "</b><time>" +
+    when(s) +
+    "</time></span>" +
+    pic(s) +
+    "</a>";
+  const tile = (s) =>
+    '<a class="sf-tile" href="' +
+    href(s) +
+    '">' +
+    pic(s) +
+    "<small>" +
+    esc(s.topic) +
+    "</small><b>" +
+    s.title +
+    "</b><time>" +
+    when(s) +
+    "</time></a>";
+  const line = (s) =>
+    '<a class="sf-line" href="' +
+    href(s) +
+    '"><time>' +
+    when(s) +
+    "</time><span><b>" +
+    s.title +
+    "</b><small>" +
+    esc(s.topic) +
+    " · " +
+    esc(s.publisher || "") +
+    "</small></span></a>";
   return (
-    filters +
-    (visible.length
-      ? (visible.length > 1
-          ? '<p class="kicker">Selected story</p>' +
-            spread(visible.find((s) => s.image != null) || visible[0]) +
-            '<h2 class="section">' +
-            tr("All stories") +
-            " · " +
-            visible.length +
-            "</h2>"
-          : "") + rows(visible)
-      : '<a href="' + url(c) + '">Return to section</a>')
+    chips +
+    '<section class="sf-top"><a class="sf-lead" href="' +
+    href(lead) +
+    '">' +
+    pic(lead, false) +
+    "<span><small>" +
+    esc(lead.topic) +
+    " · " +
+    esc(lead.kind) +
+    "</small><b>" +
+    lead.title +
+    "</b><em>" +
+    lead.deck +
+    "</em><time>" +
+    when(lead) +
+    " " +
+    tr("Kyiv") +
+    "</time></span></a><div class=\"sf-side\">" +
+    side.map(compact).join("") +
+    "</div></section>" +
+    (grid.length
+      ? '<h2 class="sf-h">' +
+        tr("More from") +
+        " " +
+        tr(c) +
+        '</h2><section class="sf-grid">' +
+        grid.map(tile).join("") +
+        "</section>"
+      : "") +
+    (more.length
+      ? '<h2 class="sf-h">' +
+        tr("Latest news") +
+        " · " +
+        visible.length +
+        '</h2><section class="sf-lines">' +
+        more.slice(0, 80).map(line).join("") +
+        "</section>"
+      : "")
   );
 }
 function decode(v) {

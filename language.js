@@ -117,6 +117,8 @@ Object.assign(dictionary, {
   "Photo by": ["Fotoğraf", "Фото"],
   "Illustrative photograph": ["Temsili fotoğraf", "Ілюстративне фото"],
   "Read the original report at": ["Orijinal haber", "Оригінал публікації"],
+  Source: ["Kaynak", "Джерело"],
+  "More from": ["Daha fazlası:", "Більше з розділу"],
   "Source publication time shown in Kyiv time": [
     "Kaynak saati Kıyiv saatine göre gösterilir",
     "Час публікації джерела вказано за Києвом",

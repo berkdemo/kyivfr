@@ -90,38 +90,4 @@ function updateSections(){
   bar.replaceChildren(left,toggle,right)
   bar.classList.add('sectionbar')
  }
- if(location.pathname.replace(/\/$/,'')==='/section/sport')sportPage()
-}
-function sportPage(){
- const l=(en,tr,uk)=>lang==='uk'?uk:lang==='tr'?tr:en
- const box=document.createElement('section')
- box.className='sportdesk'
- const league=l('Ukrainian Premier League','Ukrayna Premier Ligi','Українська Прем’єр-ліга')
- const athletes=l('Ukrainian athletes & teams','Ukraynalı sporcular ve takımlar','Українські спортсмени та команди')
- const labels={
-  12417:['Referee Maksym Kozyriatskyi ends his UPL career in Rivne','Hakem Maksım Kozıryatskıy Premier Lig kariyerini Rivne’de noktaladı'],
-  12415:['Voting opens for December’s UPL player and coach of the month','Aralık ayının futbolcusu ve teknik direktörü için oylama başladı'],
-  12412:['Obolon’s Oleh Slobodian sets league record with two quick penalties against Epitsentr','Obolon’dan Oleh Slobodyan, Epitsentr karşısında iki penaltı golüyle lig rekoru kırdı'],
-  12410:['Veres takes player and coach awards in matchweek 16','16. haftanın oyuncu ve teknik direktör ödülleri Veres’e gitti'],
-  12409:['Seven Premier League clubs learn their Ukrainian Cup quarter-final opponents','Yedi Premier Lig takımının Ukrayna Kupası çeyrek finalindeki rakipleri belli oldu'],
-  12408:['Matchweek 16 in numbers','Rakamlarla 16. hafta'],
-  12407:['Karpaty and Kryvbas draw for the first time in 14 years','Karpatı ile Krıvbas 14 yıl sonra ilk kez berabere kaldı']
- }
- box.innerHTML='<div><h2>'+league+'</h2><a class="fixture" href="https://upl.ua/ua/tournaments/games">'+l('Fixtures & results','Fikstür ve sonuçlar','Розклад і результати')+' ↗</a><div data-league></div></div><div><h2>'+athletes+'</h2><div data-athletes></div></div>'
- const page=main.querySelector('.page')
- page.replaceChildren(page.querySelector('h1'),box)
- if(desk('Sport').length)page.insertAdjacentHTML('beforeend',rows(desk('Sport')))
- for(const [k,url] of [['league','https://upl.ua/ua/news'],['athletes','https://www.ukrinform.net/rubric-sports']]){
-  box.querySelector('[data-'+k+']').innerHTML='<a class="sportlink" href="'+url+'">'+(k==='league'?'UPL':'Ukrinform')+' ↗</a>'
- }
- fetch('/data/sport.json',{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(data=>{
-  for(const key of ['league','athletes']){
-   if(!data[key]?.length)continue
-   box.querySelector('[data-'+key+']').innerHTML=data[key].map(x=>{
-    const text=lang!=='uk'&&labels[x.id]?labels[x.id][lang==='tr'?1:0]:x.title
-    const date=new Date(x.date+'T12:00:00Z').toLocaleDateString(lang==='en'?'en-GB':lang,{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Kyiv'})
-    return '<a class="sportlink" href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer"><small>'+date+' · '+(key==='league'?'UPL · UA':'Ukrinform · EN')+' ↗</small>'+esc(text)+'</a>'
-   }).join('')
-  }
- }).catch(()=>{})
 }
