@@ -16,7 +16,9 @@ assert.equal(one("Балістика та крилаті ракети з Кур�
 const m = one("Шахеди над Одещиною\nКрилаті ракети над Харківщиною курсом на Київ");
 assert.deepEqual(m.map((x) => x.type), ["shahed", "cruise_missile"]);
 assert.equal(one("Нічого про дрони")[0], undefined);
-assert.equal(dedupe([...one("БпЛА в районі Конотопа"), ...parseThreats("БпЛА в районі Конотопа", "@kpszsu", 2, t + 60000)]).length, 1);
+const dd = dedupe([...one("БпЛА в районі Конотопа"), ...parseThreats("БпЛА в районі Конотопа", "@war_monitor", 2, t + 60000), ...parseThreats("БпЛА в районі Конотопа", "@war_monitor", 3, t + 90000)]);
+assert.equal(dd.length, 1);
+assert.equal(dd[0].confirmations, 2, "two different channels, repeats of one channel do not count");
 assert.equal(bearing([0, 0], [0, 1]), 0);
 
 const html = `<div class="tgme_widget_message" data-post="kpszsu/77"><div class="tgme_widget_message_text js-message_text">БпЛА на Сумщині<br/>курсом на Полтаву</div><time datetime="2026-12-18T19:58:00+00:00"></time></div>`;

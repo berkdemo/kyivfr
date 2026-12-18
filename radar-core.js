@@ -611,7 +611,8 @@ function startRadar(root, base) {
 				" " +
 				tr("Kyiv") +
 				" · " +
-				esc(x.source || "") +
+				esc((x.sources || [x.source || ""]).join(", ")) +
+				(x.confirmations > 1 ? " · " + l(x.confirmations + " channels", x.confirmations + " kanal", x.confirmations + " канали") : " · " + l("single source", "tek kaynak", "одне джерело")) +
 				"</small>",
 			urgent ? colors.full : colors.partial,
 		);
@@ -650,7 +651,7 @@ function startRadar(root, base) {
 			}
 		if (opened?.id && !ids.has(opened.id)) close();
 		for (const x of list) {
-			const signature = [x.lon, x.lat, x.bearing, x.type, x.reportedAt].join(
+			const signature = [x.lon, x.lat, x.bearing, x.type, x.reportedAt, x.confirmations].join(
 				":",
 			);
 			if (markers.get(x.id)?.getElement().dataset.signature === signature)
@@ -659,6 +660,7 @@ function startRadar(root, base) {
 			const el = document.createElement("button");
 			el.className = "contact";
 			el.dataset.signature = signature;
+			el.style.opacity = x.confirmations > 1 ? "1" : ".6";
 			el.setAttribute("aria-label", tr(eventText[x.type]));
 			el.innerHTML =
 				'<svg viewBox="0 0 24 24" style="transform:rotate(' +

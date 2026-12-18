@@ -133,13 +133,15 @@ export function parseChannelPage(html, channel) {
 	return rows;
 }
 
-/** Same type + same place within a window = one marker (newest wins). */
+/** Same type + same place = one marker (newest wins); counts how many different channels reported it. */
 export function dedupe(list) {
 	const best = new Map();
 	for (const x of list) {
 		const k = `${x.type}|${x.location}`;
 		const o = best.get(k);
-		if (!o || Date.parse(x.reportedAt) > Date.parse(o.reportedAt)) best.set(k, x);
+		const sources = new Set([...(o?.sources || []), ...(x.sources || [x.source])]);
+		const newest = !o || Date.parse(x.reportedAt) > Date.parse(o.reportedAt) ? x : o;
+		best.set(k, { ...newest, sources: [...sources], confirmations: sources.size });
 	}
 	return [...best.values()].sort((a, b) => Date.parse(b.reportedAt) - Date.parse(a.reportedAt));
 }
