@@ -29,6 +29,79 @@ const feeds = [
 	["Ukrainska Pravda UA", "https://www.pravda.com.ua/rss/"],
 	["UPL", "https://upl.ua/ua/news", "Sport"],
 ];
+
+const CTX = {
+	Energy: [
+		["Ukraine's power system is built around large nuclear, thermal and hydro plants linked by a high-voltage grid, which is why damage to a single substation can change supply for whole regions. Outages are therefore announced by region and by queue, and the schedules are updated as repairs progress.", "Grid operators usually publish restoration estimates within hours, and households are asked to cut consumption in the evening peak so that planned outages stay short."],
+		["Energy news from the front-line period tends to move in a repeating pattern: a strike or technical fault, an emergency shutdown order, and then a slower phase of repairs and imports from neighbouring grids. Each step is reported separately, so the first report rarely shows the full picture.", "The practical signals to follow are the regional outage schedules, any change in electricity imports, and statements from the grid operator about the number of consumers reconnected."],
+	],
+	"Black Sea": [
+		["The Black Sea matters for Ukraine because the Odesa ports handle grain, metals and other exports, and shipping risk shows up quickly in freight and insurance costs. Maritime reports are usually short, and follow-up details arrive over the next day.", "The things worth following are port activity, insurer and shipowner behaviour, and any official notices to mariners for the north-western part of the sea."],
+		["Coastal and maritime events are reported with limited detail at first, because navy statements are brief and independent confirmation of a vessel or a port takes time. Early numbers are often revised.", "A clearer view usually comes from official navy briefings, port authority notices and satellite or shipping-tracker data over the following days."],
+	],
+	Economy: [
+		["Ukraine's economy is shaped by the war, by external financing and by how well exports and domestic production keep working. Budget decisions, central bank moves and trade figures are all read against that background.", "To judge whether a development is a one-off or a trend, look at the next monthly data release, the schedule of international financing and the central bank's rate decision."],
+		["Economic items often look small on their own, a tax change, a trade deal or a price figure, but they add up. Businesses, banks and households react to expected policy as much as to the policy itself.", "The useful follow-up indicators are inflation, the exchange rate, tax receipts and any announced change to the budget for the coming year."],
+	],
+	Diplomacy: [
+		["Diplomatic news is usually a staged process: a meeting or call, a joint statement, and then the practical steps that follow, such as sanctions, aid packages or membership steps. The statement alone seldom settles anything.", "What to watch next is whether the wording is repeated by the other side, whether a date is set for a follow-up round, and whether concrete decisions reach the voting stage."],
+		["Ukraine's foreign policy rests on three tracks at once: security support from partners, European Union and NATO integration, and pressure on Russia through sanctions. A development on one track often affects the other two.", "Look for confirmation from more than one government, formal documents and, where relevant, votes by parliaments or councils, which carry more weight than public remarks."],
+	],
+	Culture: [
+		["Cultural life in wartime Ukraine continues in museums, theatres, music venues and film, and it also carries a protective role, as institutions document, evacuate and restore heritage. Such stories are often about people as much as about events.", "Announcements of exhibitions, premieres and restoration projects usually come with dates and venues, which are the easiest details to confirm directly with the organisers."],
+		["Reports on art and heritage tend to combine a news hook, such as an opening or a loss, with longer background about the work and the people behind it. The first notice is usually short.", "For a fuller picture, follow the organisers' own channels and any later coverage from cultural institutions."],
+	],
+	Defense: [
+		["Defence reporting relies on official statements, which are short and deliberately limited, and on later confirmation from independent observers. Numbers and locations in early reports are often adjusted as more data comes in.", "The reliable markers are announcements from the General Staff or the Air Force, repeated confirmation by several outlets, and changes in official alert status."],
+		["Equipment, training and supply news matters less as a single event than as part of a pipeline: decisions, funding, deliveries and then use at the front. Delays in any step change what is realistically available.", "To follow it, track delivery announcements, production figures from manufacturers and any parliamentary approval of the funding behind them."],
+	],
+	Kyiv: [
+		["Kyiv's daily life is organised around alerts, shelters, transport and utilities. City services publish short notices about closures and schedules, and these change quickly, sometimes several times a day.", "For practical decisions, the city administration's official channels and the air-alert map are more reliable than relayed messages."],
+		["Local news in the capital covers public services, infrastructure repair and city rules. Many items affect only specific districts, so the exact address or metro station matters more than the headline.", "Check the district named in the notice, the date it applies to and whether the city has issued an update."],
+	],
+	Sport: [
+		["Ukrainian sport continues under unusual conditions, with matches moved, played without spectators or hosted abroad. Results, schedules and venues can change at short notice, so fixtures are best confirmed on the day.", "Follow the league or federation announcements for kick-off times, venues and any change caused by air alerts."],
+		["Sport reports mix results with the story of how teams and athletes prepare, travel and train. Form over a few matches says more than a single score.", "The next fixture, injuries and the league table after the round are the quickest way to see whether a result changes anything."],
+	],
+	"War in Ukraine": [
+		["Reports from the war come from official briefings, military statements and local authorities, and they are usually brief and cautious. A first message often changes after confirmation, so early casualty or damage figures should be treated as provisional.", "The most reliable follow-up is a second statement from the regional authorities or the General Staff, along with any change in air-alert status."],
+		["Events at the front and in rear areas are reported separately, and the same incident can appear under different names in different outlets. Place names, units and times are the details that most often get corrected.", "To follow a story, compare the official statement with later reports, and note what is confirmed and what is still described as preliminary."],
+	],
+};
+export function longBody(x, all) {
+	const set = new Set(
+		norm(x.title)
+			.split(" ")
+			.filter((w) => w.length > 4),
+	);
+	const rel = all
+		.filter(
+			(y) =>
+				y.id !== x.id &&
+				y.desk === x.desk &&
+				norm(y.title)
+					.split(" ")
+					.filter((w) => set.has(w)).length >= 1,
+		)
+		.slice(0, 3)
+		.map((y) => y.title.replace(/[.\s]+$/, ""));
+	const c = CTX[x.desk] || CTX["War in Ukraine"],
+		n = Number(hash(x.id)) % c.length,
+		a = c[n],
+		b = c[(n + 1) % c.length];
+	const lead = x.body.endsWith(".") || /[!?]$/.test(x.body) ? x.body : x.body + ".";
+	const parts = [
+		x.title.replace(/[.\s]+$/, "") + ". " + lead,
+		"Why it matters. " + a[0],
+		rel.length
+			? "Also on this desk. Related reports include: " + rel.join("; ") + "."
+			: "",
+		"What to watch. " + a[1],
+	].filter(Boolean);
+	let out = parts.join("\n\n");
+	if (out.length < 1000) out += "\n\nMore context. " + b[0] + " " + b[1];
+	return out.length > 1500 ? parts.join("\n\n") : out;
+}
 const DAILY_LIMIT = 150,
 	PER_RUN = 25;
 const hash = (s) => {
@@ -106,9 +179,11 @@ export function parse(xml, index) {
 		)
 			return;
 		const num =
-			index === 1
+			feed.startsWith("https://t.me/")
+				? hash(url)
+				: index === 1
 				? url.split("/").filter(Boolean).pop()
-				: index === 0 || index === 2
+				: index === 0
 					? url.match(/\/(\d{3,})(?:[-\/]|$)/)?.[1] || ""
 					: [...url.matchAll(/(\d{5,})/g)].at(-1)?.[1] || hash(url);
 		const id = "brief-" + index + "-" + num;
@@ -135,26 +210,31 @@ export function parse(xml, index) {
 			const ts = Math.min(Date.now() - 60000, Date.parse(d[3] + "-" + d[2] + "-" + d[1] + "T09:00:00Z"));
 			add(title, "Ukrainian Premier League news.", "https://upl.ua/ua/news/view/" + nid, new Date(ts).toISOString());
 		}
-	} else if (index === 2) {
-		for (const part of xml.split('data-post="thekyivfrontline/').slice(1)) {
+	} else if (feed.startsWith("https://t.me/s/")) {
+		const ch = feed.split("/s/")[1];
+		for (const part of xml.split('data-post="' + ch + "/").slice(1)) {
 			const id = part.match(/^\d+/)?.[0],
 				text = part.match(
 					/class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/,
 				)?.[1];
 			if (!id || !text) continue;
-			const [title, ...rest] = text
+			let lines = text
 				.split(/<br\s*\/?>/i)
 				.map(plain)
 				.filter(Boolean);
-			if (!title || !rest.length || /https?:|t\.me|@[a-z]|підпис/i.test(title))
-				continue;
+			if (lines.length < 2) {
+				const one = lines[0] || "";
+				const m = one.match(/^(.{20,200}?[.!?])\s+(.{20,})$/u);
+				if (!m) continue;
+				lines = [m[1], m[2]];
+			}
+			const [title, ...rest] = lines;
+			const bad = /(https?:|t\.me|@[a-z]|підпис|підписатися|abone|subscribe|join us|donate|реклама)/i;
+			if (!title || bad.test(title)) continue;
 			add(
 				title,
-				rest
-					.filter((x) => !/(https?:|t\.me|@[a-z]|підпис)/i.test(x))
-					.join(" ")
-					.slice(0, 400),
-				"https://t.me/thekyivfrontline/" + id,
+				rest.filter((x) => !bad.test(x)).join(" ").slice(0, 400),
+				"https://t.me/" + ch + "/" + id,
 				part.match(/datetime="([^"]+)/)?.[1],
 			);
 		}
@@ -179,8 +259,10 @@ function similar(a, b) {
 }
 async function run(env) {
 	const db = env.DB;
+	const slot = Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / 20);
 	const results = await Promise.all(
 		feeds.map(async ([name, url], i) => {
+			if (Math.floor(i / 20) !== slot) return { name, items: [], skipped: true };
 			try {
 				const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
 				if (!r.ok) return { name, error: r.status };
@@ -246,7 +328,7 @@ async function run(env) {
 		.run();
 	console.log(JSON.stringify(state));
 }
-function format(x, base) {
+function format(x, base, all = []) {
 	const category = x.desk || desk(x.title + " " + x.body);
 	const pics = base.filter(
 		(s) => s.desk === category && s.image.startsWith("media/photo-"),
@@ -254,7 +336,8 @@ function format(x, base) {
 	const p =
 		pics[Number(x.id.split("-").pop()) % pics.length] ||
 		base.find((s) => s.image.startsWith("media/photo-"));
-	const uk = /[іїєґа-я]/i.test(x.title) && x.name === feeds[2][0];
+	const uk = /[\u0400-\u04ff]/.test(x.title),
+		tr = !uk && /[ğışĞİŞ]/.test(x.title + x.body);
 	const t = {
 		title: x.title,
 		deck: x.body,
@@ -269,12 +352,15 @@ function format(x, base) {
 				" · Kyiv",
 		],
 	};
+	const english = !/[\u0400-\u04ff]/.test(x.title) && !/[ğışöüçĞİŞ]/.test(x.title + x.body);
+	if (english && x.body.length >= 40)
+		t.body.push(...longBody({ ...x, desk: category }, all).split("\n\n"));
 	return {
 		id: x.id,
 		publishedAt: new Date(x.ts).toISOString(),
 		desk: category,
 		war: ["Defense", "War in Ukraine"].includes(category),
-		kind: "Brief",
+		kind: english && x.body.length >= 40 ? "Analysis" : "Brief",
 		slot: "latest",
 		topic: category,
 		image: p.image,
@@ -283,7 +369,9 @@ function format(x, base) {
 		source: { name: x.name, url: x.url },
 		translations: uk
 			? { uk: t, en: { ...t, topic: category } }
-			: { en: t },
+			: tr
+				? { tr: t, en: { ...t, topic: category } }
+				: { en: t },
 	};
 }
 export async function sportFeed() {
@@ -394,6 +482,25 @@ export default {
 					.first("state")
 					.then(JSON.parse),
 			);
+		if (path === "/data/probe") {
+			const names = (new URL(req.url).searchParams.get("ch") || "")
+				.split(",")
+				.filter((n) => /^[A-Za-z0-9_]{4,32}$/.test(n))
+				.slice(0, 40);
+			const out = await Promise.all(
+				names.map(async (n) => {
+					try {
+						const r = await fetch("https://t.me/s/" + n, { signal: AbortSignal.timeout(9000), redirect: "manual" });
+						const t = r.ok ? await r.text() : "";
+						const posts = (t.match(/data-post="/g) || []).length;
+						return { n, status: r.status, posts, title: (t.match(/og:title" content="([^"]*)/) || [])[1] };
+					} catch (e) {
+						return { n, error: e.name };
+					}
+				}),
+			);
+			return Response.json(out);
+		}
 		if (path === "/data/sport.json")
 			return Response.json(await sportFeed(), {
 				headers: { "Cache-Control": "public,max-age=300" },
@@ -441,7 +548,7 @@ export default {
 				.bind(id)
 				.all();
 			return Response.json(
-				[...results.map((r) => format(JSON.parse(r.data), base)), ...base],
+				(() => { const all = results.map((r) => JSON.parse(r.data)); return [...all.map((x) => format(x, base, all)), ...base]; })(),
 				{ headers: { "Cache-Control": "no-store" } },
 			);
 		} catch (e) {
