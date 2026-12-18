@@ -334,7 +334,7 @@ function render() {
     title = v;
     html = archive(v, topic);
   } else if (r === "latest") {
-    title = "Archive · English";
+    title = "Latest news";
     html = rows(latest);
   } else if (r === "saved") {
     title = "Saved stories";
@@ -367,7 +367,6 @@ function render() {
     : html;
   document.title = (title ? title + " | " : "") + "The Kyiv Frontline";
   if (story) controls(story);
-  displayWire();
   localize();
   const field = main.querySelector("input");
   if (field) {
@@ -397,7 +396,7 @@ function render() {
     };
     field.oninput();
   }
-  if (r && r !== "latest") (field || main).focus({ preventScroll: true });
+  if (r) (field || main).focus({ preventScroll: true });
   scrollTo(0, 0);
 }
 onhashchange = render;
