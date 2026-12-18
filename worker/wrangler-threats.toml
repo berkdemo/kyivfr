@@ -1,0 +1,16 @@
+name = "kyiv-frontline-threats"
+main = "threat-scan.js"
+compatibility_date = "2025-11-01"
+
+[triggers]
+crons = ["*/2 * * * *"]
+
+[vars]
+# Public channels to read, comma separated, no @. Use only channels you may republish from.
+THREAT_CHANNELS = "kpszsu"
+# Exact site origin(s), comma separated, no trailing slash.
+ALLOWED_ORIGIN = "https://REPLACE-WITH-YOUR-DOMAIN"
+
+[[kv_namespaces]]
+binding = "THREATS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"

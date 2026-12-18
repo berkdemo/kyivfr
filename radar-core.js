@@ -113,7 +113,7 @@ function startRadar(root, base) {
 			mapError,
 			!alertsAt
 				? missing
-				 : regional ? l("Regional alerts · uBilling","Bölgesel alarmlar · uBilling","Обласні тривоги · uBilling") + " · " + clock(alertsAt) : !contactsAt
+				 : regional ? l("Regional alerts · uBilling","Bölgesel alarmlar · uBilling","Обласні тривоги · uBilling") + " · " + clock(alertsAt) + (contactsAt ? " · " + l("Estimated positions from public Telegram posts","Tahmini konumlar: herkese açık Telegram paylaşımları","Орієнтовні позиції з публічних дописів Telegram") : "") : !contactsAt
 					? l("Reports unavailable", "Raporlar alınamadı", "Немає повідомлень")
 					: "",
 			occupiedError && q("[data-control]").checked ? tr("Unavailable") : "",
@@ -740,7 +740,7 @@ function startRadar(root, base) {
 		};
 		const [a, b] = await Promise.all([
 			get("alerts").catch(() => null),
-			regional?null:get("threats").catch(() => null),
+			get("threats").catch(() => null),
 		]);
 		busy = false;
 		if (abort.signal.aborted) return;
