@@ -110,11 +110,12 @@ function prepare() {
       s.position = name;
     }
   };
+  const freshHero = (x) =>
+    x.slot === "hero" &&
+    Date.parse(x.publishedAt) > Date.parse(latest[0].publishedAt) - 864e5;
   take(
     "lead",
-    (x) =>
-      x.slot === "hero" ||
-      (x === latest[0] && !latest.some((y) => y.slot === "hero")),
+    (x) => freshHero(x) || (x === latest[0] && !latest.some(freshHero)),
   );
   const rails = ["left1", "right1", "left2", "right2"];
   for (const position of rails) take(position, (x) => x.slot === "latest");
@@ -294,6 +295,21 @@ const spread = (s) =>
       "</p>" +
       stamp(s) +
       "</div></a>";
+function freshBlock() {
+  const fresh = latest
+    .filter(
+      (x) =>
+        !["lead", "left1", "right1", "left2", "right2"].includes(x.position),
+    )
+    .slice(0, 9);
+  if (fresh.length < 3) return "";
+  return (
+    bar(tr("Latest news"), "#latest") +
+    '<div class="trio fresh">' +
+    fresh.map((x) => card(x)).join("") +
+    "</div>"
+  );
+}
 function home() {
   const lead = slot("lead")[0];
   const rail = (side) =>
@@ -319,6 +335,7 @@ function home() {
     rail("left") +
     rail("right") +
     "</div>" +
+    freshBlock() +
     newsroom()
   );
 }
