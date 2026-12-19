@@ -707,3 +707,6 @@ nav .sectionbar #uaToggle {padding-top:4px;font-size:clamp(13px,1.06vw,16px)}
 .sf-line small{color:#6b7787;font-size:13px}
 .source{font-weight:600}
 @media(max-width:900px){.sf-top{grid-template-columns:1fr}.sf-lead{min-height:340px}.sf-grid{grid-template-columns:1fr 1fr}.sf-lines{grid-template-columns:1fr}}
+.focusband h2,.focusband .bar h2,.focusband h3,.focusband h3 a,.focusband .brief h3,.focusband .brief h3 a{color:#fff}
+.focusband .bar h2{border-bottom-color:#fff}
+.focusband .brief p,.focusband .deck{color:#cdd9ec}

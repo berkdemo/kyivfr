@@ -492,7 +492,7 @@ async function run(env) {
   console.log(JSON.stringify(state));
 }
 function format(x, base, all = []) {
-  const category = x.desk || desk(x.title + " " + x.body);
+  const category = x.forcedDesk || desk(x.title + " " + x.body);
   const pics = base.filter(
     (s) => s.desk === category && s.image.startsWith("media/photo-"),
   );
