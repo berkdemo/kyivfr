@@ -135,3 +135,46 @@ function sportPage(){
  }
  fetch('/data/sport.json',{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(done).catch(()=>done({}))
 }
+
+// Radar consistency: an oblast with an active drone/missile report is shown as under alert,
+// even when the official alert feed is late. No AI: point-in-polygon on the oblast map.
+;(()=>{
+ if(window.__tkfAlertMerge)return;window.__tkfAlertMerge=true
+ const nativeFetch=window.fetch.bind(window)
+ let geo,threatCache={at:0,list:[]}
+ const getGeo=()=>geo||(geo=nativeFetch('/data/geo/ukraine-oblasts.geojson').then(r=>r.json()).catch(()=>null))
+ const getThreats=async base=>{
+  if(Date.now()-threatCache.at<25000)return threatCache.list
+  try{const j=await nativeFetch(base+'/api/threats',{cache:'no-store'}).then(r=>r.json());threatCache={at:Date.now(),list:(j.threats||[]).filter(t=>!t.expiresAt||Date.parse(t.expiresAt)>Date.now())}}catch{}
+  return threatCache.list
+ }
+ const inRing=(x,y,ring)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const[xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+ const inGeom=(x,y,g)=>(g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]).some(p=>inRing(x,y,p[0])&&!p.slice(1).some(h=>inRing(x,y,h)))
+ const hotOblasts=async base=>{
+  const[g,list]=await Promise.all([getGeo(),getThreats(base)])
+  if(!g||!list.length)return[]
+  const hit=new Set()
+  for(const t of list)for(const f of g.features)if(typeof t.lon==='number'&&inGeom(t.lon,t.lat,f.geometry)){hit.add(f);break}
+  return[...hit]
+ }
+ const slug=f=>f.properties.name_en.toLowerCase().replace(/ city$/,'').replace(/[^a-z]+/g,'-').replace(/-$/,'')
+ window.fetch=async(input,init)=>{
+  const res=await nativeFetch(input,init)
+  try{
+   const u=new URL(typeof input==='string'?input:input.url,location.href)
+   const isAlerts=/\/api\/alerts$/.test(u.pathname),isThreatMap=/\/data\/threats\.json$/.test(u.pathname)
+   if(!res.ok||!(isAlerts||isThreatMap))return res
+   const base=u.origin===location.origin?location.origin:u.origin
+   const data=await res.clone().json()
+   const hot=await hotOblasts(base)
+   if(!hot.length)return res
+   if(isAlerts&&Array.isArray(data.regions)){
+    for(const f of hot){const uid=String(f.properties.uid);const r=data.regions.find(x=>String(x.uid)===uid);if(r){if(r.status!=='full')r.status='full'}else data.regions.push({uid,status:'full'})}
+   }
+   if(isThreatMap&&data.regions){
+    for(const f of hot){const k=slug(f);const r=data.regions[k];if(r)r.alert_active=true}
+   }
+   return new Response(JSON.stringify(data),{status:res.status,headers:{'Content-Type':'application/json'}})
+  }catch{return res}
+ }
+})()
