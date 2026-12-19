@@ -602,13 +602,16 @@ async function pickImage(env, x) {
   }
   return null;
 }
-async function enrich(env) {
+async function enrich(env, budget = 40) {
   if (!env.GEMINI_API_KEY) return 0;
   const { results } = await env.DB.prepare(
-    "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<3) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) ORDER BY ts DESC LIMIT 9",
+    "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<3) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) ORDER BY ts DESC LIMIT 12",
   ).all();
   let done = 0;
   for (const row of results) {
+    // Worst case per post: source page + 3 Gemini tries + image query + Commons search.
+    if (budget < 6) break;
+    budget -= 6;
     const x = JSON.parse(row.data);
     if (!x.long && (x.tried || 0) < 3) {
       const out = await writeLong(env, x);
@@ -633,6 +636,15 @@ async function enrich(env) {
 }
 async function run(env) {
   const db = env.DB;
+  // Every other 5-minute tick only writes articles, so it can use the whole request budget.
+  if (Math.floor(Date.now() / 300000) % 2 === 1) {
+    const enriched = await enrich(env, 46).catch((e) => {
+      console.error("enrich", e.name, e.message);
+      return -1;
+    });
+    console.log(JSON.stringify({ enrichOnly: true, enriched }));
+    return;
+  }
   const slot =
     Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / BATCH);
   const results = await Promise.all(
@@ -712,8 +724,9 @@ async function run(env) {
       error: r.error,
     })),
   };
-  state.enriched = await enrich(env).catch((e) => {
-    console.error("enrich", e.name);
+  const used = results.filter((r) => !r.skipped).length;
+  state.enriched = await enrich(env, 46 - used).catch((e) => {
+    console.error("enrich", e.name, e.message);
     return -1;
   });
   await db
@@ -948,7 +961,7 @@ export class NewsClock {
     });
   }
   async alarm() {
-    await this.ctx.storage.setAlarm(Date.now() + 600000);
+    await this.ctx.storage.setAlarm(Date.now() + 300000);
     await run(this.env);
   }
 }
