@@ -405,12 +405,113 @@ async function toEnglish(env, text, lang) {
     return null;
   }
 }
+
+const GEMINI = "gemini-flash-lite-latest";
+const PROMPT =
+  "You are a news desk writer for an English-language site about Ukraine. Write like an experienced human journalist: plain, concrete, varied sentences, no filler, no bullet points, no headings, no markdown, no emojis. Use ONLY the facts in the source. Do not invent names, numbers, dates, places, quotes or causes. Do not name or mention the source, any outlet or any website, and do not write 'according to' or 'reportedly'. First retell what happened in your own words, then add careful analysis of what it could mean, using words such as 'likely' or 'may' wherever it is judgement. Length: between 1100 and 1450 characters, in exactly three short paragraphs separated by a blank line.";
+async function sourceText(x) {
+  if (x.url.startsWith("https://t.me/")) return x.title + ". " + x.body;
+  try {
+    const r = await fetch(x.url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw 0;
+    const ps = [...(await r.text()).matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)]
+      .map((m) => plain(m[1]))
+      .filter(
+        (t) =>
+          t.length > 60 &&
+          !/subscribe|read also|follow us|copyright|cookie|all rights/i.test(t),
+      );
+    const text = ps.join(" ").slice(0, 3500);
+    if (text.length > 200) return x.title + ". " + text;
+  } catch (e) {}
+  return x.title + ". " + x.body;
+}
+async function writeLong(env, x) {
+  const src = await sourceText(x);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+        GEMINI +
+        ":generateContent",
+      {
+        method: "POST",
+        headers: {
+          "x-goog-api-key": env.GEMINI_API_KEY,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: PROMPT }] },
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  text:
+                    (attempt
+                      ? "Your previous text was too short. Write between 1100 and 1450 characters.\n"
+                      : "") +
+                    "SOURCE:\n" +
+                    src,
+                },
+              ],
+            },
+          ],
+          generationConfig: { temperature: 0.6, maxOutputTokens: 800 },
+        }),
+        signal: AbortSignal.timeout(25000),
+      },
+    );
+    if (r.status === 429) return "quota";
+    if (!r.ok) return null;
+    const t = (
+      (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || ""
+    )
+      .replace(/[*#_`]/g, "")
+      .replace(/\r/g, "")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    const parts = t.split(/\n\n/).filter(Boolean);
+    const lowName = x.name.toLowerCase().replace(/_/g, " ");
+    if (
+      t.length >= 900 &&
+      t.length <= 1800 &&
+      parts.length >= 2 &&
+      parts.length <= 5 &&
+      !/https?:|www\.|according to|reportedly/i.test(t) &&
+      !FOREIGN.test(t) &&
+      !t.toLowerCase().includes(lowName)
+    )
+      return parts.join("\n\n");
+  }
+  return null;
+}
+async function enrich(env) {
+  if (!env.GEMINI_API_KEY) return 0;
+  const { results } = await env.DB.prepare(
+    "SELECT id,data FROM briefs WHERE json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<2 ORDER BY ts DESC LIMIT 4",
+  ).all();
+  let done = 0;
+  for (const row of results) {
+    const x = JSON.parse(row.data);
+    const out = await writeLong(env, x);
+    if (out === "quota") break;
+    if (out) {
+      x.long = out;
+      done++;
+    } else x.tried = (x.tried || 0) + 1;
+    await env.DB.prepare("UPDATE briefs SET data=? WHERE id=?")
+      .bind(JSON.stringify(x), row.id)
+      .run();
+  }
+  return done;
+}
 async function run(env) {
   const db = env.DB;
-  const slot = Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / 20);
+  const slot = Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / 16);
   const results = await Promise.all(
     feeds.map(async ([name, url], i) => {
-      if (Math.floor(i / 20) !== slot)
+      if (Math.floor(i / 16) !== slot)
         return { name, items: [], skipped: true };
       try {
         const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
@@ -450,7 +551,7 @@ async function run(env) {
     )
       continue;
     if (x.lang !== "en") {
-      if (translated >= 12) continue;
+      if (translated >= 8) continue;
       translated++;
       const title = await toEnglish(env, x.title, x.lang),
         body = await toEnglish(env, x.body, x.lang);
@@ -485,6 +586,10 @@ async function run(env) {
       error: r.error,
     })),
   };
+  state.enriched = await enrich(env).catch((e) => {
+    console.error("enrich", e.name);
+    return -1;
+  });
   await db
     .prepare("INSERT OR REPLACE INTO runs VALUES (?,?)")
     .bind(Math.floor(now / 600000) % 144, JSON.stringify(state))
@@ -511,7 +616,8 @@ function format(x, base, all = []) {
     ],
   };
   const english = true;
-  if (english && x.body.length >= 40)
+  if (x.long) t.body.push(...x.long.split("\n\n"));
+  else if (english && x.body.length >= 40)
     t.body.push(...longBody({ ...x, desk: category }, all).split("\n\n"));
   return {
     id: x.id,
