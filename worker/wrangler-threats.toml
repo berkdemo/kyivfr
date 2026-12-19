@@ -3,7 +3,7 @@ main = "threat-scan.js"
 compatibility_date = "2025-11-01"
 
 [triggers]
-crons = ["*/3 * * * *"]
+crons = ["*/5 * * * *"]
 
 [vars]
 # Public channels to read, comma separated, no @. Use only channels you may republish from.
