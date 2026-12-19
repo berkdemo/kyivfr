@@ -150,3 +150,5 @@ nav.sp-sub a{font:500 14px/1 Inter,Arial,sans-serif!important;text-transform:non
 nav.sp-sub a:first-child{padding-left:0!important}
 nav .sectionbar,nav .sectionbar>span{align-items:center!important}
 nav .sectionbar #uaToggle,nav .sectionbar a{padding-top:16px!important;padding-bottom:16px!important;margin:0!important;line-height:1!important;vertical-align:middle}
+nav .sectionbar a,nav .sectionbar #uaToggle{border:0!important;border-bottom:4px solid transparent!important;box-shadow:none!important;height:auto!important;min-height:0!important;display:inline-block!important}
+nav .sectionbar a.active,nav .sectionbar a[aria-current="page"]{border-bottom-color:var(--bbc-ink)!important}
