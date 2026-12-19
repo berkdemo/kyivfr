@@ -430,7 +430,7 @@ async function toEnglish(env, text, lang) {
 const GEMINI = "gemini-flash-lite-latest";
 let lastGemini = 0;
 async function paceGemini() {
-  const wait = lastGemini + 4500 - Date.now();
+  const wait = lastGemini + 6500 - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   lastGemini = Date.now();
 }
@@ -489,7 +489,14 @@ async function writeLong(env, x) {
         signal: AbortSignal.timeout(25000),
       },
     );
-    if (r.status === 429) return "quota";
+    if (r.status === 429) {
+      console.log("gemini 429 (text)", await r.text().then((x) => x.slice(0, 200)));
+      if (attempt < 2) {
+        await new Promise((ok) => setTimeout(ok, 30000));
+        continue;
+      }
+      return "quota";
+    }
     if (!r.ok) return null;
     const t = (
       (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || ""
@@ -536,7 +543,10 @@ async function geminiText(env, system, user, max = 40) {
       signal: AbortSignal.timeout(20000),
     },
   );
-  if (r.status === 429) return "quota";
+  if (r.status === 429) {
+    console.log("gemini 429 (image)", await r.text().then((x) => x.slice(0, 200)));
+    return "quota";
+  }
   if (!r.ok) return null;
   return (
     (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || ""
