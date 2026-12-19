@@ -428,6 +428,12 @@ async function toEnglish(env, text, lang) {
 }
 
 const GEMINI = "gemini-flash-lite-latest";
+let lastGemini = 0;
+async function paceGemini() {
+  const wait = lastGemini + 4500 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastGemini = Date.now();
+}
 const PROMPT =
   "You are a news desk writer for an English-language site about Ukraine. Write like an experienced human journalist: plain, concrete, varied sentences, no filler, no bullet points, no headings, no markdown, no emojis. Use ONLY the facts in the source. Do not invent names, numbers, dates, places, quotes or causes. Do not name or mention the source, any outlet or any website, and do not write 'according to' or 'reportedly'. First retell what happened in your own words, then add careful analysis of what it could mean, using words such as 'likely' or 'may' wherever it is judgement. Length: between 1100 and 1450 characters, in exactly three short paragraphs separated by a blank line.";
 async function sourceText(x) {
@@ -450,6 +456,7 @@ async function sourceText(x) {
 async function writeLong(env, x) {
   const src = await sourceText(x);
   for (let attempt = 0; attempt < 3; attempt++) {
+    await paceGemini();
     const r = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/" +
         GEMINI +
@@ -510,6 +517,7 @@ async function writeLong(env, x) {
 
 const LICENSE = /^(cc0|public domain|pd[- ]|cc by(-sa)? [0-9])/i;
 async function geminiText(env, system, user, max = 40) {
+  await paceGemini();
   const r = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/" +
       GEMINI +
@@ -637,7 +645,13 @@ async function enrich(env, budget = 40) {
 async function run(env) {
   const db = env.DB;
   // Every other 5-minute tick only writes articles, so it can use the whole request budget.
-  if (Math.floor(Date.now() / 300000) % 2 === 1) {
+  const last = await db
+    .prepare(
+      "SELECT json_extract(state,'$.checkedAt') t FROM runs ORDER BY t DESC LIMIT 1",
+    )
+    .first("t")
+    .catch(() => null);
+  if (last && Date.now() - Date.parse(last) < 540000) {
     const enriched = await enrich(env, 46).catch((e) => {
       console.error("enrich", e.name, e.message);
       return -1;

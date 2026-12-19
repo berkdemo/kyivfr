@@ -17,3 +17,5 @@ tag = "v1"
 new_sqlite_classes = ["NewsClock"]
 [ai]
 binding = "AI"
+[observability]
+enabled = true
