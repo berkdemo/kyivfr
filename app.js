@@ -8,7 +8,7 @@ const sections = [
   "Energy",
   "Diplomacy",
   "Economy",
-  "Black Sea",
+  "Technology",
   "Culture",
   "Sport",
 ];
@@ -655,7 +655,11 @@ function infoPage(id) {
       "<p><strong>" +
       tr("Editorial contact") +
       "</strong><br>" +
-      esc(email || tr("Not supplied")) +
+      '<a href="mailto:' +
+      esc(email) +
+      '">' +
+      esc(email) +
+      "</a>" +
       '</p><p><a class="region" href="https://t.me/thekyivfrontline" target="_blank" rel="noopener noreferrer">Telegram · @thekyivfrontline ↗</a></p>' +
       paras([
         "Use Telegram for news tips. Do not send sensitive personal documents through an open channel.",
@@ -909,6 +913,12 @@ function metadata(title, s) {
     "@type": "NewsMediaOrganization",
     name,
     url: prefix(),
+    email: payload.config.email,
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "editorial",
+      email: payload.config.email,
+    },
     logo: { "@type": "ImageObject", url: prefix() + "/media/brand-mark.svg" },
   };
   if (s || !route || route === "about")

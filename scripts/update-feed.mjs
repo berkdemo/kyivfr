@@ -9,7 +9,7 @@ const desks = [
   "Energy",
   "Diplomacy",
   "Economy",
-  "Black Sea",
+  "Technology",
   "Culture",
 ];
 const iso = (v) =>

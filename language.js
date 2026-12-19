@@ -27,7 +27,7 @@ const dictionary = {
   Energy: ["Enerji", "Енергетика"],
   Diplomacy: ["Diplomasi", "Дипломатія"],
   Economy: ["Ekonomi", "Економіка"],
-  "Black Sea": ["Karadeniz", "Чорне море"],
+  Technology: ["Teknoloji", "Технології"],
   Culture: ["Kültür", "Культура"],
   Search: ["Ara", "Пошук"],
   Saved: ["Kayıtlı", "Збережене"],
@@ -229,7 +229,7 @@ function losses(data) {
     link.textContent = tr("Official report") + " · " + date;
   }
 }
-for(const line of `Live Radar|Canlı radar|Радар наживо
+for (const line of `Live Radar|Canlı radar|Радар наживо
 Air alerts & reported threats|Hava alarmları ve bildirilen tehditler|Повітряні тривоги та повідомлення
 Full screen radar|Tam ekran radar|Радар на весь екран
 Connecting|Bağlanıyor|З’єднання
@@ -336,6 +336,9 @@ During air alerts, follow local sirens and the instructions of Ukrainian authori
 Homepage loss totals are estimates from Ukraine’s General Staff and have not been independently verified by this newsroom.|Ana sayfadaki kayıp toplamları Ukrayna Genelkurmayı tahminleridir ve bu yayın tarafından bağımsız olarak doğrulanmamıştır.|Підсумки втрат на головній сторінці є оцінками Генштабу ЗСУ і не були незалежно перевірені цією редакцією.
 You may share links to our articles. Summaries are not a substitute for the original report linked on each story.|Makale bağlantılarını paylaşabilirsiniz. Özetler, her haberde bağlantısı verilen özgün raporun yerine geçmez.|Посиланнями на статті можна ділитися. Огляди не замінюють оригінал, на який веде посилання в кожному матеріалі.
 We correct factual errors we can confirm and show the update time on the article.|Doğruladığımız olgusal hataları düzeltir ve makalede güncelleme saatini gösteririz.|Ми виправляємо фактичні помилки, які можемо підтвердити, і показуємо час оновлення в матеріалі.
-© 2026 The Kyiv Frontline. Independent Ukrainian news & live regional monitoring.|© 2026 The Kyiv Frontline. Bağımsız Ukrayna haberciliği ve canlı bölgesel izleme.|© 2026 The Kyiv Frontline. Незалежні українські новини й живий регіональний моніторинг.`.split('\n')){
- const [key,t,u]=line.split('|');dictionary[key]=[t,u]
+© 2026 The Kyiv Frontline. Independent Ukrainian news & live regional monitoring.|© 2026 The Kyiv Frontline. Bağımsız Ukrayna haberciliği ve canlı bölgesel izleme.|© 2026 The Kyiv Frontline. Незалежні українські новини й живий регіональний моніторинг.`.split(
+  "\n",
+)) {
+  const [key, t, u] = line.split("|");
+  dictionary[key] = [t, u];
 }

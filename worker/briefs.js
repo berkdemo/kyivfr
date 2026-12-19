@@ -76,14 +76,14 @@ const CTX = {
       "The practical signals to follow are the regional outage schedules, any change in electricity imports, and statements from the grid operator about the number of consumers reconnected.",
     ],
   ],
-  "Black Sea": [
+  Technology: [
     [
-      "The Black Sea matters for Ukraine because the Odesa ports handle grain, metals and other exports, and shipping risk shows up quickly in freight and insurance costs. Maritime reports are usually short, and follow-up details arrive over the next day.",
-      "The things worth following are port activity, insurer and shipowner behaviour, and any official notices to mariners for the north-western part of the sea.",
+      "Ukraine's technology sector is one of the country's larger sources of export income, built on software services, product companies and a growing defence-technology community. The state also runs Diia, a digital services app that millions of people use for documents and public services.",
+      "Tech news is easiest to judge by what ships rather than what is announced: a product release, a funding round or a change in the rules. Early announcements often lack prices, dates and technical detail, which come later.",
     ],
     [
-      "Coastal and maritime events are reported with limited detail at first, because navy statements are brief and independent confirmation of a vessel or a port takes time. Early numbers are often revised.",
-      "A clearer view usually comes from official navy briefings, port authority notices and satellite or shipping-tracker data over the following days.",
+      "Connectivity matters a great deal in wartime Ukraine. Mobile networks, satellite internet and earth-observation imagery are used by businesses, emergency services and the armed forces, and a story about any of them usually turns on a statement from the operator.",
+      "Cybersecurity incidents are normally reported in stages: first an outage or a claim of an attack, then a statement from the affected organisation, and only later a technical analysis. Official notices from CERT-UA and the regulator are the best markers.",
     ],
   ],
   Economy: [
@@ -229,10 +229,13 @@ function desk(s) {
       "Energy",
       /power grid|electric|outage|energy|nuclear plant|енерг|світл|відключен|електро/,
     ],
-    ["Black Sea", /black sea|maritime|odesa port|чорн.*мор/],
+    [
+      "Technology",
+      /\btechnolog|\bsoftware|artificial intelligence|\bai\b|\bchips?\b|semiconductor|cyber|hackers?|satellite|starlink|\bstartups?|\binternet\b|smartphone|robot|\bspace(x| agency| station|craft)?\b|nasa|openai|nvidia|google|\bapple\b|microsoft|tesla|quantum|blockchain|bitcoin|crypto|gadget|iphone|android|gaming|\bdigital|\bdiia\b|data cent|cloud comput|drone (maker|tech|develop|startup|manufactur)|defen[cs]e tech|технолог|кібер|супутник|стартап|штучн.* інтелект|teknoloji|siber|uydu/,
+    ],
     [
       "Economy",
-      /econom|budget|trade|export|finance|bank|billion|tax |економ|бюджет|податк|гривн|нбу|банк/,
+      /econom|budget|trade|export|finance|bank|billion|tax |grain|odesa port|shipping|maritime|економ|бюджет|податк|гривн|нбу|банк/,
     ],
     [
       "Diplomacy",
@@ -691,8 +694,9 @@ async function run(env) {
 }
 function format(x, base, all = []) {
   const category = x.forcedDesk || desk(x.title + " " + x.body);
+  const stock = category === "Technology" ? "Economy" : category;
   const pics = base.filter(
-    (s) => s.desk === category && s.image.startsWith("media/photo-"),
+    (s) => s.desk === stock && s.image.startsWith("media/photo-"),
   );
   const p =
     pics[Number(x.id.split("-").pop()) % pics.length] ||
