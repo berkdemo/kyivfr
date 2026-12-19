@@ -94,12 +94,12 @@ footer.rfoot .rsocial a[aria-label="RSS"] svg{fill:none;stroke:#141414;stroke-wi
 
 /* ===== Sport page: BBC Sport layout ===== */
 .page.sp{max-width:1240px!important;width:100%!important;padding-top:0!important}
-.sp-banner{position:relative;background:#ffd230;margin:0 calc(50% - 50vw);padding:0 calc(50vw - 50%)}
-.sp-banner h1{margin:0!important;padding:10px 0 8px!important;font:800 34px/1 Inter,"Helvetica Neue",Arial,sans-serif!important;letter-spacing:-.01em!important;color:#000!important}
-.sp-sub{display:flex;flex-wrap:wrap;background:#ffd230;margin:0 calc(50% - 50vw);padding:0 calc(50vw - 50%);border-top:1px solid #0002}
-.sp-sub a{font:500 14px/1 Inter,Arial,sans-serif!important;color:#000!important;padding:10px 12px;border-right:1px solid #0003}
+.sp-banner{position:relative;background:#eef1f5;border-bottom:1px solid #d7dce2;margin:0 calc(50% - 50vw);padding:0 calc(50vw - 50%)}
+.sp-banner h1{margin:0!important;padding:10px 0 8px!important;font:800 34px/1 Inter,"Helvetica Neue",Arial,sans-serif!important;letter-spacing:-.01em!important;color:#0b1f3a!important}
+.sp-sub{display:flex;flex-wrap:wrap;background:#eef1f5;margin:0 calc(50% - 50vw);padding:0 calc(50vw - 50%);border-bottom:1px solid #d7dce2}
+.sp-sub a{font:500 14px/1 Inter,Arial,sans-serif!important;color:#0b1f3a!important;padding:10px 12px;border-right:1px solid #d7dce2}
 .sp-sub a:first-child{padding-left:0}
-.sp-sub a[aria-current]{box-shadow:inset 0 -3px 0 #000}
+.sp-sub a[aria-current]{box-shadow:inset 0 -3px 0 #0b1f3a}
 .sp-sub a:hover{text-decoration:underline}
 .sp-body{padding-top:20px}
 .sp-loading{color:#545658;font:15px Inter,Arial}
@@ -114,10 +114,10 @@ footer.rfoot .rsocial a[aria-label="RSS"] svg{fill:none;stroke:#141414;stroke-wi
 .sp-ph span{font:800 clamp(18px,2vw,30px)/1 Inter,Arial,sans-serif;color:#fff;letter-spacing:-.02em;position:relative;z-index:1}
 .sp-ph::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff10 0 40px,transparent 40px 80px)}
 .sp-ph::after{content:"";position:absolute;right:-12%;top:-30%;width:60%;aspect-ratio:1;border-radius:50%;border:3px solid #ffffff30}
-.sp-ph-pitch{background:linear-gradient(135deg,#1e6b2e,#0f3d1a)}
+.sp-ph-pitch{background:linear-gradient(135deg,#2f6b3a,#1b4026)}
 .sp-ph-navy{background:linear-gradient(135deg,#123a73,#0a1f3f)}
-.sp-ph-crimson{background:linear-gradient(135deg,#9b1c1c,#5a0f12)}
-.sp-ph-gold{background:linear-gradient(135deg,#e0a400,#a86b00)}
+
+.sp-ph-grey{background:#e3e7ec}.sp-ph-grey span{color:#6b7787}.sp-ph-steel{background:linear-gradient(135deg,#4a6078,#2b3a4c)}
 .sp-ph-slate{background:linear-gradient(135deg,#3b4652,#1c232b)}
 .sp-top{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;padding-bottom:20px;border-bottom:1px solid #e6e8ea}
 .sp-lead b{font-size:24px!important;line-height:1.2!important}
@@ -156,3 +156,6 @@ nav .sectionbar a.active,nav .sectionbar a[aria-current="page"]{border-bottom-co
 /* Map: no source note, no warning-triangle markers */
 .mapnote,.radar .mapnote{display:none!important}
 .tkf-civil-alarm,.maplibregl-marker.tkf-civil-alarm{display:none!important}
+
+.sp-soon{cursor:default}.sp-soon b{color:#6b7787!important;font-weight:600!important}.sp-text.sp-soon small span{color:#6b7787}
+.sp-banner~*,.sp-body{--sf-none:0}
