@@ -535,7 +535,7 @@ async function pickImage(env, x) {
     },
     signal: AbortSignal.timeout(10000),
   });
-  if (!r.ok) return null;
+  if (!r.ok) return { error: r.status };
   const pages = Object.values((await r.json()).query?.pages || {}).sort(
     (a, b) => a.index - b.index,
   );
@@ -587,9 +587,10 @@ async function enrich(env) {
       } else x.tried = (x.tried || 0) + 1;
     }
     if (!x.img && (x.imgTried || 0) < 2) {
-      const img = await pickImage(env, x).catch(() => null);
+      const img = await pickImage(env, x).catch((e) => ({ error: e.name }));
       if (img === "quota") break;
-      if (img) x.img = img;
+      if (img?.error) x.imgErr = img.error;
+      else if (img) x.img = img;
       else x.imgTried = (x.imgTried || 0) + 1;
     }
     await env.DB.prepare("UPDATE briefs SET data=? WHERE id=?")
