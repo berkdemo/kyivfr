@@ -9,7 +9,7 @@ crons = ["*/3 * * * *"]
 # Public channels to read, comma separated, no @. Use only channels you may republish from.
 THREAT_CHANNELS = "kpszsu,war_monitor,deraketaua,monitor_ua,falconintel,zahid_golovne_ua,Karkivw,air_alert_ua,vanek_nikolaev,synegubov,KyivCityOfficial,VA_Kyiv,kyivoda,ivan_fedorov_zp,dnipropetrovskaODA,kozytskyy_maksym_official,odeskaODA,chernigivskaODA,zhytomyrskaODA,cherkaskaODA"
 # Exact site origin(s), comma separated, no trailing slash.
-ALLOWED_ORIGIN = "https://REPLACE-WITH-YOUR-DOMAIN"
+ALLOWED_ORIGIN = "https://thekyivfrontline.com,https://www.thekyivfrontline.com"
 
 [[kv_namespaces]]
 binding = "THREATS"

@@ -3,15 +3,18 @@
 // never exact aircraft positions. Used by worker/threat-scan.js and tests.
 import oblastCentre from "../../data/geo/oblast-centres.json" with { type: "json" };
 import places from "../../data/geo/ua-places.json" with { type: "json" };
+import raions from "../../data/geo/ua-raions.json" with { type: "json" };
 
 const KINDS = [
-	["ballistic", /баліст|кинджал|іскандер|циркон/],
+	["ballistic", /баліст|кинджал|іскандер|циркон|(?<!\p{L})бр(?!\p{L})/u],
 	["cruise_missile", /крилат|калібр|х-?101|х-?555|ракет/],
 	["kab", /(?<!\p{L})каб/u],
 	["recon_uav", /розвід/],
-	["shahed", /шахед|бпла|безпілот|дрон|герань/],
+	["shahed", /шахед|бпла|безпілот|дрон|герань|реактивн/],
 ];
 const CANCEL = /відбій|знищен|збит|навчан|скасован|імітаці|не підтвер|мінус/;
+// Aftermath and daily-summary posts from officials describe past attacks, not live threats.
+const SUMMARY = /протягом (?:доби|дня|ночі)|за (?:минулу )?добу|минулої доби|внаслідок|постраждал|загинул|поранен|пошкоджен|зруйнован|ліквідац|наслідк/;
 const HEAD = /(?:курс(?:ом|у)?|рухається|летить|лети[тм]ь?|напрям(?:ку|ок)|в бік|у бік|→)\s*(?:на|до)?\s*/u;
 
 // stems for oblast mentions (lower case): "харківщин", "харківськ", ...
@@ -58,6 +61,12 @@ for (const p of places) {
 	const stemmed = !FORMS[p.uk] && base.length >= 6;
 	placeIndex.push({ name: p.uk, lonlat: p.coordinates, re: stemmed ? new RegExp(`(?<![\\p{L}-])${esc(forms[1])}[\\p{L}]{0,3}(?![\\p{L}-])`, "gu") : word(forms), kind: "place" });
 }
+// Districts: "Вишгородський район" -> district centre (needs the word "район" so a town is never mistaken for it).
+for (const r of raions) {
+	const stem = r.uk.toLowerCase().replace(/ район$/, "").replace(/ий$/, "");
+	if (stem.length < 4) continue;
+	placeIndex.push({ name: r.uk, lonlat: r.coordinates, re: new RegExp(`(?<![\\p{L}-])${esc(stem)}[\\p{L}]{1,3}\\s+район[\\p{L}]{0,3}(?![\\p{L}-])`, "gu"), kind: "place" });
+}
 for (const [name, stems] of Object.entries(OBLAST_STEMS)) {
 	if (!oblastCentre[name]) continue;
 	placeIndex.push({ name: name.replace(" область", " обл."), lonlat: oblastCentre[name], re: new RegExp(`(?<![\\p{L}-])(?:${stems.map(esc).join("|")})[\\p{L}]{0,4}(?![\\p{L}-])`, "gu"), kind: "oblast" });
@@ -87,11 +96,12 @@ const kindOf = (s) => {
 /** One post -> 0..n estimated observations (one per line/sentence that is unambiguous). */
 export function parseThreats(rawText, source, mid, reportedAt, ttlMs = 25 * 60000) {
 	const text = String(rawText || "").toLowerCase().replace(/[’']/g, "'");
-	if (CANCEL.test(text)) return [];
+	if (CANCEL.test(text) || SUMMARY.test(text)) return [];
 	const out = [];
 	const lines = text.split(/\n+|(?<=[.!])\s+/).filter((l) => l.trim().length > 5);
+	const postKind = lines.length <= 4 ? kindOf(text) : null;
 	lines.forEach((line, i) => {
-		const kind = kindOf(line);
+		const kind = kindOf(line) || (KINDS.some(([, re]) => re.test(line)) ? null : postKind);
 		if (!kind) return;
 		const ms = mentions(line);
 		if (!ms.length) return;
