@@ -1,3 +1,4 @@
+import { backfillTick } from "./sport-backfill.js";
 function cleanEdition(story) {
   if (!story.id?.startsWith("ukraine-daily-")) return story;
   for (const t of Object.values(story.translations || {})) {
@@ -523,6 +524,32 @@ async function writeLong(env, x) {
 }
 
 const LICENSE = /^(cc0|public domain|pd[- ]|cc by(-sa)? [0-9])/i;
+async function geminiRaw(env, body) {
+  for (let i = 0; i < 2; i++) {
+    await paceGemini();
+    const r = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI + ":generateContent",
+      {
+        method: "POST",
+        headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(30000),
+      },
+    ).catch(() => null);
+    if (!r) return null;
+    if (r.status === 429) {
+      console.log("gemini 429 (sport)");
+      if (i === 0) {
+        await new Promise((ok) => setTimeout(ok, 30000));
+        continue;
+      }
+      return "quota";
+    }
+    if (!r.ok) return null;
+    return ((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+  }
+  return "quota";
+}
 async function geminiText(env, system, user, max = 40) {
   await paceGemini();
   const r = await fetch(
@@ -564,6 +591,9 @@ async function pickImage(env, x) {
     .replace(/\s+/g, " ")
     .trim();
   if (query.length < 4 || query.length > 60) return null;
+  return commonsImage(query, x);
+}
+async function commonsImage(query, x) {
   const api =
     "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=" +
     encodeURIComponent(query + " filetype:bitmap") +
@@ -623,7 +653,7 @@ async function pickImage(env, x) {
 async function enrich(env, budget = 40) {
   if (!env.GEMINI_API_KEY) return 0;
   const { results } = await env.DB.prepare(
-    "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<3) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) ORDER BY ts DESC LIMIT 12",
+    "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<3) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) AND json_extract(data,'$.bf') IS NULL ORDER BY ts DESC LIMIT 12",
   ).all();
   let done = 0;
   for (const row of results) {
@@ -948,7 +978,7 @@ export default {
           /\/article\/(brief-\d+-\d+)/,
         )?.[1] || "";
       const { results } = await env.DB.prepare(
-        "SELECT data FROM briefs WHERE id IN (SELECT id FROM briefs ORDER BY ts DESC LIMIT 450) OR id=? ORDER BY ts DESC",
+        "SELECT data FROM briefs WHERE id IN (SELECT id FROM briefs ORDER BY ts DESC LIMIT 450) OR id=? OR (json_extract(data,'$.bf')=1 AND json_extract(data,'$.long') IS NOT NULL) ORDER BY ts DESC",
       )
         .bind(id)
         .all();
@@ -977,7 +1007,13 @@ export class NewsClock {
     this.ctx = ctx;
     this.env = env;
   }
-  async fetch() {
+  async fetch(req) {
+    if (new URL(req.url).pathname === "/sport") {
+      await this.ctx.storage.put("mode", "sport");
+      if ((await this.ctx.storage.get("done")) !== true && (await this.ctx.storage.getAlarm()) === null)
+        await this.ctx.storage.setAlarm(Date.now() + 1000);
+      return Response.json({ sport: true });
+    }
     if ((await this.ctx.storage.getAlarm()) === null)
       await this.ctx.storage.setAlarm(Date.now() + 1000);
     return Response.json({
@@ -985,6 +1021,22 @@ export class NewsClock {
     });
   }
   async alarm() {
+    if ((await this.ctx.storage.get("mode")) === "sport") {
+      await this.ctx.storage.setAlarm(Date.now() + 60000);
+      const left = await backfillTick(this.env, { sourceText, commonsImage, gemini: (b) => geminiRaw(this.env, b) }).catch((e) => {
+        console.error("sport backfill", e.name, e.message);
+        return 1;
+      });
+      if (left === 0) {
+        await this.ctx.storage.put("done", true);
+        await this.ctx.storage.deleteAlarm();
+      }
+      return;
+    }
+    if (!(await this.ctx.storage.get("sportStarted"))) {
+      await this.env.CLOCK.get(this.env.CLOCK.idFromName("sport-backfill")).fetch("https://clock/sport");
+      await this.ctx.storage.put("sportStarted", true);
+    }
     await this.ctx.storage.setAlarm(Date.now() + 300000);
     await run(this.env);
   }
