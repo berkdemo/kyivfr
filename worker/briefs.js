@@ -486,20 +486,112 @@ async function writeLong(env, x) {
   }
   return null;
 }
+
+const LICENSE = /^(cc0|public domain|pd[- ]|cc by(-sa)? [0-9])/i;
+async function geminiText(env, system, user, max = 40) {
+  const r = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+      GEMINI +
+      ":generateContent",
+    {
+      method: "POST",
+      headers: {
+        "x-goog-api-key": env.GEMINI_API_KEY,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: max },
+      }),
+      signal: AbortSignal.timeout(20000),
+    },
+  );
+  if (r.status === 429) return "quota";
+  if (!r.ok) return null;
+  return (
+    (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || ""
+  ).trim();
+}
+async function pickImage(env, x) {
+  const q = await geminiText(
+    env,
+    "You choose a stock photo for a news story. Reply with ONLY a plain English image search query of 2 to 5 words that names a generic visual subject (for example: cargo ship at sea, power transmission lines, city street at night, government building, soldiers training, wheat field). No personal names, no organisation names, no brands, no quotes, no punctuation.",
+    x.title + ". " + x.body.slice(0, 300),
+  );
+  if (q === "quota") return "quota";
+  const query = (q || "")
+    .replace(/[^A-Za-z ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (query.length < 4 || query.length > 60) return null;
+  const api =
+    "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=" +
+    encodeURIComponent(query + " filetype:bitmap") +
+    "&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1280";
+  const r = await fetch(api, {
+    headers: {
+      "user-agent": "KyivFrontlineBot/1.0 (https://thekyivfrontline.com)",
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) return null;
+  const pages = Object.values((await r.json()).query?.pages || {}).sort(
+    (a, b) => a.index - b.index,
+  );
+  for (const pg of pages) {
+    const i = pg.imageinfo?.[0],
+      m = i?.extmetadata || {};
+    if (
+      !i ||
+      i.mime !== "image/jpeg" ||
+      i.width < 1000 ||
+      i.width < i.height * 1.2
+    )
+      continue;
+    if (
+      /logo|coat of arms|flag|diagram|map|poster|screenshot|portrait|meme|wanted|stamp/i.test(
+        pg.title,
+      )
+    )
+      continue;
+    const lic = plain(m.LicenseShortName?.value || "");
+    if (!LICENSE.test(lic) || m.Restrictions?.value) continue;
+    if (/watermark/i.test(plain(m.ImageDescription?.value || "") + pg.title))
+      continue;
+    const artist =
+      plain(m.Artist?.value || "").slice(0, 60) || "Unknown author";
+    return {
+      url: i.thumburl,
+      name: artist + " / Wikimedia Commons (" + lic + ")",
+      link: i.descriptionurl,
+      alt: "Illustrative photo: " + query,
+    };
+  }
+  return null;
+}
 async function enrich(env) {
   if (!env.GEMINI_API_KEY) return 0;
   const { results } = await env.DB.prepare(
-    "SELECT id,data FROM briefs WHERE json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<2 ORDER BY ts DESC LIMIT 4",
+    "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<2) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) ORDER BY ts DESC LIMIT 3",
   ).all();
   let done = 0;
   for (const row of results) {
     const x = JSON.parse(row.data);
-    const out = await writeLong(env, x);
-    if (out === "quota") break;
-    if (out) {
-      x.long = out;
-      done++;
-    } else x.tried = (x.tried || 0) + 1;
+    if (!x.long && (x.tried || 0) < 2) {
+      const out = await writeLong(env, x);
+      if (out === "quota") break;
+      if (out) {
+        x.long = out;
+        done++;
+      } else x.tried = (x.tried || 0) + 1;
+    }
+    if (!x.img && (x.imgTried || 0) < 2) {
+      const img = await pickImage(env, x).catch(() => null);
+      if (img === "quota") break;
+      if (img) x.img = img;
+      else x.imgTried = (x.imgTried || 0) + 1;
+    }
     await env.DB.prepare("UPDATE briefs SET data=? WHERE id=?")
       .bind(JSON.stringify(x), row.id)
       .run();
@@ -627,9 +719,9 @@ function format(x, base, all = []) {
     kind: english && x.body.length >= 40 ? "Analysis" : "Brief",
     slot: "latest",
     topic: category,
-    image: p.image,
-    imageCredit: p.imageCredit,
-    alt: p.alt,
+    image: x.img?.url || p.image,
+    imageCredit: x.img ? { name: x.img.name, url: x.img.link } : p.imageCredit,
+    alt: x.img?.alt || p.alt,
     source: { name: x.name, url: x.url },
     translations: { en: t },
   };
