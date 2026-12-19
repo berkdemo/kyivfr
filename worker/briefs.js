@@ -63,6 +63,13 @@ const feeds = [
   ["bbc_turkce", "https://t.me/s/bbc_turkce", "War in Ukraine"],
   ["euronews_tr", "https://t.me/s/euronews_tr", "War in Ukraine"],
   ["ensonhaber", "https://t.me/s/ensonhaber", "War in Ukraine"],
+  ["TechCrunch", "https://techcrunch.com/feed/", "Technology"],
+  ["Breaking Defense", "https://breakingdefense.com/full-rss-feed/", "Defense"],
+  ["Kyiv Post", "https://www.kyivpost.com/feed"],
+  ["ESPN", "https://www.espn.com/espn/rss/news", "Sport"],
+  ["ESPN Tennis", "https://www.espn.com/espn/rss/tennis/news", "Sport"],
+  ["Sky Sports", "https://www.skysports.com/rss/12040", "Sport"],
+  ["Sky Sports Football", "https://www.skysports.com/rss/11095", "Sport"],
 ];
 
 const CTX = {
@@ -192,8 +199,9 @@ export function longBody(x, all) {
   if (out.length < 1000) out += "\n\nMore context. " + b[0] + " " + b[1];
   return out.length > 1500 ? parts.join("\n\n") : out;
 }
-const DAILY_LIMIT = 150,
-  PER_RUN = 25;
+const DAILY_LIMIT = 300,
+  PER_RUN = 40,
+  BATCH = 12;
 const hash = (s) => {
   let h = 2166136261;
   for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
@@ -519,7 +527,7 @@ async function geminiText(env, system, user, max = 40) {
 async function pickImage(env, x) {
   const q = await geminiText(
     env,
-    "You choose a neutral stock photo to sit next to a news story. Reply with ONLY a plain English image search query of 2 to 5 words naming a calm, generic visual subject: a place, building, landscape, weather, sky, sea, ship, port, road, bridge, power line, farm, city street, office, parliament building, hospital, stadium. NEVER choose soldiers, weapons, military vehicles, explosions, fire, damage, casualties, crowds, flags, maps, or any named person, organisation or brand. Do not name countries or cities. No quotes, no punctuation.",
+    "You choose a photo to illustrate a news story, searched on Wikimedia Commons. Reply with ONLY an English image search query of 2 to 6 words, letters and spaces only. Rules. 1) Military or defence stories: name a Ukrainian armed forces subject, such as Ukrainian soldiers, drone operator, air defence, tank, artillery or military vehicle, and include the word Ukraine. Never ask for casualties, bodies, wounded people, destroyed buildings or any graphic damage. 2) Stories that name countries, alliances or organisations (EU, NATO, UN, USA, Poland and so on): the query may name them, for example flag of the European Union, NATO headquarters Brussels, European Parliament building. 3) Stories about an individual named person (president, minister, official, private person): use the person's full name as the query so that a photo of that person is found. Never substitute their institution or place: no presidential office, parliament, government quarter, skyline or courthouse. 4) Everything else: a concrete generic subject that fits the story, such as port, power substation, apartment building, hospital, stadium, wheat field, ship, city street.",
     x.title + ". " + x.body.slice(0, 300),
   );
   if (q === "quota") return "quota";
@@ -529,7 +537,7 @@ async function pickImage(env, x) {
     .trim();
   if (query.length < 4 || query.length > 60) return null;
   const api =
-    "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=" +
+    "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=" +
     encodeURIComponent(query + " filetype:bitmap") +
     "&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1280";
   const r = await fetch(api, {
@@ -542,6 +550,16 @@ async function pickImage(env, x) {
   const pages = Object.values((await r.json()).query?.pages || {}).sort(
     (a, b) => a.index - b.index,
   );
+  const geo =
+    /territor|border|occupied|frontline|front line|region|annex|geograph|\bmap\b/i.test(
+      x.title + " " + x.body,
+    );
+  if (/ukrain/i.test(query))
+    pages.sort(
+      (a, b) =>
+        (/ukrain/i.test(a.title) ? 0 : 1) - (/ukrain/i.test(b.title) ? 0 : 1) ||
+        a.index - b.index,
+    );
   for (const pg of pages) {
     const i = pg.imageinfo?.[0],
       m = i?.extmetadata || {};
@@ -553,11 +571,12 @@ async function pickImage(env, x) {
     )
       continue;
     if (
-      /logo|coat of arms|flag|diagram|map|poster|screenshot|portrait|meme|wanted|stamp/i.test(
+      /logo|coat of arms|diagram|poster|screenshot|meme|wanted|stamp|corpse|bodies|casualt|massacre|gore|wounded/i.test(
         pg.title,
       )
     )
       continue;
+    if (!geo && /\bmap\b/i.test(pg.title)) continue;
     const lic = plain(m.LicenseShortName?.value || "");
     if (!LICENSE.test(lic) || m.Restrictions?.value) continue;
     if (/watermark/i.test(plain(m.ImageDescription?.value || "") + pg.title))
@@ -576,7 +595,7 @@ async function pickImage(env, x) {
 async function enrich(env) {
   if (!env.GEMINI_API_KEY) return 0;
   const { results } = await env.DB.prepare(
-    "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<2) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) ORDER BY ts DESC LIMIT 3",
+    "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<2) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) ORDER BY ts DESC LIMIT 4",
   ).all();
   let done = 0;
   for (const row of results) {
@@ -604,10 +623,11 @@ async function enrich(env) {
 }
 async function run(env) {
   const db = env.DB;
-  const slot = Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / 16);
+  const slot =
+    Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / BATCH);
   const results = await Promise.all(
     feeds.map(async ([name, url], i) => {
-      if (Math.floor(i / 16) !== slot)
+      if (Math.floor(i / BATCH) !== slot)
         return { name, items: [], skipped: true };
       try {
         const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
@@ -642,12 +662,12 @@ async function run(env) {
     if (batch.length >= Math.min(PER_RUN, DAILY_LIMIT - todayCount)) break;
     if (
       x.ts > now ||
-      now - x.ts > 21600000 ||
+      now - x.ts > 86400000 ||
       keys.some((k) => similar(k, x.key))
     )
       continue;
     if (x.lang !== "en") {
-      if (translated >= 8) continue;
+      if (translated >= 5) continue;
       translated++;
       const title = await toEnglish(env, x.title, x.lang),
         body = await toEnglish(env, x.body, x.lang);
