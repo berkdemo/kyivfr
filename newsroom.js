@@ -76,6 +76,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 })
 function updateSections(){
  const bar=document.querySelector('nav div'), toggle=el('uaToggle')
+ if(toggle)toggle.textContent=toggle.textContent.replace(/\s*▾/,'')
  for(const root of [bar,menu]){
   for(const a of root.querySelectorAll('a')){
    const path=decodeURIComponent(a.getAttribute('href')||'').toLowerCase()
@@ -93,36 +94,44 @@ function updateSections(){
  if(location.pathname.replace(/\/$/,'')==='/section/sport')sportPage()
 }
 function sportPage(){
- const l=(en,tr,uk)=>lang==='uk'?uk:lang==='tr'?tr:en
- const box=document.createElement('section')
- box.className='sportdesk'
- const league=l('Ukrainian Premier League','Ukrayna Premier Ligi','Українська Прем’єр-ліга')
- const athletes=l('Ukrainian athletes & teams','Ukraynalı sporcular ve takımlar','Українські спортсмени та команди')
- const labels={
-  12417:['Referee Maksym Kozyriatskyi ends his UPL career in Rivne','Hakem Maksım Kozıryatskıy Premier Lig kariyerini Rivne’de noktaladı'],
-  12415:['Voting opens for December’s UPL player and coach of the month','Aralık ayının futbolcusu ve teknik direktörü için oylama başladı'],
-  12412:['Obolon’s Oleh Slobodian sets league record with two quick penalties against Epitsentr','Obolon’dan Oleh Slobodyan, Epitsentr karşısında iki penaltı golüyle lig rekoru kırdı'],
-  12410:['Veres takes player and coach awards in matchweek 16','16. haftanın oyuncu ve teknik direktör ödülleri Veres’e gitti'],
-  12409:['Seven Premier League clubs learn their Ukrainian Cup quarter-final opponents','Yedi Premier Lig takımının Ukrayna Kupası çeyrek finalindeki rakipleri belli oldu'],
-  12408:['Matchweek 16 in numbers','Rakamlarla 16. hafta'],
-  12407:['Karpaty and Kryvbas draw for the first time in 14 years','Karpatı ile Krıvbas 14 yıl sonra ilk kez berabere kaldı']
- }
- box.innerHTML='<div><h2>'+league+'</h2><a class="fixture" href="https://upl.ua/ua/tournaments/games">'+l('Fixtures & results','Fikstür ve sonuçlar','Розклад і результати')+' ↗</a><div data-league></div></div><div><h2>'+athletes+'</h2><div data-athletes></div></div>'
  const page=main.querySelector('.page')
- page.replaceChildren(page.querySelector('h1'),box)
- const sport=latest.filter(s=>s.desk==='Sport'||s.topicKey==='Sport')
- if(sport.length)page.insertAdjacentHTML('beforeend',rows(sport))
- for(const [k,url] of [['league','https://upl.ua/ua/news'],['athletes','https://www.ukrinform.net/rubric-sports']]){
-  box.querySelector('[data-'+k+']').innerHTML='<a class="sportlink" href="'+url+'">'+(k==='league'?'UPL':'Ukrinform')+' ↗</a>'
+ if(!page)return
+ page.classList.add('sp')
+ const labels={
+  12417:'Referee Maksym Kozyriatskyi ends his UPL career in Rivne',
+  12415:'Voting opens for December’s UPL player and coach of the month',
+  12412:'Obolon’s Oleh Slobodian sets league record with two quick penalties against Epitsentr',
+  12410:'Veres takes player and coach awards in matchweek 16',
+  12409:'Seven Premier League clubs learn their Ukrainian Cup quarter-final opponents',
+  12408:'Matchweek 16 in numbers',
+  12407:'Karpaty and Kryvbas draw for the first time in 14 years'
  }
- fetch('/data/sport.json',{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(data=>{
-  for(const key of ['league','athletes']){
-   if(!data[key]?.length)continue
-   box.querySelector('[data-'+key+']').innerHTML=data[key].map(x=>{
-    const text=lang!=='uk'&&labels[x.id]?labels[x.id][lang==='tr'?1:0]:x.title
-    const date=new Date(x.date+'T12:00:00Z').toLocaleDateString(lang==='en'?'en-GB':lang,{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Kyiv'})
-    return '<a class="sportlink" href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer"><small>'+date+' · '+(key==='league'?'UPL · UA':'Ukrinform · EN')+' ↗</small>'+esc(text)+'</a>'
-   }).join('')
-  }
- }).catch(()=>{})
+ const fmt=d=>{const t=new Date(d+(d.length<11?'T12:00:00Z':''));const h=(Date.now()-t)/36e5;return h<24&&d.length>10?Math.max(1,Math.round(h))+'h':t.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/Kyiv'})}
+ const ph=['pitch','navy','crimson','gold','slate']
+ const thumb=(x,i)=>x.img?'<img src="'+x.img+'" alt="" loading="lazy">':'<div class="sp-ph sp-ph-'+ph[i%ph.length]+'"><span>'+esc(x.badge)+'</span></div>'
+ const card=(x,i,cls)=>'<a class="sp-card '+(cls||'')+'" href="'+x.url+'"'+(x.ext?' target="_blank" rel="noopener noreferrer"':'')+'>'+thumb(x,i)+'<b>'+esc(x.title)+'</b>'+(x.deck&&cls==='sp-lead'?'<p>'+esc(x.deck)+'</p>':'')+'<small><span>'+esc(x.tag)+'</span> · '+x.when+'</small></a>'
+ const text=x=>'<a class="sp-text" href="'+x.url+'"'+(x.ext?' target="_blank" rel="noopener noreferrer"':'')+'><b>'+esc(x.title)+'</b><small><span>'+esc(x.tag)+'</span> · '+x.when+'</small></a>'
+ const sub='<nav class="sp-sub"><a href="/section/sport" aria-current="page">Home</a><a href="#sp-football">Football</a><a href="#sp-upl">Ukrainian Premier League</a><a href="#sp-athletes">Athletes</a><a href="https://upl.ua/ua/tournaments/games" target="_blank" rel="noopener noreferrer">Scores &amp; Fixtures</a></nav>'
+ page.innerHTML='<div class="sp-banner"><h1>SPORT</h1></div>'+sub+'<div class="sp-body"><p class="sp-loading">Loading sport news…</p></div>'
+ const own=latest.filter(s=>s.desk==='Sport'||s.topicKey==='Sport').map(s=>({title:s.rawTitle||s.original?.title||'',deck:s.original?.deck||'',url:href(s),img:s.image?(s.image.src||s.image.url||s.image):null,tag:s.topic||'Sport',badge:'Sport',when:fmt(s.publishedAt)}))
+ const done=data=>{
+  const league=(data.league||[]).map(x=>({title:labels[x.id]||x.title,url:x.url,ext:true,tag:'Ukrainian Premier League',badge:'UPL',when:fmt(x.date),date:x.date}))
+  const ath=(data.athletes||[]).map(x=>({title:x.title,url:x.url,ext:true,tag:'Ukraine Sport',badge:'UA Sport',when:fmt(x.date),date:x.date}))
+  const mix=[];for(let i=0;i<Math.max(league.length,ath.length);i++){if(ath[i])mix.push(ath[i]);if(league[i])mix.push(league[i])}
+  const all=[...own,...mix].filter(x=>typeof x.img==='string'||x.img==null)
+  if(!all.length){page.querySelector('.sp-body').innerHTML='<p class="sp-loading">No sport stories right now.</p>';return}
+  const take=n=>all.splice(0,n)
+  const lead=take(1),mid=take(2),side=take(4),row=take(5),more=take(7)
+  let h='<section class="sp-top">'+lead.map((x,i)=>card(x,i,'sp-lead')).join('')+'<div class="sp-mid">'+mid.map((x,i)=>card(x,i+1)).join('')+'</div><div class="sp-side">'+side.map(text).join('')+'</div></section>'
+  if(row.length)h+='<section class="sp-row">'+row.map((x,i)=>card(x,i+3)).join('')+'</section>'
+  if(more.length)h+='<h2 class="sp-h" id="sp-football">More sports news</h2><section class="sp-more">'+card(more[0],2,'sp-lead')+'<div class="sp-grid">'+more.slice(1).map((x,i)=>card(x,i+4)).join('')+'</div></section>'
+  if(all.length)h+='<h2 class="sp-h">More news &amp; analysis</h2><section class="sp-list">'+all.map(text).join('')+'</section>'
+  h+='<h2 class="sp-h" id="sp-upl">Things you need to know</h2><section class="sp-know">'
+   +[['https://upl.ua/ua/tournaments/games','Ukrainian Premier League scores & fixtures','UPL','pitch'],['https://upl.ua/ua/news','Latest from the Ukrainian Premier League','UPL','navy'],['https://www.ukrinform.net/rubric-sports','Ukrainian athletes and teams abroad','UA Sport','crimson'],['https://t.me/thekyivfrontline','Get sport headlines on Telegram','Telegram','gold']]
+     .map(([u,t,b,c])=>'<a class="sp-card" id="'+(b==='UA Sport'?'sp-athletes':'')+'" href="'+u+'" target="_blank" rel="noopener noreferrer"><div class="sp-ph sp-ph-'+c+'"><span>'+b+'</span></div><b>'+t+'</b></a>').join('')+'</section>'
+  h+='<h2 class="sp-h">Find us here</h2><section class="sp-social"><a href="https://t.me/thekyivfrontline" target="_blank" rel="noopener noreferrer"><i class="tg"><svg viewBox="0 0 24 24"><path d="M21.8 4.2 2.9 11.4c-.8.3-.8.8-.1 1l4.6 1.4 1.8 5.6c.2.6.6.7 1 .4l2.6-2.1 4.8 3.5c.6.4 1.1.2 1.2-.6l2.8-14.2c.2-1-.4-1.5-1.2-1.2z"/></svg></i>Telegram</a><a href="https://x.com/kyivfrontline" target="_blank" rel="noopener noreferrer"><i class="x"><svg viewBox="0 0 24 24"><path d="M14.6 10.4 21.9 2h-1.7l-6.4 7.1L8.6 2H2.2l7.7 10.7L2.2 22h1.7l6.8-7.6 5.4 7.6h6.4z"/></svg></i>X</a><a href="/rss.xml"><i class="rss"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" fill="none" stroke="#fff" stroke-width="2.4"/></svg></i>RSS</a></section>'
+  h+='<div class="sp-findmore"><span>Find out more</span><a href="/about">About us</a><a href="/contact">Send a tip</a></div>'
+  page.querySelector('.sp-body').innerHTML=h
+ }
+ fetch('/data/sport.json',{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(done).catch(()=>done({}))
 }
