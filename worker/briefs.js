@@ -199,7 +199,7 @@ export function longBody(x, all) {
   if (out.length < 1000) out += "\n\nMore context. " + b[0] + " " + b[1];
   return out.length > 1500 ? parts.join("\n\n") : out;
 }
-const DAILY_LIMIT = 300,
+const DAILY_LIMIT = 360,
   PER_RUN = 40,
   BATCH = 12;
 const hash = (s) => {
@@ -368,7 +368,7 @@ export function parse(xml, index) {
         .replace(/^[^\p{L}\d"“'‘]+/u, "")
         .replace(/\s+([.,!?;:])/g, "$1");
       const bad =
-        /(https?:|t\.me|@[a-z]|підпис|підписатися|abone|subscribe|join us|donate|реклама)/i;
+        /(https?:|t\.me|@[a-z]|\bWEB\b|facebook|youtube|instagram|підпис|підписатися|abone|subscribe|join us|donate|реклама)/i;
       if (!title || bad.test(title)) continue;
       add(
         title,
@@ -385,7 +385,17 @@ export function parse(xml, index) {
       const tag = (k) =>
         plain(part.split("<" + k + ">")[1]?.split("</" + k + ">")[0] || "");
       const body = tag("description") || tag("content:encoded");
-      const excerpt = body.match(/^.{30,215}?[.!?](?=\s|$)/u)?.[0] || "";
+      const ABBR =
+        /(?:\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Ms|Dr|St|No|vs|Gen|Col|Lt|Sgt|Gov|Sen|Rep|Inc|Ltd|Corp)|\b[A-Z]|\d)\.$/;
+      let excerpt = "";
+      for (const m of body.matchAll(/[.!?](?=\s|$)/gu)) {
+        const cut = body.slice(0, m.index + 1);
+        if (cut.length > 400) break;
+        if (cut.length >= 30 && !ABBR.test(cut)) {
+          excerpt = cut;
+          if (cut.length >= 90) break;
+        }
+      }
       if (excerpt) add(tag("title"), excerpt, tag("link"), tag("pubDate"));
     }
   return out.filter((x) => x.body.length >= 20 && norm(x.body) !== x.key);
@@ -439,7 +449,7 @@ async function sourceText(x) {
 }
 async function writeLong(env, x) {
   const src = await sourceText(x);
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const r = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/" +
         GEMINI +
@@ -459,7 +469,7 @@ async function writeLong(env, x) {
                 {
                   text:
                     (attempt
-                      ? "Your previous text was too short. Write between 1100 and 1400 characters.\n"
+                      ? "Your previous answer did not follow the rules. Write three paragraphs, 1100 to 1400 characters in total, never naming any outlet, channel or website.\n"
                       : "") +
                     "SOURCE:\n" +
                     src,
@@ -467,7 +477,7 @@ async function writeLong(env, x) {
               ],
             },
           ],
-          generationConfig: { temperature: 0.6, maxOutputTokens: 800 },
+          generationConfig: { temperature: 0.6, maxOutputTokens: 1024 },
         }),
         signal: AbortSignal.timeout(25000),
       },
@@ -485,8 +495,8 @@ async function writeLong(env, x) {
     const parts = t.split(/\n\n/).filter(Boolean);
     const lowName = x.name.toLowerCase().replace(/_/g, " ");
     if (
-      t.length >= 1000 &&
-      t.length <= 1500 &&
+      t.length >= 750 &&
+      t.length <= 1900 &&
       parts.length >= 2 &&
       parts.length <= 5 &&
       !/https?:|www\.|according to|reportedly/i.test(t) &&
@@ -595,12 +605,12 @@ async function pickImage(env, x) {
 async function enrich(env) {
   if (!env.GEMINI_API_KEY) return 0;
   const { results } = await env.DB.prepare(
-    "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<2) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) ORDER BY ts DESC LIMIT 4",
+    "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<3) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) ORDER BY ts DESC LIMIT 9",
   ).all();
   let done = 0;
   for (const row of results) {
     const x = JSON.parse(row.data);
-    if (!x.long && (x.tried || 0) < 2) {
+    if (!x.long && (x.tried || 0) < 3) {
       const out = await writeLong(env, x);
       if (out === "quota") break;
       if (out) {
@@ -909,7 +919,11 @@ export default {
         (() => {
           const all = results
             .map((r) => JSON.parse(r.data))
-            .filter((x) => !/[\u0400-\u04ff]|[ğışĞİŞ]/.test(x.title + x.body));
+            .filter(
+              (x) =>
+                x.long &&
+                !/[\u0400-\u04ff]|[ğışĞİŞ]/.test(x.title + x.body),
+            );
           return [...all.map((x) => format(x, base, all)), ...base];
         })(),
         { headers: { "Cache-Control": "no-store" } },
