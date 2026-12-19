@@ -459,7 +459,7 @@ async function writeLong(env, x) {
                 {
                   text:
                     (attempt
-                      ? "Your previous text was too short. Write between 1100 and 1450 characters.\n"
+                      ? "Your previous text was too short. Write between 1100 and 1400 characters.\n"
                       : "") +
                     "SOURCE:\n" +
                     src,
@@ -485,8 +485,8 @@ async function writeLong(env, x) {
     const parts = t.split(/\n\n/).filter(Boolean);
     const lowName = x.name.toLowerCase().replace(/_/g, " ");
     if (
-      t.length >= 900 &&
-      t.length <= 1800 &&
+      t.length >= 1000 &&
+      t.length <= 1500 &&
       parts.length >= 2 &&
       parts.length <= 5 &&
       !/https?:|www\.|according to|reportedly/i.test(t) &&
