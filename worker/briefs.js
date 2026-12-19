@@ -278,7 +278,13 @@ export function parse(xml, index) {
       )
     )
       return;
-    if (/[\u0400-\u04ff]|[ğışĞİŞ]/.test(title + body)) return;
+    const lang = /[ыэъё]/i.test(title + body)
+      ? "ru"
+      : /[\u0400-\u04ff]/.test(title + body)
+        ? "uk"
+        : /[ğışĞİŞ]/.test(title + body)
+          ? "tr"
+          : "en";
     if (
       /sponsored|advertorial|casino|subscribe now|реклама|розіграш/i.test(
         title + body,
@@ -299,6 +305,8 @@ export function parse(xml, index) {
       name,
       url,
       title,
+      lang,
+      forcedDesk: forced,
       ts,
       body,
       desk: forced || desk(title + " " + body),
@@ -380,6 +388,23 @@ function similar(a, b) {
       Math.max(4, 0.76 * Math.max(A.size, B.size))
   );
 }
+
+const FOREIGN = /[\u0400-\u04ff]|[ğışĞİŞ]/;
+async function toEnglish(env, text, lang) {
+  if (!FOREIGN.test(text)) return text;
+  try {
+    const r = await env.AI.run("@cf/meta/m2m100-1.2b", {
+      text,
+      source_lang: lang,
+      target_lang: "en",
+    });
+    const out = (r.translated_text || "").replace(/\s+/g, " ").trim();
+    return out.length >= 10 && !FOREIGN.test(out) ? out : null;
+  } catch (e) {
+    console.error("translate", e.name);
+    return null;
+  }
+}
 async function run(env) {
   const db = env.DB;
   const slot = Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / 20);
@@ -415,6 +440,7 @@ async function run(env) {
     ordered = [];
   for (let i = 0; queues.some((q) => i < q.length); i++)
     for (const q of queues) if (i < q.length) ordered.push(q[i]);
+  let translated = 0;
   for (const x of ordered) {
     if (batch.length >= Math.min(PER_RUN, DAILY_LIMIT - todayCount)) break;
     if (
@@ -423,6 +449,18 @@ async function run(env) {
       keys.some((k) => similar(k, x.key))
     )
       continue;
+    if (x.lang !== "en") {
+      if (translated >= 12) continue;
+      translated++;
+      const title = await toEnglish(env, x.title, x.lang),
+        body = await toEnglish(env, x.body, x.lang);
+      if (!title || !body || title.length < 20) continue;
+      x.title = title;
+      x.body = body;
+      x.key = norm(title);
+      x.desk = x.forcedDesk || desk(title + " " + body);
+      if (keys.some((k) => similar(k, x.key))) continue;
+    }
     keys.push(x.key);
     batch.push(
       db
