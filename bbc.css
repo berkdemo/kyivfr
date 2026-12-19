@@ -152,3 +152,7 @@ nav .sectionbar,nav .sectionbar>span{align-items:center!important}
 nav .sectionbar #uaToggle,nav .sectionbar a{padding-top:16px!important;padding-bottom:16px!important;margin:0!important;line-height:1!important;vertical-align:middle}
 nav .sectionbar a,nav .sectionbar #uaToggle{border:0!important;border-bottom:4px solid transparent!important;box-shadow:none!important;height:auto!important;min-height:0!important;display:inline-block!important}
 nav .sectionbar a.active,nav .sectionbar a[aria-current="page"]{border-bottom-color:var(--bbc-ink)!important}
+
+/* Map: no source note, no warning-triangle markers */
+.mapnote,.radar .mapnote{display:none!important}
+.tkf-civil-alarm,.maplibregl-marker.tkf-civil-alarm{display:none!important}
