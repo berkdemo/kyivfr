@@ -15,3 +15,5 @@ class_name = "NewsClock"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["NewsClock"]
+[ai]
+binding = "AI"
