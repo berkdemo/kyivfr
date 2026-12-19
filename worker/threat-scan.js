@@ -1,4 +1,4 @@
-// Cloudflare Worker: every 5 minutes read the PUBLIC web pages of Telegram channels (t.me/s/<channel>),
+// Cloudflare Worker: every 3 minutes read the PUBLIC web pages of Telegram channels (t.me/s/<channel>),
 // turn explicit place/oblast mentions into ESTIMATED markers and serve them at /api/threats.
 // No Telegram login, no VPS, no AI. Monitor only channels you may republish from.
 import { dedupe, parseChannelPage, parseThreats } from "../services/radar/threat-parser.mjs";
