@@ -253,7 +253,7 @@ function desk(s) {
     s,
   )
     ? "War in Ukraine"
-    : "Culture";
+    : "War in Ukraine";
 }
 export function parse(xml, index) {
   const [name, feed, forced] = feeds[index],
@@ -516,7 +516,7 @@ async function geminiText(env, system, user, max = 40) {
 async function pickImage(env, x) {
   const q = await geminiText(
     env,
-    "You choose a stock photo for a news story. Reply with ONLY a plain English image search query of 2 to 5 words that names a generic visual subject (for example: cargo ship at sea, power transmission lines, city street at night, government building, soldiers training, wheat field). No personal names, no organisation names, no brands, no quotes, no punctuation.",
+    "You choose a neutral stock photo to sit next to a news story. Reply with ONLY a plain English image search query of 2 to 5 words naming a calm, generic visual subject: a place, building, landscape, weather, sky, sea, ship, port, road, bridge, power line, farm, city street, office, parliament building, hospital, stadium. NEVER choose soldiers, weapons, military vehicles, explosions, fire, damage, casualties, crowds, flags, maps, or any named person, organisation or brand. Do not name countries or cities. No quotes, no punctuation.",
     x.title + ". " + x.body.slice(0, 300),
   );
   if (q === "quota") return "quota";
