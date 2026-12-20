@@ -40,6 +40,8 @@ function stageSite() {
 		cfg.radarApiBase = radarBase;
 		fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
 	}
+	// The Black Sea desk was replaced by Technology; send old links to the war desk.
+	fs.writeFileSync(out + "/_redirects", "/section/black-sea /section/war-in-ukraine 301\n");
 	for (const key of ["power", "threats", "ukraine-pulse"])
 		if (read(key)?.demo) throw Error("Test data cannot be published");
 	for (const file of ["alerts-demo.json", "threats-demo.json"])
