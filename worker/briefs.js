@@ -430,6 +430,55 @@ async function toEnglish(env, text, lang) {
 
 const GEMINI = "gemini-flash-lite-latest";
 let lastGemini = 0;
+let geminiBlockedUntil = 0;
+const CF_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct";
+// Returns the model's text, "quota" when no model can answer right now, or null on failure.
+export async function llm(env, system, user, { json = false, max = 900, temperature = 0.5 } = {}) {
+  if (env.GEMINI_API_KEY && Date.now() > geminiBlockedUntil) {
+    await paceGemini();
+    const r = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI + ":generateContent",
+      {
+        method: "POST",
+        headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text: user }] }],
+          generationConfig: { temperature, maxOutputTokens: max, ...(json ? { responseMimeType: "application/json" } : {}) },
+        }),
+        signal: AbortSignal.timeout(30000),
+      },
+    ).catch(() => null);
+    if (r?.ok)
+      return ((await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+    if (r?.status === 429) {
+      const msg = await r.text();
+      // Daily free quota: skip Gemini until it resets (midnight Pacific, about 08:00 UTC).
+      if (/quota/i.test(msg)) {
+        const d = new Date();
+        d.setUTCHours(8, 5, 0, 0);
+        if (d.getTime() < Date.now()) d.setUTCDate(d.getUTCDate() + 1);
+        geminiBlockedUntil = d.getTime();
+        console.log("gemini daily quota used, switching to Workers AI until", d.toISOString());
+      } else geminiBlockedUntil = Date.now() + 60000;
+    }
+  }
+  try {
+    const out = await env.AI.run(CF_MODEL, {
+      messages: [
+        { role: "system", content: system + (json ? " Reply with a single JSON object and nothing else." : "") },
+        { role: "user", content: user },
+      ],
+      max_tokens: max,
+      temperature,
+    });
+    const t = typeof out.response === "string" ? out.response : JSON.stringify(out.response || "");
+    return t.trim() || null;
+  } catch (e) {
+    console.log("workers ai", e.message?.slice(0, 160));
+    return /limit|quota|neuron|4006|429/i.test(e.message || "") ? "quota" : null;
+  }
+}
 async function paceGemini() {
   const wait = lastGemini + 6500 - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -457,51 +506,19 @@ async function sourceText(x) {
 async function writeLong(env, x) {
   const src = await sourceText(x);
   for (let attempt = 0; attempt < 3; attempt++) {
-    await paceGemini();
-    const r = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" +
-        GEMINI +
-        ":generateContent",
-      {
-        method: "POST",
-        headers: {
-          "x-goog-api-key": env.GEMINI_API_KEY,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: PROMPT }] },
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text:
-                    (attempt
-                      ? "Your previous answer did not follow the rules. Write three paragraphs, 1100 to 1400 characters in total, never naming any outlet, channel or website.\n"
-                      : "") +
-                    "SOURCE:\n" +
-                    src,
-                },
-              ],
-            },
-          ],
-          generationConfig: { temperature: 0.6, maxOutputTokens: 1024 },
-        }),
-        signal: AbortSignal.timeout(25000),
-      },
+    const raw = await llm(
+      env,
+      PROMPT,
+      (attempt
+        ? "Your previous answer did not follow the rules. Write three paragraphs, 1100 to 1400 characters in total, in English, never naming any outlet, channel or website.\n"
+        : "") +
+        "SOURCE:\n" +
+        src,
+      { max: 1024, temperature: 0.6 },
     );
-    if (r.status === 429) {
-      console.log("gemini 429 (text)", await r.text().then((x) => x.slice(0, 200)));
-      if (attempt < 2) {
-        await new Promise((ok) => setTimeout(ok, 30000));
-        continue;
-      }
-      return "quota";
-    }
-    if (!r.ok) return null;
-    const t = (
-      (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || ""
-    )
+    if (raw === "quota") return "quota";
+    if (!raw) continue;
+    const t = raw
       .replace(/[*#_`]/g, "")
       .replace(/\r/g, "")
       .replace(/[ \t]+\n/g, "\n")
@@ -551,6 +568,9 @@ async function geminiRaw(env, body) {
   return "quota";
 }
 async function geminiText(env, system, user, max = 40) {
+  return llm(env, system, user, { max, temperature: 0.2 });
+}
+async function geminiTextOld(env, system, user, max = 40) {
   await paceGemini();
   const r = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/" +
@@ -651,7 +671,6 @@ async function commonsImage(query, x) {
   return null;
 }
 async function enrich(env, budget = 40) {
-  if (!env.GEMINI_API_KEY) return 0;
   const { results } = await env.DB.prepare(
     "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<3) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) AND json_extract(data,'$.bf') IS NULL ORDER BY ts DESC LIMIT 12",
   ).all();
@@ -828,6 +847,34 @@ function format(x, base, all = []) {
     translations: { en: t },
   };
 }
+// The day's top story, chosen by rules: how many outlets carry the same story,
+// how serious the desk and wording are, how fresh it is, and that it has a real photo.
+const DESK_WEIGHT = {
+  "War in Ukraine": 3, Defense: 2.5, Diplomacy: 2.5, Energy: 2, Kyiv: 2, Economy: 1.5,
+  Technology: 1, Culture: 0.5, Sport: -99,
+};
+const BIG =
+  /killed|dead|dies|death toll|massive|ballistic|missile|ceasefire|peace (talks|deal|plan)|summit|sanction|zelensk|putin|trump|nato|european union|\beu\b|blackout|nuclear|captured|liberat|offensive|record/i;
+function pickHero(stories, raw) {
+  const now = Date.now();
+  const words = (t) => new Set(norm(t).split(" ").filter((w) => w.length > 4));
+  const recent = raw.filter((y) => now - y.ts < 30 * 3600000).map((y) => words(y.title));
+  let best = null, bestScore = -Infinity;
+  for (const s of stories) {
+    const age = (now - Date.parse(s.publishedAt)) / 3600000;
+    if (age > 18 || !/^https?:/.test(s.image) || s.desk === "Sport") continue;
+    const w = words(s.translations.en.title);
+    const coverage = recent.filter((r) => [...w].filter((x) => r.has(x)).length >= 3).length - 1;
+    const text = s.translations.en.title + " " + s.translations.en.deck;
+    const score =
+      (DESK_WEIGHT[s.desk] ?? 1) + 1.5 * Math.min(coverage, 6) + (BIG.test(text) ? 2 : 0) - 0.2 * age;
+    if (score > bestScore) {
+      bestScore = score;
+      best = s;
+    }
+  }
+  return best;
+}
 export async function sportFeed() {
   const sources = [
     "https://upl.ua/ua/news",
@@ -984,14 +1031,17 @@ export default {
         .all();
       return Response.json(
         (() => {
-          const all = results
-            .map((r) => JSON.parse(r.data))
-            .filter(
-              (x) =>
-                x.long &&
-                !/[\u0400-\u04ff]|[ğışĞİŞ]/.test(x.title + x.body),
-            );
-          return [...all.map((x) => format(x, base, all)), ...base];
+          const raw = results.map((r) => JSON.parse(r.data));
+          const all = raw.filter(
+            (x) => x.long && !/[\u0400-\u04ff]|[ğışĞİŞ]/.test(x.title + x.body),
+          );
+          const out = all.map((x) => format(x, base, all));
+          const hero = pickHero(out, raw);
+          if (hero) {
+            hero.slot = "hero";
+            for (const b of base) if (b.slot === "hero") b.slot = "standard";
+          }
+          return [...out, ...base];
         })(),
         { headers: { "Cache-Control": "no-store" } },
       );
@@ -1010,7 +1060,7 @@ export class NewsClock {
   async fetch(req) {
     if (new URL(req.url).pathname === "/sport") {
       await this.ctx.storage.put("mode", "sport");
-      if ((await this.ctx.storage.get("done")) !== true && (await this.ctx.storage.getAlarm()) === null)
+      if ((await this.ctx.storage.getAlarm()) === null)
         await this.ctx.storage.setAlarm(Date.now() + 1000);
       return Response.json({ sport: true });
     }
@@ -1023,7 +1073,7 @@ export class NewsClock {
   async alarm() {
     if ((await this.ctx.storage.get("mode")) === "sport") {
       await this.ctx.storage.setAlarm(Date.now() + 60000);
-      const left = await backfillTick(this.env, { sourceText, commonsImage, gemini: (b) => geminiRaw(this.env, b) }).catch((e) => {
+      const left = await backfillTick(this.env, { sourceText, commonsImage, llm: (sys, user, o) => llm(this.env, sys, user, o) }).catch((e) => {
         console.error("sport backfill", e.name, e.message);
         return 1;
       });
@@ -1033,10 +1083,10 @@ export class NewsClock {
       }
       return;
     }
-    if (!(await this.ctx.storage.get("sportStarted"))) {
-      await this.env.CLOCK.get(this.env.CLOCK.idFromName("sport-backfill")).fetch("https://clock/sport");
-      await this.ctx.storage.put("sportStarted", true);
-    }
+    // Keep the archive writer alive; it stops itself when nothing is left.
+    await this.env.CLOCK.get(this.env.CLOCK.idFromName("sport-backfill"))
+      .fetch("https://clock/sport")
+      .catch(() => null);
     await this.ctx.storage.setAlarm(Date.now() + 300000);
     await run(this.env);
   }

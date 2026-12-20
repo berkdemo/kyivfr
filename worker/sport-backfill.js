@@ -87,6 +87,29 @@ function seeds() {
   return t;
 }
 
+const DESK_DAYS = 14;
+const DESK_QUERIES = {
+  "War in Ukraine": ["Ukraine war", "Russian attack Ukraine", "Ukraine front line", "Pokrovsk", "Kostiantynivka", "Zaporizhzhia attack", "Kharkiv attack", "Ukraine drone strike Russia", "Russian missile attack Ukraine", "Odesa attack", "Dnipro strike", "Sumy attack"],
+  Kyiv: ["Kyiv", "Kyiv attack", "Kyiv city council", "Klitschko Kyiv", "Kyiv metro", "Kyiv blackout", "Kyiv residents", "Kyiv Christmas"],
+  Defense: ["Ukraine air defense", "Ukraine weapons aid", "Ukraine defense industry", "Patriot Ukraine", "F-16 Ukraine", "Ukraine military aid package", "Ukraine mobilization", "Ukraine defence minister", "Ukraine long-range drones"],
+  Energy: ["Ukraine energy", "Ukrenergo", "Ukraine power outages", "Ukraine gas storage", "Naftogaz", "Zaporizhzhia nuclear plant", "Ukraine electricity imports", "Ukraine power grid attack"],
+  Diplomacy: ["Ukraine peace talks", "Zelensky", "Ukraine EU accession", "Ukraine NATO", "Russia sanctions Ukraine", "Sybiha", "Ukraine United States talks", "Ukraine ceasefire", "Ukraine security guarantees"],
+  Economy: ["Ukraine economy", "National Bank of Ukraine", "hryvnia", "Ukraine budget", "Ukraine IMF", "Ukraine reconstruction investment", "Ukraine grain exports", "frozen Russian assets Ukraine"],
+  Technology: ["Ukraine technology", "Ukrainian startup", "Ukraine IT industry", "Diia Ukraine", "Ukraine drone technology", "Ukraine cyberattack", "Starlink Ukraine", "Ukraine artificial intelligence"],
+  Culture: ["Ukrainian culture", "Ukrainian film", "Ukrainian music", "Ukraine Eurovision", "Ukrainian artist", "Ukrainian book", "Ukraine museum heritage", "Ukrainian theatre"],
+};
+const DESK_ABOUT = {
+  "War in Ukraine": "the Russian war against Ukraine: fighting, strikes, front lines, casualties, occupied areas",
+  Kyiv: "the city of Kyiv: life in the capital, attacks on Kyiv, city services, events",
+  Defense: "Ukraine's defence: weapons, military aid, air defence, the army, the defence industry",
+  Energy: "Ukraine's energy: power grid, outages, gas, nuclear plants, electricity",
+  Diplomacy: "diplomacy around Ukraine: talks, sanctions, alliances, EU and NATO, foreign visits",
+  Economy: "Ukraine's economy: budget, central bank, currency, trade, investment, aid",
+  Technology: "technology in or about Ukraine: tech companies, startups, drones as technology, cyber, digital state",
+  Culture: "Ukrainian culture: film, music, books, art, heritage, Eurovision",
+};
+const UA_TIE = /ukrain|kyiv|kiev|zelensk|kharkiv|odesa|odessa|lviv|dnipro|zaporizh|donbas|donetsk|crimea|kherson|sumy|pokrovsk/i;
+
 export async function setupBackfill(db) {
   await db
     .prepare(
@@ -97,9 +120,23 @@ export async function setupBackfill(db) {
   if (!n)
     await db.batch(
       seeds().map(([k, u, p]) =>
-        db.prepare("INSERT OR IGNORE INTO bf_tasks VALUES (?,?,?,0)").bind(u, k, p),
+        db.prepare("INSERT OR IGNORE INTO bf_tasks (url,kind,page,done) VALUES (?,?,?,0)").bind(u, k, p),
       ),
     );
+  const cols = (await db.prepare("PRAGMA table_info(bf_tasks)").all()).results.map((c) => c.name);
+  if (!cols.includes("desk")) {
+    await db.prepare("ALTER TABLE bf_tasks ADD COLUMN desk TEXT").run();
+    const rows = [];
+    for (const [desk, qs] of Object.entries(DESK_QUERIES))
+      for (const q of qs)
+        for (const extra of ["", " news"])
+          rows.push(
+            db
+              .prepare("INSERT OR IGNORE INTO bf_tasks (url,kind,page,done,desk) VALUES (?,?,0,0,?)")
+              .bind("https://www.bing.com/news/search?format=rss&count=100&q=" + encodeURIComponent(q + extra), "bing", desk),
+          );
+    await db.batch(rows);
+  }
 }
 
 function decode(s) {
@@ -207,7 +244,7 @@ const SRC_INDEX = { upl: 90, uaf: 91, gdelt: 92, bing: 93 };
 async function collect(env, budget) {
   const db = env.DB;
   const { results: tasks } = await db
-    .prepare("SELECT url,kind,page FROM bf_tasks WHERE done=0 ORDER BY kind='gdelt' DESC, rowid LIMIT ?")
+    .prepare("SELECT url,kind,page,desk FROM bf_tasks WHERE done=0 ORDER BY kind='gdelt' DESC, rowid LIMIT ?")
     .bind(budget)
     .all();
   if (!tasks.length) return 0;
@@ -236,15 +273,21 @@ async function collect(env, budget) {
     }
     if (t.kind === "gdelt") gdeltDone = true;
     let oldest = Infinity;
+    const deskName = t.desk || "Sport";
+    const since = t.desk ? Date.now() - DESK_DAYS * 86400000 : cutoff;
     for (const x of items) {
       oldest = Math.min(oldest, x.ts);
-      if (x.ts < cutoff || x.ts > Date.now() + 3600000) continue;
-      if (x.lang === "en" && !relevant(x.title + " " + x.body)) continue;
+      if (x.ts < since || x.ts > Date.now() + 3600000) continue;
+      const text = x.title + " " + x.body;
+      if (t.desk) {
+        if (!UA_TIE.test(text)) continue;
+        if (deskName === "Kyiv" && !/kyiv|kiev/i.test(text)) continue;
+      } else if (x.lang === "en" && !relevant(text)) continue;
       const key = norm(x.title);
       if (key.length < 15 || keys.some((k) => similar(k, key))) continue;
       keys.push(key);
       const id = "brief-" + SRC_INDEX[t.kind] + "-" + hash(x.url);
-      const data = { ...x, id, key, desk: "Sport", forcedDesk: "Sport", bf: 1 };
+      const data = { ...x, id, key, desk: deskName, forcedDesk: deskName, bf: 1 };
       stmts.push(
         db.prepare("INSERT OR IGNORE INTO briefs VALUES (?,?,?,?,?)").bind(id, key, day(x.ts), x.ts, JSON.stringify(data)),
       );
@@ -255,7 +298,7 @@ async function collect(env, budget) {
     if (ok && t.page && items.length && oldest >= cutoff && t.page < 80) {
       const next = t.url.replace(/page=\d+/, "page=" + (t.page + 1));
       stmts.push(
-        db.prepare("INSERT OR IGNORE INTO bf_tasks VALUES (?,?,?,0)").bind(next, t.kind, t.page + 1),
+        db.prepare("INSERT OR IGNORE INTO bf_tasks (url,kind,page,done,desk) VALUES (?,?,?,0,?)").bind(next, t.kind, t.page + 1, t.desk || null),
       );
     }
   }
@@ -266,18 +309,24 @@ async function collect(env, budget) {
 const WRITE_PROMPT =
   "You are a sports desk writer for an English-language news site about Ukraine. You get the text of one football news item, possibly in Ukrainian. First decide if it is really about Ukrainian football: a Ukrainian club, a Ukrainian national team, the Ukrainian league or cup, the Ukrainian football federation, or a Ukrainian player or coach. Then write the story in English like an experienced human sports journalist: plain, concrete, varied sentences, no filler, no markdown, no emojis, no bullet points. Use ONLY facts in the source; never invent scores, names, dates, quotes or numbers. Never name or mention the source, any outlet, channel or website, and never write 'according to' or 'reportedly'. The body: three short paragraphs separated by a blank line, 1000 to 1400 characters in total; first what happened, then context, then careful analysis of what it may mean for the club, player or team, using 'likely' or 'may' for judgement. Reply with JSON only: {\"relevant\": true or false, \"title\": \"English headline, max 90 characters, sentence case\", \"deck\": \"one English sentence summary, max 180 characters\", \"body\": \"...\"}";
 
-async function write(env, x, srcText, gem) {
+function deskPrompt(desk) {
+  if (desk === "Sport" || !DESK_ABOUT[desk]) return WRITE_PROMPT;
+  return WRITE_PROMPT.replace("You are a sports desk writer", "You are a news desk writer")
+    .replace(
+      /First decide if it is really about Ukrainian football:[^.]*\./,
+      "First decide if it is really a news story about " + DESK_ABOUT[desk] + ".",
+    )
+    .replace("experienced human sports journalist", "experienced human journalist")
+    .replace("for the club, player or team", "for Ukraine and the people affected");
+}
+async function write(env, x, srcText, llm) {
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await gem({
-      systemInstruction: { parts: [{ text: WRITE_PROMPT }] },
-      contents: [{ role: "user", parts: [{ text: "SOURCE:\n" + srcText }] }],
-      generationConfig: { temperature: 0.5, maxOutputTokens: 1200, responseMimeType: "application/json" },
-    });
+    const r = await llm(deskPrompt(x.forcedDesk), "SOURCE:\n" + srcText.slice(0, 6000), { json: true, max: 1200 });
     if (r === "quota") return "quota";
     if (!r) continue;
     let j;
     try {
-      j = JSON.parse(r);
+      j = JSON.parse(r.match(/\{[\s\S]*\}/)?.[0] || "");
     } catch {
       continue;
     }
@@ -297,7 +346,16 @@ async function write(env, x, srcText, gem) {
   return null;
 }
 
-function imageQuery(text) {
+const DESK_IMAGE = {
+  "War in Ukraine": "Ukrainian soldiers Ukraine", Kyiv: "Kyiv city", Defense: "Ukrainian air defence",
+  Energy: "power substation Ukraine", Diplomacy: "flag of Ukraine European Union", Economy: "Kyiv business district",
+  Technology: "drone operator Ukraine", Culture: "Ukrainian folk culture",
+};
+function imageQuery(text, desk) {
+  if (desk && desk !== "Sport") {
+    const m = text.match(/\b(Zelensky|Zelenskyy|Klitschko|Sybiha|Svyrydenko|Shmyhal|Fedorov|Umerov|Syrskyi|Budanov|Macron|Merz|Starmer|Tusk|Erdogan|Trump|Rutte|von der Leyen)\b/);
+    return m ? m[1] : DESK_IMAGE[desk];
+  }
   for (const [re, q] of CLUBS) if (new RegExp(re, "i").test(text)) return q + " football";
   if (/women|жін/i.test(text)) return "Ukraine women national football team";
   if (/national team|збірн|qualif|World Cup|Nations League/i.test(text)) return "Ukraine national football team";
@@ -314,9 +372,9 @@ export async function backfillTick(env, h) {
   // Then write up to 5 articles (source page + Gemini + Commons search each).
   const { results } = await db
     .prepare(
-      "SELECT id,data FROM briefs WHERE json_extract(data,'$.bf')=1 AND json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<2 ORDER BY ts DESC LIMIT ?",
+      "WITH c AS (SELECT id,data,json_extract(data,'$.forcedDesk') d, ROW_NUMBER() OVER (PARTITION BY json_extract(data,'$.forcedDesk') ORDER BY ts DESC) rn FROM briefs WHERE json_extract(data,'$.bf')=1 AND json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<2), w AS (SELECT coalesce(json_extract(data,'$.forcedDesk'),json_extract(data,'$.desk')) d, count(*) n FROM briefs WHERE json_extract(data,'$.long') IS NOT NULL AND ts > (strftime('%s','now')-14*86400)*1000 GROUP BY 1) SELECT c.id,c.data FROM c LEFT JOIN w ON w.d=c.d ORDER BY c.rn, coalesce(w.n,0) LIMIT ?",
     )
-    .bind(pending ? 3 : 7)
+    .bind(pending ? 4 : 8)
     .all();
   let written = 0;
   for (const row of results) {
@@ -326,7 +384,7 @@ export async function backfillTick(env, h) {
       await db.prepare("DELETE FROM briefs WHERE id=?").bind(row.id).run();
       continue;
     }
-    const out = await write(env, x, src, h.gemini);
+    const out = await write(env, x, src, h.llm);
     if (out === "quota") break;
     if (out === "irrelevant") {
       await db.prepare("DELETE FROM briefs WHERE id=?").bind(row.id).run();
@@ -355,7 +413,7 @@ export async function backfillTick(env, h) {
     x.long = out.body;
     x.key = key;
     x.lang = "en";
-    const img = await h.commonsImage(imageQuery(x.origTitle + " " + out.title + " " + out.body), x).catch(() => null);
+    const img = await h.commonsImage(imageQuery(x.origTitle + " " + out.title + " " + out.body, x.forcedDesk), x).catch(() => null);
     if (img && !img.error) x.img = img;
     try {
       await db.prepare("UPDATE briefs SET title=?, data=? WHERE id=?").bind(key, JSON.stringify(x), row.id).run();

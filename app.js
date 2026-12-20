@@ -113,15 +113,20 @@ function prepare() {
   const freshHero = (x) =>
     x.slot === "hero" &&
     Date.parse(x.publishedAt) > Date.parse(latest[0].publishedAt) - 864e5;
-  take(
-    "lead",
-    (x) => freshHero(x) || (x === latest[0] && !latest.some(freshHero)),
-  );
+  // Home rule: the lead is the day's top story; the four side slots are Ukraine and world
+  // news (never sport), each with a real photo.
+  const photo = (x) => /^https?:/.test(x.image || "");
+  const news = (x) => x.desk !== "Sport" && x.topicKey !== "Sport";
+  take("lead", freshHero);
+  if (!latest.some((x) => x.position === "lead"))
+    take("lead", (x) => news(x) && photo(x));
+  if (!latest.some((x) => x.position === "lead")) take("lead", () => true);
   const rails = ["left1", "right1", "left2", "right2"];
-  for (const position of rails) take(position, (x) => x.slot === "latest");
+  for (const position of rails)
+    take(position, (x) => x.slot === "latest" && news(x) && photo(x));
   for (const position of rails)
     if (!latest.some((x) => x.position === position))
-      take(position, () => true);
+      take(position, (x) => news(x));
   for (const x of latest)
     if (!used.has(x))
       x.position = x.slot === "pick" ? "pick" : x.placement || "standard";
@@ -299,7 +304,8 @@ function freshBlock() {
   const fresh = latest
     .filter(
       (x) =>
-        !["lead", "left1", "right1", "left2", "right2"].includes(x.position),
+        !["lead", "left1", "right1", "left2", "right2"].includes(x.position) &&
+        x.desk !== "Sport",
     )
     .slice(0, 9);
   if (fresh.length < 3) return "";
