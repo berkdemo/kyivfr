@@ -1,3 +1,14 @@
+;(()=>{if(window.__tkfConsent||!/^((www)\.)?thekyivfrontline\.com$/.test(location.hostname))return;window.__tkfConsent=true;
+const key='tkf.analytics.v1',id='G-BX3Q1R31FL';let choice;try{choice=localStorage.getItem(key)}catch{}
+function enable(){if(window.gtag)return;window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};
+window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+window.gtag('js',new Date);window.gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname});
+const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(script)}
+function start(){const box=document.createElement('aside');box.style.cssText='position:fixed;bottom:14px;left:14px;z-index:2147483646;background:#111d2b;color:white;font:14px/1.45 system-ui;padding:16px;max-width:min(385px,calc(100vw - 60px));box-sizing:border-box;border-radius:8px;box-shadow:0 3px 18px #0003';box.innerHTML='<strong>Audience measurement</strong><p>We use Cloudflare Web Analytics. May we also use Google Analytics cookies to measure visits and reading time? Change your choice in the footer.</p>';
+for(const [label,value] of [['Decline','no'],['Allow analytics','yes']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:white;color:#111d2b;padding:8px 10px;margin:4px;border:none;border-radius:4px;cursor:pointer;font:inherit';b.onclick=()=>{try{localStorage.setItem(key,value)}catch{}box.remove();if(value==='yes')enable();else if(choice==='yes'){window['ga-disable-'+id]=true;for(const c of document.cookie.split(';')){let n=c.split('=')[0].trim();if(/^_ga($|_)/.test(n))for(const d of ['',';domain=thekyivfrontline.com'])document.cookie=n+'=;Max-Age=0;path=/'+d}location.reload()}choice=value};box.append(b)}
+const pref=document.createElement('button');pref.type='button';pref.textContent='Analytics preferences';pref.style.cssText='display:block;margin:10px auto;padding:8px;font:12px system-ui;cursor:pointer;background:#edf1f4;color:#162232;border:none';pref.onclick=()=>document.body.append(box);function mount(){let f=document.querySelector('footer')||document.body;if(pref.parentNode!==f)f.append(pref)}mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});if(choice==='yes')enable();else if(!choice&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')pref.click()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
+if(location.protocol!=='file:'&&!document.querySelector("base")){const b=document.createElement('base');b.href='/';document.head.prepend(b)}
 const main = document.querySelector("main"),
   menu = document.querySelector("dialog");
 const sections = [
@@ -42,7 +53,7 @@ const clock = (v) =>
 const dateKey = (v) =>
   new Date(v).toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 const url = (c) => (c === "Home" ? "#" : "#section/" + encodeURIComponent(c));
-const href = (s) => "#article/" + s.id;
+const href = (s) => "/article/"+s.id+(lang==="en"?"":"?lang="+lang);
 const desk = (c) =>
   latest.filter((s) => s.desk === c || (c === "War in Ukraine" && s.war));
 const templates = [...document.querySelectorAll("header,.topics,footer")].map(
@@ -89,7 +100,7 @@ function prepare() {
         topic: esc(t.topic || s.topic),
         kind: tr(s.kind === "Report" ? "News" : s.kind),
         time: clock(s.publishedAt),
-        publisher: esc(s.source.name),
+        originalURL:s.source.url,publisher: esc(s.source.name),
         source: safe(s.source.url),
         photo: safe(s.imageCredit.url),
         author: esc(s.imageCredit.name),
@@ -110,14 +121,11 @@ function prepare() {
       s.position = name;
     }
   };
-  const freshHero = (x) =>
-    x.slot === "hero" &&
-    Date.parse(x.publishedAt) > Date.parse(latest[0].publishedAt) - 864e5;
   // Home rule: the lead is the day's top story; the four side slots are Ukraine and world
   // news (never sport), each with a real photo.
   const photo = (x) => /^https?:/.test(x.image || "");
   const news = (x) => x.desk !== "Sport" && x.topicKey !== "Sport";
-  take("lead", freshHero);
+  take("lead", (x) => x.slot === "hero");
   if (!latest.some((x) => x.position === "lead"))
     take("lead", (x) => news(x) && photo(x));
   if (!latest.some((x) => x.position === "lead")) take("lead", () => true);
@@ -162,33 +170,25 @@ function loadSaved() {
   }
 }
 function links(c) {
-  return (
-    sections
+  return sections
 
-      .map(
-        (x) =>
-          '<a href="' +
-          url(x) +
-          '" ' +
-          (c === x ? 'class="active" aria-current="page"' : "") +
-          ">" +
-          x +
-          "</a>",
-      )
-      .join("") +
-    '<a class="radar-link ' +
-    (route === "radar" ? "active" : "") +
-    '" href="/radar">Live Radar</a>'
-  );
+    .map(
+      (x) =>
+        '<a href="' +
+        url(x) +
+        '" ' +
+        (c === x ? 'class="active" aria-current="page"' : "") +
+        ">" +
+        x +
+        "</a>",
+    )
+    .join("") + '<a class="radar-link '+(route==='radar'?'active':'')+'" href="/radar">Live Radar</a>';
 }
 function populateMenu() {
   menu.setAttribute("aria-label", "Sections");
   menu.innerHTML =
     '<div class="flex"><b>Sections</b><button aria-label="Close menu" style="font-size:30px">×</button></div>' +
-    '<a href="/ukraine">' +
-    hub.label() +
-    "</a>" +
-    links(null) +
+    '<a href="/ukraine">'+hub.label()+'</a>' + links(null) +
     '<a href="#latest">Latest news</a><a href="#saved">Saved stories</a><a href="#about">About this edition</a>';
   menu.onclick = (e) => {
     if (e.target.closest("button,a")) menu.close();
@@ -207,7 +207,7 @@ function pic(s, lazy = true) {
     '" height="' +
     (Number(s.height) || 720) +
     '"  alt="' +
-    s.alt +
+    esc(s.alt) +
     '" src="' +
     src +
     '" onerror="this.onerror=null;this.src=&quot;media/fallback.webp&quot;">'
@@ -300,22 +300,6 @@ const spread = (s) =>
       "</p>" +
       stamp(s) +
       "</div></a>";
-function freshBlock() {
-  const fresh = latest
-    .filter(
-      (x) =>
-        !["lead", "left1", "right1", "left2", "right2"].includes(x.position) &&
-        x.desk !== "Sport",
-    )
-    .slice(0, 9);
-  if (fresh.length < 3) return "";
-  return (
-    bar(tr("Latest news"), "#latest") +
-    '<div class="trio fresh">' +
-    fresh.map((x) => card(x)).join("") +
-    "</div>"
-  );
-}
 function home() {
   const lead = slot("lead")[0];
   const rail = (side) =>
@@ -341,7 +325,6 @@ function home() {
     rail("left") +
     rail("right") +
     "</div>" +
-    freshBlock() +
     newsroom()
   );
 }
@@ -351,15 +334,7 @@ function article(s) {
     4 * (x.topic === s.topic) +
     2 * (x.desk === s.desk) +
     Number((x.war && s.war) || x.kind === s.kind);
-  const credit =
-    '<a href="' +
-    s.photo +
-    '">' +
-    tr("Photo by") +
-    " " +
-    s.author +
-    " / Unsplash</a> · " +
-    tr("Illustrative photograph");
+  
   return (
     '<article><a class="region" href="' +
     url(s.desk) +
@@ -369,15 +344,7 @@ function article(s) {
     tag(s) +
     "<h1>" +
     s.title +
-    "</h1>" +
-    (["Brief", "Analysis"].includes(s.kind)
-      ? ""
-      : '<div class="byline">' +
-        tr("Reported by") +
-        ' <span class="source">' +
-        s.publisher +
-        "</span></div>") +
-    '<p class="deck">' +
+    '</h1><p class="deck">' +
     s.deck +
     "</p>" +
     stamp(s) +
@@ -385,33 +352,15 @@ function article(s) {
     day(s.publishedAt) +
     '<div class="actions"><button id="save"></button><button id="share">Copy link</button><button id="size" aria-pressed="false">Larger text</button>' +
     shares(s) +
-    "</div><small>" +
-    "Source publication time shown in Kyiv time</small>" +
-    pic(s, false) +
-    "<small class=credit>" +
-    credit +
-    "</small>" +
-    '<div class="copy">' +
+    "</div>" + pic(s,false) + '<small>'+('Illustrative photo · Click to enlarge')+'</small><div class="copy">' +
     s.body
       .map((x) =>
-        typeof x === "string"
+        x.startsWith("##") ? "<h2>"+x.slice(2)+"</h2>"+(x.startsWith("##Ukraine’s front pages")?chartFigure(s):"") : typeof x === "string"
           ? "<p>" + x + "</p>"
           : "<h2>" + x.heading + "</h2>",
       )
       .join("") +
-    "</div>" +
-    (["Brief", "Analysis"].includes(s.kind)
-      ? '<div class="note"><strong>' +
-        tr("References") +
-        '</strong><br><span class="source">' +
-        s.publisher +
-        "</span></div>"
-      : '<div class="note">' +
-        tr("Source") +
-        ': <span class="source">' +
-        s.publisher +
-        "</span></div>") +
-    '</article><h2 class="section">Read next</h2>' +
+    '</div>'+references({...s,source:{name:s.publisher,url:s.originalURL}})+'</article><h2 class="section">Read next</h2>' +
     rows(related.sort((a, b) => score(b) - score(a)).slice(0, 3))
   );
 }
@@ -506,7 +455,7 @@ function archive(c, topic) {
     when(lead) +
     " " +
     tr("Kyiv") +
-    '</time></span></a><div class="sf-side">' +
+    "</time></span></a><div class=\"sf-side\">" +
     side.map(compact).join("") +
     "</div></section>" +
     (grid.length
@@ -536,7 +485,7 @@ function decode(v) {
     return v;
   }
 }
-const prefix = () => payload.config.siteUrl.replace(/\/$/, "");
+const prefix = () => "https://thekyivfrontline.com";
 function canonical(s) {
   const path = s
     ? "/article/" + s.id
@@ -657,6 +606,7 @@ function infoPage(id) {
     return paras([
       "We distinguish factual reporting from analysis and label estimates.",
       "Each summary links to its source. Stock photos are illustrative.",
+      "Loss totals on the homepage are Ukrainian General Staff estimates. They are labeled as unverified.",
       "The live radar, power schedules, and currency and fuel figures are monitoring views. During an alert, follow local sirens and official instructions.",
     ]);
   if (id === "corrections")
@@ -664,10 +614,7 @@ function infoPage(id) {
       paras([
         "Send the article link and supporting evidence to the editorial team. We review reports and mark substantive changes with an update time.",
         "A correction keeps the original address and publication time. When a story changes, the article shows an update time in Kyiv time.",
-      ]) +
-      '<p><a class="region" href="/contact">' +
-      tr("Contact") +
-      "</a></p>"
+      ]) + '<p><a class="region" href="/contact">' + tr("Contact") + "</a></p>"
     );
   if (id === "contact") {
     const email = payload.config.email;
@@ -678,11 +625,7 @@ function infoPage(id) {
       "<p><strong>" +
       tr("Editorial contact") +
       "</strong><br>" +
-      '<a href="mailto:' +
-      esc(email) +
-      '">' +
-      esc(email) +
-      "</a>" +
+      esc(email || tr("Not supplied")) +
       '</p><p><a class="region" href="https://t.me/thekyivfrontline" target="_blank" rel="noopener noreferrer">Telegram · @thekyivfrontline ↗</a></p>' +
       paras([
         "Use Telegram for news tips. Do not send sensitive personal documents through an open channel.",
@@ -701,6 +644,7 @@ function infoPage(id) {
     return paras([
       "This site publishes independent reporting and live regional monitoring. It is not an official civil-defense warning service.",
       "During air alerts, follow local sirens and the instructions of Ukrainian authorities. Radar reports are approximate.",
+      "Homepage loss totals are estimates from Ukraine’s General Staff and have not been independently verified by this newsroom.",
       "You may share links to our articles. Summaries are not a substitute for the original report linked on each story.",
       "We correct factual errors we can confirm and show the update time on the article.",
     ]);
@@ -738,10 +682,8 @@ function infoPage(id) {
 function imprint() {
   const c = payload.config;
   const handle =
-    String(c.telegram || "")
-      .replace(/\/+$/, "")
-      .split("/")
-      .pop() || "thekyivfrontline";
+    String(c.telegram || "").replace(/\/+$/, "").split("/").pop() ||
+    "thekyivfrontline";
   return (
     '<h2 class="section">' +
     tr("Masthead") +
@@ -936,12 +878,6 @@ function metadata(title, s) {
     "@type": "NewsMediaOrganization",
     name,
     url: prefix(),
-    email: payload.config.email,
-    contactPoint: {
-      "@type": "ContactPoint",
-      contactType: "editorial",
-      email: payload.config.email,
-    },
     logo: { "@type": "ImageObject", url: prefix() + "/media/brand-mark.svg" },
   };
   if (s || !route || route === "about")
@@ -957,7 +893,7 @@ function metadata(title, s) {
               description,
               datePublished: s.publishedAt,
               dateModified: s.updatedAt || s.publishedAt,
-              inLanguage: s.fallback ? "en" : lang,
+              inLanguage: s.fallback ? "en" : lang, articleBody:s.original.body.join(" ").replaceAll("##",""),author:{ "@type":"Organization",name,url:prefix()+"/" },
               image: [image],
               publisher,
               mainEntityOfPage: u,
@@ -985,10 +921,7 @@ function pathFor(hash) {
   return path + (params.size ? "?" + params : "");
 }
 function render(reset = true) {
-  disposeMap?.();
-  disposeMap = null;
-  wireObserver?.disconnect();
-  main.classList.remove("sponsored");
+  disposeMap?.();disposeMap=null;wireObserver?.disconnect();main.classList.remove("sponsored");
   clearTimeout(searchTimer);
   lang = initialLanguage();
   document.documentElement.lang = lang;
@@ -1001,8 +934,8 @@ function render(reset = true) {
     ? new URL(pathFor(location.hash), prefix())
     : new URL(location.href);
   const [r, v] = current.pathname.slice(1).split("/").map(decode);
-  route = r === "radar.html" ? "radar" : r;
-  document.body.classList.toggle("radar-page", route === "radar");
+  route = r==='radar.html'?'radar':r;
+ document.body.classList.toggle('radar-page',route==='radar');
   const params = current.searchParams;
   const story = r === "article" ? lookup.get(v) : null;
   const c = r === "section" ? sections.find((x) => slug(x) === v) : null;
@@ -1022,14 +955,12 @@ function render(reset = true) {
   populateMenu();
   let html,
     title = "";
-  if (r === "ukraine" && (!v || Object.hasOwn(uaRegions, v))) {
-    title = v ? hub.name(v) + " · " + hub.label() : hub.label();
-    html = '<div class="hub" id="hubPage"></div>';
-  } else if (!r) html = home();
-  else if (route === "radar") {
-    title = "Live Radar";
-    html = radarShell(true);
-  } else if (story) {
+  if(r==='ukraine'&&(!v||Object.hasOwn(uaRegions,v))){
+    title=v?hub.name(v)+' · '+hub.label():hub.label()
+    html='<div class="hub" id="hubPage"></div>'
+  }else if (!r) html = home();
+ else if(route==='radar'){title='Live Radar';html=radarShell(true)}
+  else if (story) {
     title = story.rawTitle;
     html = article(story);
   } else if (r === "section" && c) {
@@ -1057,6 +988,7 @@ function render(reset = true) {
   document.querySelector("nav div").innerHTML = links(
     story ? story.desk : !r ? "Home" : c,
   );
+  if(document.querySelector(".loss"))document.querySelector(".loss").hidden = !!r && c !== "War in Ukraine";
   document.querySelector(".topics").hidden = !!r;
   document.querySelector(".topics time").textContent = new Intl.DateTimeFormat(
     lang === "en" ? "en-US" : lang,
@@ -1067,20 +999,20 @@ function render(reset = true) {
     editionNote.textContent =
       day(edition) +
       " · " +
-      tr("Each summary links to its source. Stock photos are illustrative.");
+      tr("References and photo credits appear at the end of each article.");
   const estimateNote = document.querySelector(".edition details:last-child p");
   if (estimateNote)
     estimateNote.textContent = tr(
       "These estimates have not been independently verified.",
     );
-  main.innerHTML =
-    r && route !== "radar"
-      ? '<div class="page">' +
-        (story ? "" : "<h1>" + tr(title) + "</h1>") +
-        html +
-        "</div>"
-      : html;
-  hub.mount(v);
+  if(document.querySelector(".loss")&&typeof losses==="function")losses(payload.losses);
+  main.innerHTML = r && route!=="radar"
+    ? '<div class="page">' +
+      (story ? "" : "<h1>" + tr(title) + "</h1>") +
+      html +
+      "</div>"
+    : html;
+  hub.mount(v);if(story)bindPhoto();
   enhance(story);
   if (story) controls(story);
   if (el("clear"))
@@ -1183,19 +1115,21 @@ document.addEventListener("keydown", (e) => {
 });
 async function start() {
   const offline = location.protocol === "file:";
-  const [stories, config] = await Promise.all(
-    ["stories", "site-config"].map(async (key) => {
+  const [stories, losses, config] = await Promise.all(
+    ["stories", "losses", "site-config"].map(async (key) => {
       if (!offline)
         try {
-          const res = await fetch("data/" + key + ".json", {
-            signal: AbortSignal.timeout(4000),
+          const res = await fetch("/data/" + key + ".json", {
+            signal: AbortSignal.timeout(12000),
           });
           if (res.ok) {
             const data = await res.json();
             if (
               key === "stories"
                 ? Array.isArray(data) && data.length
-                : data?.siteUrl
+                : key === "losses"
+                  ? data?.totals
+                  : data?.siteUrl
             )
               return data;
           }
@@ -1213,11 +1147,42 @@ async function start() {
       return fallback[key === "site-config" ? "config" : key];
     }),
   );
-  payload = { stories, config };
+  const archived=location.pathname.match(/^\/article\/(ukraine-daily-\d{4}-\d{2}-\d{2})/);
+ if(archived&&!stories.some(s=>s.id===archived[1])){const r=await fetch('/editions/'+archived[1].slice(-10)+'.json');if(r.ok)stories.push(await r.json())}
+ payload = { stories, losses, config };
   prepare();
   loadSaved();
   render();
   window.onhashchange = window.onpopstate = () => render();
   document.documentElement.dataset.ready = "true";
 }
+
+function references(s){ const e=esc;
+ const groups=new Map();
+ for(const x of s.refs||[s.source]){if(!/^https:\/\//.test(x.url))continue;if(!groups.has(x.name))groups.set(x.name,[]);groups.get(x.name).push(x)}
+ const links=s.contextLinks?.length?'<aside style="padding:14px 0;margin-top:1.4em;border-top:2px solid #0d776d"><b>Related coverage</b>'+s.contextLinks.map(x=>'<a style="display:block;line-height:1.45;margin-top:10px;color:#06685f;text-decoration:underline" href="/article/'+e(x.id)+'">'+e(x.title)+' ↗</a>').join('')+'</aside>':'';return links+'<details class="tkfrefs" style="padding:18px 0;margin:28px 0;border-block:1px solid #8997a766;line-height:1.65;overflow-wrap:anywhere"><summary style="cursor:pointer;font:600 16px system-ui">References &amp; credits</summary>'+Array.from(groups,([name,rows])=>'<p><b>'+e(name)+'</b> '+(rows[0].tg?'<a target="_blank" rel="noopener" href="https://t.me/'+e(rows[0].tg)+'">Telegram ↗</a>':'')+'<br>'+rows.map((x,i)=>'<a style="text-decoration:underline;margin-right:12px" target="_blank" rel="noopener noreferrer" href="'+e(x.url)+'">'+(i+1)+' · '+e(x.label||'Original report')+' ↗</a>').join(' ')+'</p>').join('')+(s.chart?'<p>Chart by The Kyiv Frontline · Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> / Unsplash</p>':'<p>Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> · Unsplash</p>')+'</details>'
+}
+function photoDialog(img){
+ const modal=document.createElement('dialog'),full=document.createElement('img'),bar=document.createElement('div'),close=document.createElement('button');
+ modal.setAttribute('aria-label',img.alt||'Photo');modal.className='tkf-viewer';
+ full.src=img.currentSrc||img.src;full.alt=img.alt;
+ close.type='button';close.textContent='×';close.setAttribute('aria-label','Close image');
+ bar.textContent=img.alt;modal.append(full,bar,close);document.body.append(modal);
+ close.onclick=()=>modal.close();modal.onclick=ev=>{if(ev.target===modal)modal.close()};
+ modal.onclose=()=>{modal.remove();img.focus({preventScroll:true})};modal.showModal()
+}
+const viewStyle=document.createElement('style');viewStyle.textContent=`
+dialog.tkf-viewer[open]{position:fixed!important;inset:0!important;margin:auto!important;transform:none!important;background:#071321!important;padding:0!important;border:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;color:white!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.tkf-viewer img{display:block;width:96vw!important;height:80dvh!important;object-fit:contain!important;cursor:default}.tkf-viewer div{font:14px/1.4 system-ui;max-width:82%;text-align:center}.tkf-viewer button{position:absolute;right:15px;top:15px;font:32px/1 system-ui;color:#fff;background:#162738;border:1px solid #fff6;border-radius:50%;width:48px;height:48px;cursor:pointer}
+.lead .feature>div{margin:0 auto!important;width:100%!important;padding-top:18px}.lead .feature>img{display:block;max-width:100%}.page article .tkf-photo{display:block!important;width:100%!important;height:auto!important;max-height:80vh;object-fit:contain!important;cursor:zoom-in;margin:20px auto 8px}.page article .copy h2{font:700 clamp(22px,3vw,31px)/1.17 Georgia,serif;margin:1.45em 0 .55em;text-wrap:balance}.page article .copy p{line-height:1.72;max-width:72ch;margin:0 auto 1.1em}.page article .copy,.page article .tkfrefs{max-width:740px;margin-inline:auto}.tkfrefs a{color:#006c77}
+`;document.head.append(viewStyle);
+function chartFigure(s){
+ if(!s.chartUrl)return '';
+ return '<figure style="display:block;margin:24px 0;width:100%"><img class="tkf-photo" style="width:100%;height:auto;object-fit:contain" src="'+s.chartUrl+'" alt="'+s.chartAlt.replaceAll('"','&quot;')+'"><figcaption style="font:14px/1.5 system-ui;margin:8px 0">Five most frequent topics across '+s.chart.n+' headlines. Each link counts once. Other topics are omitted.</figcaption></figure>'
+}
+function bindPhoto(){
+ for(const img of main.querySelectorAll('article img')){img.classList.add('tkf-photo');img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','Enlarge '+img.alt);
+ img.onclick=ev=>{ev.preventDefault();ev.stopPropagation();photoDialog(img)};
+ img.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();img.click()}}
+}}
 start();
