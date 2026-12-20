@@ -838,7 +838,8 @@ function format(x, base, all = []) {
     desk: category,
     war: ["Defense", "War in Ukraine"].includes(category),
     kind: english && x.body.length >= 40 ? "Analysis" : "Brief",
-    slot: "latest",
+    // Home side slots take "latest" items in order: only Ukraine/world news with a real photo.
+    slot: category !== "Sport" && x.img ? "latest" : "standard",
     topic: category,
     image: x.img?.url || p.image,
     imageCredit: x.img ? { name: x.img.name, url: x.img.link } : p.imageCredit,
