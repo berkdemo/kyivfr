@@ -485,9 +485,12 @@ async function paceGemini() {
   lastGemini = Date.now();
 }
 const PROMPT =
-  "You are a news desk writer for an English-language site about Ukraine. Write like an experienced human journalist: plain, concrete, varied sentences, no filler, no bullet points, no headings, no markdown, no emojis. Use ONLY the facts in the source. Do not invent names, numbers, dates, places, quotes or causes. Do not name or mention the source, any outlet or any website, and do not write 'according to' or 'reportedly'. First retell what happened in your own words, then add careful analysis of what it could mean, using words such as 'likely' or 'may' wherever it is judgement. Length: between 1100 and 1450 characters, in exactly three short paragraphs separated by a blank line.";
+  "The source may be in Ukrainian, Russian or Turkish; when an original is given, trust it over the rough English. You are a news desk writer for an English-language site about Ukraine. Write like an experienced human journalist: plain, concrete, varied sentences, no filler, no bullet points, no headings, no markdown, no emojis. Use ONLY the facts in the source. Do not invent names, numbers, dates, places, quotes or causes. Do not name or mention the source, any outlet or any website, and do not write 'according to' or 'reportedly'. First retell what happened in your own words, then add careful analysis of what it could mean, using words such as 'likely' or 'may' wherever it is judgement. Length: between 1100 and 1450 characters, in exactly three short paragraphs separated by a blank line.";
 async function sourceText(x) {
-  if (x.url.startsWith("https://t.me/")) return x.title + ". " + x.body;
+  if (x.url.startsWith("https://t.me/"))
+    return x.origBody
+      ? "Original (" + x.lang + "): " + x.origTitle + ". " + x.origBody + "\nRough English: " + x.title + ". " + x.body
+      : x.title + ". " + x.body;
   try {
     const r = await fetch(x.url, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw 0;
@@ -602,7 +605,7 @@ async function geminiTextOld(env, system, user, max = 40) {
 async function pickImage(env, x) {
   const q = await geminiText(
     env,
-    "You choose a photo to illustrate a news story, searched on Wikimedia Commons. Reply with ONLY an English image search query of 2 to 6 words, letters and spaces only. Rules. 1) Military or defence stories: name a Ukrainian armed forces subject, such as Ukrainian soldiers, drone operator, air defence, tank, artillery or military vehicle, and include the word Ukraine. Never ask for casualties, bodies, wounded people, destroyed buildings or any graphic damage. 2) Stories that name countries, alliances or organisations (EU, NATO, UN, USA, Poland and so on): the query may name them, for example flag of the European Union, NATO headquarters Brussels, European Parliament building. 3) Stories about an individual named person (president, minister, official, private person): use the person's full name as the query so that a photo of that person is found. Never substitute their institution or place: no presidential office, parliament, government quarter, skyline or courthouse. 4) Everything else: a concrete generic subject that fits the story, such as port, power substation, apartment building, hospital, stadium, wheat field, ship, city street.",
+    "You choose a photo to illustrate a news story, searched on Wikimedia Commons. Reply with ONLY an English image search query of 2 to 6 words, letters and spaces only. Rules. 0) Attacks, strikes or shelling that hit a named Ukrainian city or region: use that city's name plus 'city' (for example Zaporizhzhia city, Kharkiv city, Odesa city). 1) Other military or defence stories: name a Ukrainian armed forces subject, such as Ukrainian soldiers, drone operator, air defence, tank, artillery or military vehicle, and include the word Ukraine. Never ask for casualties, bodies, wounded people, destroyed buildings or any graphic damage. 2) Stories that name countries, alliances or organisations (EU, NATO, UN, USA, Poland and so on): the query may name them, for example flag of the European Union, NATO headquarters Brussels, European Parliament building. 3) Stories about an individual named person (president, minister, official, private person): use the person's full name as the query so that a photo of that person is found. Never substitute their institution or place: no presidential office, parliament, government quarter, skyline or courthouse. 4) Everything else: a concrete generic subject that fits the story, such as port, power substation, apartment building, hospital, stadium, wheat field, ship, city street.",
     x.title + ". " + x.body.slice(0, 300),
   );
   if (q === "quota") return "quota";
@@ -612,6 +615,20 @@ async function pickImage(env, x) {
     .trim();
   if (query.length < 4 || query.length > 60) return null;
   return commonsImage(query, x);
+}
+// Commons photos already used on recent articles, so the same picture is not repeated.
+const usedImages = new Set();
+let usedLoadedAt = 0;
+export async function loadUsedImages(db) {
+  if (Date.now() - usedLoadedAt < 120000) return;
+  const { results } = await db
+    .prepare(
+      "SELECT DISTINCT json_extract(data,'$.img.link') l FROM briefs WHERE json_extract(data,'$.img') IS NOT NULL AND ts > (strftime('%s','now')-7*86400)*1000",
+    )
+    .all();
+  usedImages.clear();
+  for (const r of results) if (r.l) usedImages.add(r.l);
+  usedLoadedAt = Date.now();
 }
 async function commonsImage(query, x) {
   const api =
@@ -639,6 +656,7 @@ async function commonsImage(query, x) {
         a.index - b.index,
     );
   for (const pg of pages) {
+    if (usedImages.has(pg.imageinfo?.[0]?.descriptionurl)) continue;
     const i = pg.imageinfo?.[0],
       m = i?.extmetadata || {};
     if (
@@ -649,7 +667,7 @@ async function commonsImage(query, x) {
     )
       continue;
     if (
-      /logo|coat of arms|diagram|poster|screenshot|meme|wanted|stamp|corpse|bodies|casualt|massacre|gore|wounded/i.test(
+      /logo|coat of arms|diagram|poster|screenshot|meme|wanted|stamp|corpse|bodies|casualt|massacre|gore|wounded|praying|funeral/i.test(
         pg.title,
       )
     )
@@ -661,6 +679,7 @@ async function commonsImage(query, x) {
       continue;
     const artist =
       plain(m.Artist?.value || "").slice(0, 60) || "Unknown author";
+    usedImages.add(i.descriptionurl);
     return {
       url: i.thumburl,
       name: artist + " / Wikimedia Commons (" + lic + ")",
@@ -671,6 +690,7 @@ async function commonsImage(query, x) {
   return null;
 }
 async function enrich(env, budget = 40) {
+  await loadUsedImages(env.DB).catch(() => {});
   const { results } = await env.DB.prepare(
     "SELECT id,data FROM briefs WHERE (json_extract(data,'$.long') IS NULL AND coalesce(json_extract(data,'$.tried'),0)<3) OR (json_extract(data,'$.img') IS NULL AND coalesce(json_extract(data,'$.imgTried'),0)<2) AND json_extract(data,'$.bf') IS NULL ORDER BY ts DESC LIMIT 12",
   ).all();
@@ -767,6 +787,8 @@ async function run(env) {
       const title = await toEnglish(env, x.title, x.lang),
         body = await toEnglish(env, x.body, x.lang);
       if (!title || !body || title.length < 20) continue;
+      x.origTitle = x.title;
+      x.origBody = x.body;
       x.title = title;
       x.body = body;
       x.key = norm(title);
@@ -1074,7 +1096,7 @@ export class NewsClock {
   async alarm() {
     if ((await this.ctx.storage.get("mode")) === "sport") {
       await this.ctx.storage.setAlarm(Date.now() + 60000);
-      const left = await backfillTick(this.env, { sourceText, commonsImage, llm: (sys, user, o) => llm(this.env, sys, user, o) }).catch((e) => {
+      const left = await backfillTick(this.env, { sourceText, commonsImage, loadUsedImages, llm: (sys, user, o) => llm(this.env, sys, user, o) }).catch((e) => {
         console.error("sport backfill", e.name, e.message);
         return 1;
       });

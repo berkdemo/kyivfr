@@ -364,6 +364,7 @@ function imageQuery(text, desk) {
 
 export async function backfillTick(env, h) {
   const db = env.DB;
+  await h.loadUsedImages?.(db).catch(() => {});
   await setupBackfill(db);
   // Collect first: about 12 list pages per minute.
   const pending = await db.prepare("SELECT count(*) n FROM bf_tasks WHERE done=0").first("n");
