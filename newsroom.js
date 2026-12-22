@@ -308,7 +308,7 @@ function sectionPage(name) {
     deck: s.original?.deck || s.deck || "",
     url: href(s),
     img:
-      typeof s.image === "string" && /^https:\/\//.test(s.image)
+      typeof s.image === "string" && /^(https:\/\/|media\/)/.test(s.image)
         ? s.image
         : null,
     tag: s.topic || name,
@@ -316,18 +316,20 @@ function sectionPage(name) {
   }));
   const done = (extra) => {
     const all = [...own, ...extra];
-    const take = (n, min) => {
-      const got = all.splice(0, n);
-      while (got.length < (min ?? n)) got.push({ ph: true, title: soon });
-      return got;
-    };
+    const take = (n) => all.splice(0, n);
     const lead = take(1),
       mid = take(2),
       side = take(4),
       row = take(5),
       more = take(7);
     const rest = all.splice(0);
-    while (rest.length < 6) rest.push({ ph: true, title: soon });
+    if (!lead.length)
+      lead.push({
+        title: "No stories in this section yet",
+        url: "/latest",
+        tag: name,
+        when: "",
+      });
     let h =
       '<span id="sp-top"></span><section class="sp-top">' +
       lead.map((x, i) => card(x, i, "sp-lead")).join("") +
@@ -340,21 +342,23 @@ function sectionPage(name) {
       '<section class="sp-row">' +
       row.map((x, i) => card(x, i + 3)).join("") +
       "</section>";
-    h +=
-      '<h2 class="sp-h" id="sp-more">More ' +
-      esc(tr(name)) +
-      ' news</h2><section class="sp-more">' +
-      card(more[0], 2, "sp-lead") +
-      '<div class="sp-grid">' +
-      more
-        .slice(1)
-        .map((x, i) => card(x, i + 4))
-        .join("") +
-      "</div></section>";
-    h +=
-      '<h2 class="sp-h" id="sp-latest">More news &amp; analysis</h2><section class="sp-list">' +
-      rest.map(text).join("") +
-      "</section>";
+    if (more[0])
+      h +=
+        '<h2 class="sp-h" id="sp-more">More ' +
+        esc(tr(name)) +
+        ' news</h2><section class="sp-more">' +
+        card(more[0], 2, "sp-lead") +
+        '<div class="sp-grid">' +
+        more
+          .slice(1)
+          .map((x, i) => card(x, i + 4))
+          .join("") +
+        "</div></section>";
+    if (rest.length)
+      h +=
+        '<h2 class="sp-h" id="sp-latest">More news &amp; analysis</h2><section class="sp-list">' +
+        rest.map(text).join("") +
+        "</section>";
     h +=
       '<h2 class="sp-h">Things you need to know</h2><section class="sp-know">' +
       [
@@ -392,7 +396,8 @@ function sectionPage(name) {
   fetch("/data/sport.json", { signal: AbortSignal.timeout(10000) })
     .then((r) => r.json())
     .then((data) => {
-      const league = (data.league || []).map((x) => ({
+      const english = (t) => t && !/[\u0400-\u04ff]/.test(t);
+      const league = (data.league || []).filter((x) => english(x.title)).map((x) => ({
         title: x.title,
         url: x.url,
         ext: true,
@@ -400,7 +405,7 @@ function sectionPage(name) {
         badge: "UPL",
         when: fmt(x.date),
       }));
-      const ath = (data.athletes || []).map((x) => ({
+      const ath = (data.athletes || []).filter((x) => english(x.title)).map((x) => ({
         title: x.title,
         url: x.url,
         ext: true,

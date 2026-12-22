@@ -1,4 +1,8 @@
 import { backfillTick } from "./sport-backfill.js";
+import {
+  readWidget,
+  refreshWidgets,
+} from "./widgets.js";
 function cleanEdition(story) {
   if (!story.id?.startsWith("ukraine-daily-")) return story;
   for (const t of Object.values(story.translations || {})) {
@@ -13,8 +17,14 @@ function cleanEdition(story) {
   return story;
 }
 const site = "https://thekyivfrontline.com";
+const UA = {
+  "user-agent":
+    "Mozilla/5.0 (compatible; KyivFrontline/1.0; +https://thekyivfrontline.com)",
+  accept: "text/html,application/rss+xml,application/xml;q=0.9,*/*;q=0.8",
+};
+const LIST_LIMIT = 140;
+const CACHE_TTL = 60;
 // Indexes 0-2 are kept: their ids already exist. New feeds are appended only.
-// Only feeds that were checked to be public RSS are listed; no AI is involved anywhere.
 const feeds = [
   ["Ukrinform", "https://www.ukrinform.net/rss/block-lastnews"],
   ["Ukrainska Pravda", "https://www.pravda.com.ua/eng/rss/"],
@@ -71,6 +81,84 @@ const feeds = [
   ["ESPN Tennis", "https://www.espn.com/espn/rss/tennis/news", "Sport"],
   ["Sky Sports", "https://www.skysports.com/rss/12040", "Sport"],
   ["Sky Sports Football", "https://www.skysports.com/rss/11095", "Sport"],
+  ["times_ukraina", "https://t.me/s/times_ukraina"],
+  ["ukrainenow", "https://t.me/s/ukrainenow"],
+  ["kievreal1", "https://t.me/s/kievreal1"],
+  ["uniannet", "https://t.me/s/uniannet"],
+  ["babel", "https://t.me/s/babel"],
+  ["kpszsu", "https://t.me/s/kpszsu", "War in Ukraine"],
+  ["V_Zelenskiy_official", "https://t.me/s/V_Zelenskiy_official"],
+  ["CinCAFU", "https://t.me/s/CinCAFU", "Defense"],
+  ["GeneralStaffZSU", "https://t.me/s/GeneralStaffZSU", "Defense"],
+];
+const DISABLED = new Set([
+  "Al Jazeera",
+  "rferl",
+  "cnnbrk",
+  "apnews",
+  "bbcbreaking",
+  "cumhuriyet",
+  "anadoluajansi",
+  "yenisafak",
+  "haber7",
+  "sondakika",
+  "haberler",
+  "bbc_turkce",
+  "euronews_tr",
+  "ensonhaber",
+  "TechCrunch",
+  "Breaking Defense",
+  "ESPN",
+  "ESPN Tennis",
+  "Sky Sports",
+  "Sky Sports Football",
+]);
+const PRIMARY = new Set([
+  "The Kyiv Frontline",
+  "times_ukraina",
+  "insiderUKR",
+  "ukrainenow",
+  "UkraineNowEnglish",
+  "kievreal1",
+  "suspilnenews",
+  "rbc_ukraine",
+  "uniannet",
+  "babel",
+  "DeepStateUA",
+  "kpszsu",
+  "dsns_telegram",
+  "V_Zelenskiy_official",
+  "CinCAFU",
+  "GeneralStaffZSU",
+  "GeneralStaff_ua",
+  "Ukrinform",
+  "Kyiv Independent",
+  "Ukrainska Pravda",
+  "Kyiv Post",
+  "kyivpost_official",
+  "kyivindependent_official",
+]);
+const SPAM_SOURCE =
+  /espn|sky sports|msn\.com|techcrunch|al jazeera|cnn|ap news|bbc breaking/i;
+const UA_SPORT =
+  /ukrain|kyiv|shakhtar|dynamo|upl|rebrov|mudryk|zinchenko|dovbyk|svitolina|kostyuk|usyk|lopukh|kharn|football association|збірн|упл|шахтар|динамо/i;
+const STOCK = [
+  ["War in Ukraine", "media/photo-30.webp", "White truck on a road during daytime", "Gabriel Santos", "https://unsplash.com/photos/white-truck-on-road-during-daytime-GBVDilE8yvI"],
+  ["Defense", "media/photo-45.webp", "NATO flag flying above a classical statue", "Amir Arsalan Shamsabadi", "https://unsplash.com/photos/nato-flag-flying-above-a-classical-statue-with-a-bear-HKomK97QM9s"],
+  ["Energy", "media/photo-20.webp", "Truss towers against the sky", "Matthew Henry", "https://unsplash.com/photos/photo-of-truss-towers-yETqkLnhsUI"],
+  ["Diplomacy", "media/photo-13.webp", "European Union flag reflected on glass", "Fabian Kleiser", "https://unsplash.com/photos/european-union-flag-reflected-on-modern-building-glass-PvjMWiOOCkw"],
+  ["Economy", "media/photo-1.webp", "St Andrew's Church overlooking Kyiv", "Nadin Nandin", "https://unsplash.com/photos/st-andrews-church-with-green-domes-overlooks-kyiv-cityscape-ct8ubBP9qoM"],
+  ["Technology", "media/photo-15.webp", "European Union flag on a modern facade", "Natalie Dunn", "https://unsplash.com/photos/european-union-flag-on-modern-building-facade-jXoIwvg9HM8"],
+  ["Culture", "media/photo-city.webp", "City architecture", "Unsplash", "https://unsplash.com/photos/photo-1511818966892-d7d671e672a2"],
+  ["Kyiv", "media/photo-0.webp", "City view with a statue", "Glib Albovsky", "https://unsplash.com/photos/a-view-of-a-city-with-a-statue-in-the-middle-sbPI02mZqxs"],
+  ["Sport", "media/photo-81.webp", "Stadium pitch with sprinklers", "T", "https://unsplash.com/photos/sprinklers-watering-a-stadium-pitch-filled-with-many-spectators-caTk4ZJHT3Y"],
+  ["Ukraine", "media/photo-10.webp", "Blue and yellow striped flag", "Max Kukurudziak", "https://unsplash.com/photos/blue-and-yellow-striped-country-flag-qbc3Zmxw0G8"],
+  ["War in Ukraine", "media/photo-73.webp", "Damaged building with broken windows", "mali desha", "https://unsplash.com/photos/demolished-building-with-broken-windows-and-rubble-ppyxyLK7aX8"],
+  ["Diplomacy", "media/photo-53.webp", "Grand Place gothic architecture in Brussels", "Samuel Isaacs", "https://unsplash.com/photos/grand-place-gothic-architecture-in-brussels-weAm43Qu5Ag"],
+  ["Energy", "media/photo-16.webp", "Church spire", "Raphael Andres", "https://unsplash.com/photos/riddarholmen-church-spire-in-stockholm-3cwvFD-YPtk"],
+  ["Economy", "media/photo-36.webp", "Cargo ship on the water", "william william", "https://unsplash.com/photos/red-and-blue-cargo-ship-on-body-of-water-during-daytime-NndKt2kF1L4"],
+  ["Culture", "media/photo-art.webp", "Art studio", "Unsplash", "https://unsplash.com/photos/photo-1513364776144-60967b0f800f"],
+  ["Kyiv", "media/photo-48.webp", "City buildings near water", "Florian Wehde", "https://unsplash.com/photos/city-buildings-near-body-of-water-during-daytime-1uWanmgkd5g"],
 ];
 
 const CTX = {
@@ -270,7 +358,7 @@ function desk(s) {
 export function parse(xml, index) {
   const [name, feed, forced] = feeds[index],
     out = [];
-  function add(title, body, url, date) {
+  function add(title, body, url, date, photo) {
     const ts = Date.parse(date);
     if (
       !Number.isFinite(ts) ||
@@ -281,13 +369,18 @@ export function parse(xml, index) {
       /[<>]/.test(title + body)
     )
       return;
+    if (DISABLED.has(name)) return;
     if (
-      /aljazeera|rubric-world|t\.me\/s\/(cnnbrk|apnews|bbcbreaking|rferl|cumhuriyet|anadoluajansi|yenisafak|haber7|sondakika|haberler|bbc_turkce|euronews_tr|ensonhaber)$/.test(
-        feed,
-      ) &&
-      !/ukrain|kyiv|russia|moscow|nato|european union|black sea|zelensk|putin|football|tennis|olympic|champions league|ukrayna|rusya|kiev|kırım|zelenski|karadeniz|avrupa birliği/i.test(
+      /rubric-world/.test(feed) &&
+      !/ukrain|kyiv|russia|moscow|nato|european union|black sea|zelensk|putin/i.test(
         title + " " + body,
       )
+    )
+      return;
+    if (
+      (forced === "Sport" || /sport|upl\.ua/i.test(feed + name)) &&
+      !UA_SPORT.test(title + " " + body) &&
+      !/ukrinform.net\/rss\/rubric-sports|upl\.ua/i.test(feed)
     )
       return;
     const lang = /[ыэъё]/i.test(title + body)
@@ -323,6 +416,7 @@ export function parse(xml, index) {
       body,
       desk: forced || desk(title + " " + body),
       key: norm(title),
+      photo,
     });
   }
   if (feed === "https://upl.ua/ua/news") {
@@ -361,8 +455,9 @@ export function parse(xml, index) {
       if (lines.length < 2) {
         const one = lines[0] || "";
         const m = one.match(/^(.{20,200}?[.!?])\s+(.{20,})$/u);
-        if (!m) continue;
-        lines = [m[1], m[2]];
+        if (m) lines = [m[1], m[2]];
+        else if (one.length >= 40) lines = [one.slice(0, 140), one];
+        else continue;
       }
       const [rawTitle, ...rest] = lines;
       const title = rawTitle
@@ -371,14 +466,18 @@ export function parse(xml, index) {
       const bad =
         /(https?:|t\.me|@[a-z]|\bWEB\b|facebook|youtube|instagram|підпис|підписатися|abone|subscribe|join us|donate|реклама)/i;
       if (!title || bad.test(title)) continue;
+      const photo = part.match(
+        /tgme_widget_message_photo_wrap[^>]+style="[^"]*background-image:url\('?(https:[^'")]+)/i,
+      )?.[1];
       add(
         title,
         rest
           .filter((x) => !bad.test(x))
           .join(" ")
-          .slice(0, 400),
+          .slice(0, 400) || title,
         "https://t.me/" + ch + "/" + id,
         part.match(/datetime="([^"]+)/)?.[1],
+        photo,
       );
     }
   } else
@@ -399,7 +498,7 @@ export function parse(xml, index) {
       }
       if (excerpt) add(tag("title"), excerpt, tag("link"), tag("pubDate"));
     }
-  return out.filter((x) => x.body.length >= 20 && norm(x.body) !== x.key);
+  return out.filter((x) => x.body.length >= 20);
 }
 function similar(a, b) {
   const A = new Set(a.split(" ").filter((w) => w.length > 2)),
@@ -415,6 +514,7 @@ const FOREIGN = /[\u0400-\u04ff]|[ğışĞİŞ]/;
 async function toEnglish(env, text, lang) {
   if (!FOREIGN.test(text)) return text;
   try {
+    if (!env.AI) return null;
     const r = await env.AI.run("@cf/meta/m2m100-1.2b", {
       text,
       source_lang: lang,
@@ -464,6 +564,7 @@ export async function llm(env, system, user, { json = false, max = 900, temperat
     }
   }
   try {
+    if (!env.AI) return null;
     const out = await env.AI.run(CF_MODEL, {
       messages: [
         { role: "system", content: system + (json ? " Reply with a single JSON object and nothing else." : "") },
@@ -700,6 +801,25 @@ async function enrich(env, budget = 40) {
     if (budget < 6) break;
     budget -= 6;
     const x = JSON.parse(row.data);
+    if (x.photo && !x.img)
+      x.img = {
+        url: x.photo,
+        name: (x.name || "Telegram") + " / Telegram",
+        link: x.url,
+        alt: x.title,
+      };
+    if (FOREIGN.test((x.title || "") + " " + (x.body || ""))) {
+      const lang = x.lang || (/[ыэъё]/i.test(x.title + x.body) ? "ru" : "uk");
+      const title = await toEnglish(env, x.origTitle || x.title, lang);
+      const body = await toEnglish(env, x.origBody || x.body, lang);
+      if (title && body && !FOREIGN.test(title + body)) {
+        x.origTitle = x.origTitle || x.title;
+        x.origBody = x.origBody || x.body;
+        x.title = title;
+        x.body = body;
+        x.lang = "en";
+      }
+    }
     if (!x.long && (x.tried || 0) < 3) {
       const out = await writeLong(env, x);
       if (out === "quota") break;
@@ -723,6 +843,8 @@ async function enrich(env, budget = 40) {
 }
 async function run(env) {
   const db = env.DB;
+  await ensureSchema(db).catch(() => {});
+  await refreshWidgets(db).catch((e) => console.error("widgets", e.name, e.message));
   // Every other 5-minute tick only writes articles, so it can use the whole request budget.
   const last = await db
     .prepare(
@@ -742,10 +864,16 @@ async function run(env) {
     Math.floor(Date.now() / 600000) % Math.ceil(feeds.length / BATCH);
   const results = await Promise.all(
     feeds.map(async ([name, url], i) => {
-      if (Math.floor(i / BATCH) !== slot)
+      if (DISABLED.has(name)) return { name, items: [], skipped: true };
+      const primary = PRIMARY.has(name) || url.startsWith("https://t.me/s/");
+      if (!primary && Math.floor(i / BATCH) !== slot)
         return { name, items: [], skipped: true };
       try {
-        const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+        const r = await fetch(url, {
+          headers: UA,
+          redirect: "follow",
+          signal: AbortSignal.timeout(12000),
+        });
         if (!r.ok) return { name, error: r.status };
         const items = parse(await r.text(), i);
         return { name, items };
@@ -772,6 +900,11 @@ async function run(env) {
     ordered = [];
   for (let i = 0; queues.some((q) => i < q.length); i++)
     for (const q of queues) if (i < q.length) ordered.push(q[i]);
+  ordered.sort((a, b) => {
+    const ap = PRIMARY.has(a.name) || String(a.url).startsWith("https://t.me/") ? 0 : 1;
+    const bp = PRIMARY.has(b.name) || String(b.url).startsWith("https://t.me/") ? 0 : 1;
+    return ap - bp || b.ts - a.ts;
+  });
   let translated = 0;
   for (const x of ordered) {
     if (batch.length >= Math.min(PER_RUN, DAILY_LIMIT - todayCount)) break;
@@ -781,8 +914,10 @@ async function run(env) {
       keys.some((k) => similar(k, x.key))
     )
       continue;
+    if (x.desk === "Sport" && !UA_SPORT.test(x.title + " " + x.body + " " + x.name))
+      continue;
     if (x.lang !== "en") {
-      if (translated >= 5) continue;
+      if (translated >= 24) continue;
       translated++;
       const title = await toEnglish(env, x.title, x.lang),
         body = await toEnglish(env, x.body, x.lang);
@@ -795,6 +930,14 @@ async function run(env) {
       x.desk = x.forcedDesk || desk(title + " " + body);
       if (keys.some((k) => similar(k, x.key))) continue;
     }
+    if (FOREIGN.test(x.title + " " + x.body)) continue;
+    if (x.photo && !x.img)
+      x.img = {
+        url: x.photo,
+        name: x.name + " / Telegram",
+        link: x.url,
+        alt: x.title,
+      };
     keys.push(x.key);
     batch.push(
       db
@@ -830,15 +973,93 @@ async function run(env) {
     .run();
   console.log(JSON.stringify(state));
 }
-function format(x, base, all = []) {
+
+async function ensureSchema(db) {
+  await db
+    .prepare(
+      "CREATE TABLE IF NOT EXISTS widgets(id TEXT PRIMARY KEY, data TEXT, updated INTEGER)",
+    )
+    .run();
+  await db
+    .prepare(
+      "CREATE TABLE IF NOT EXISTS diagnostics(id INTEGER PRIMARY KEY CHECK (id=1), data TEXT)",
+    )
+    .run();
+}
+
+async function noteError(db, path, err) {
+  const data = JSON.stringify({
+    at: new Date().toISOString(),
+    path,
+    name: err?.name || "Error",
+    message: String(err?.message || err).slice(0, 400),
+  });
+  await db
+    .prepare("INSERT OR REPLACE INTO diagnostics(id,data) VALUES (1,?)")
+    .bind(data)
+    .run()
+    .catch(() => {});
+}
+
+function json(data, status = 200, cache = "public, max-age=30") {
+  return Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": cache,
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
+async function cached(req, ctx, builder) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) {
+    const hit = await cache.match(req);
+    if (hit) return hit;
+  }
+  const res = await builder();
+  if (cache && res.ok && ctx?.waitUntil)
+    ctx.waitUntil(cache.put(req, res.clone()));
+  return res;
+}
+
+function publishable(x) {
+  if (!x || !x.title || !x.id) return false;
+  if (SPAM_SOURCE.test(x.name || "")) return false;
+  if (FOREIGN.test((x.title || "") + " " + (x.body || ""))) return false;
+  const deskName = x.forcedDesk || x.desk || desk((x.title || "") + " " + (x.body || ""));
+  if (deskName === "Sport" && !UA_SPORT.test((x.title || "") + " " + (x.body || "") + " " + (x.name || "")))
+    return false;
+  return true;
+}
+
+function stockFor(x, used) {
+  const deskName = x.forcedDesk || x.desk || "War in Ukraine";
+  const pool = STOCK.filter((s) => s[0] === deskName || s[0] === "Ukraine");
+  const list = pool.length ? pool : STOCK;
+  for (let i = 0; i < list.length; i++) {
+    const pick = list[(Number(hash(x.id)) + i) % list.length];
+    if (!used.has(pick[1])) {
+      used.add(pick[1]);
+      return {
+        image: pick[1],
+        alt: pick[2],
+        imageCredit: { name: pick[3], url: pick[4] },
+      };
+    }
+  }
+  const pick = list[Number(hash(x.id)) % list.length];
+  return {
+    image: pick[1],
+    alt: pick[2],
+    imageCredit: { name: pick[3], url: pick[4] },
+  };
+}
+function format(x, used, all = [], compact = false) {
   const category = x.forcedDesk || desk(x.title + " " + x.body);
-  const stock = category === "Technology" ? "Economy" : category;
-  const pics = base.filter(
-    (s) => s.desk === stock && s.image.startsWith("media/photo-"),
-  );
-  const p =
-    pics[Number(x.id.split("-").pop()) % pics.length] ||
-    base.find((s) => s.image.startsWith("media/photo-"));
+  const fallback = stockFor(x, used);
+  const photo = x.img?.url || x.photo;
+  if (photo) used.add(photo);
   const t = {
     title: x.title,
     deck: x.body,
@@ -850,25 +1071,111 @@ function format(x, base, all = []) {
       }) + " · Kyiv",
     ],
   };
-  const english = true;
-  if (x.long) t.body.push(...x.long.split("\n\n"));
-  else if (english && x.body.length >= 40)
-    t.body.push(...longBody({ ...x, desk: category }, all).split("\n\n"));
+  if (!compact) {
+    if (x.long) t.body.push(...x.long.split("\n\n"));
+    else if (x.body.length >= 40)
+      t.body.push(...longBody({ ...x, desk: category }, all).split("\n\n"));
+  } else t.body.push(x.body);
   return {
     id: x.id,
     publishedAt: new Date(x.ts).toISOString(),
     desk: category,
     war: ["Defense", "War in Ukraine"].includes(category),
-    kind: english && x.body.length >= 40 ? "Analysis" : "Brief",
-    // Home side slots take "latest" items in order: only Ukraine/world news with a real photo.
-    slot: category !== "Sport" && x.img ? "latest" : "standard",
+    kind: x.long ? "Analysis" : "Brief",
+    slot: category !== "Sport" && photo ? "latest" : "standard",
     topic: category,
-    image: x.img?.url || p.image,
-    imageCredit: x.img ? { name: x.img.name, url: x.img.link } : p.imageCredit,
-    alt: x.img?.alt || p.alt,
+    image: photo || fallback.image,
+    imageCredit: x.img
+      ? { name: x.img.name, url: x.img.link }
+      : photo
+        ? { name: x.name, url: x.url }
+        : fallback.imageCredit,
+    alt: x.img?.alt || fallback.alt,
     source: { name: x.name, url: x.url },
     translations: { en: t },
   };
+}
+
+async function loadBriefs(db, limit = LIST_LIMIT) {
+  const { results } = await db
+    .prepare("SELECT id, data FROM briefs ORDER BY ts DESC LIMIT ?")
+    .bind(Math.min(180, Math.max(limit + 40, limit)))
+    .all();
+  const raw = [];
+  for (const row of results || []) {
+    try {
+      const x = JSON.parse(row.data);
+      x.id = x.id || row.id;
+      if (publishable(x)) raw.push(x);
+      if (raw.length >= limit) break;
+    } catch {}
+  }
+  return raw;
+}
+
+function listPayload(raw, compact = true) {
+  const used = new Set();
+  const out = raw.map((x) => format(x, used, raw, compact));
+  const hero = pickHero(out, raw);
+  if (hero) hero.slot = "hero";
+  return out;
+}
+
+function rssXml(stories) {
+  const items = stories.slice(0, 50).map((s) => {
+    const t = s.translations.en;
+    const link = site + "/article/" + s.id;
+    const img = /^https?:/.test(s.image) ? s.image : site + "/" + s.image;
+    return (
+      "<item><title>" +
+      escapeXml(t.title) +
+      "</title><link>" +
+      link +
+      "</link><guid>" +
+      link +
+      "</guid><pubDate>" +
+      new Date(s.publishedAt).toUTCString() +
+      "</pubDate><description>" +
+      escapeXml(t.deck) +
+      "</description><category>" +
+      escapeXml(s.desk) +
+      "</category><enclosure url=\"" +
+      escapeXml(img) +
+      "\" type=\"image/jpeg\"/></item>"
+    );
+  });
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>The Kyiv Frontline</title><link>' +
+    site +
+    "/</link><language>en</language><description>Ukraine news</description>" +
+    items.join("") +
+    "</channel></rss>"
+  );
+}
+
+function escapeXml(s) {
+  return String(s || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+async function spaShell(env) {
+  if (env.SITE) {
+    const home = await env.SITE.fetch(new Request(site + "/"));
+    if (home.ok) {
+      const html = await home.text();
+      if (!/Just a moment/i.test(html))
+        return html.replace(
+          "<meta charset=utf-8>",
+          '<meta charset=utf-8><base href="/">',
+        );
+    }
+  }
+  return (
+    '<!doctype html><html lang=en><meta charset=utf-8><base href="/"><meta name=viewport content="width=device-width,initial-scale=1"><title>The Kyiv Frontline</title><link rel="stylesheet" href="/editorial.css"><main></main><script src="/language.js"></script><script src="/newsroom.js"></script><script src="/app.js"></script></html>'
+  );
 }
 // The day's top story, chosen by rules: how many outlets carry the same story,
 // how serious the desk and wording are, how fresh it is, and that it has a real photo.
@@ -885,7 +1192,9 @@ function pickHero(stories, raw) {
   let best = null, bestScore = -Infinity;
   for (const s of stories) {
     const age = (now - Date.parse(s.publishedAt)) / 3600000;
-    if (age > 18 || !/^https?:/.test(s.image) || s.desk === "Sport") continue;
+    if (age > 18 || !/^(https?:|media\/)/.test(s.image) || s.desk === "Sport") continue;
+    if (/^ukraine-daily-/.test(s.id) || /^Ukraine news review\b/i.test(s.translations.en.title))
+      continue;
     const w = words(s.translations.en.title);
     const coverage = recent.filter((r) => [...w].filter((x) => r.has(x)).length >= 3).length - 1;
     const text = s.translations.en.title + " " + s.translations.en.deck;
@@ -900,7 +1209,7 @@ function pickHero(stories, raw) {
 }
 export async function sportFeed() {
   const sources = [
-    "https://upl.ua/ua/news",
+    "https://www.ukrinform.net/rss/rubric-sports",
     "https://www.ukrinform.net/rss/rubric-sports",
   ];
   const lists = await Promise.all(
@@ -912,32 +1221,6 @@ export async function sportFeed() {
         });
         if (!res.ok) return [];
         const doc = await res.text();
-        if (i === 0)
-          return doc
-            .split('class="item-news"')
-            .slice(1)
-            .flatMap((block) => {
-              const id = block.match(
-                /data-href="\/ua\/news\/view\/(\d+)"/,
-              )?.[1];
-              const title = plain(
-                block.match(/class="news-title">([\s\S]*?)<\/div>/)?.[1] || "",
-              )
-                .replace(/&rsquo;/g, "’")
-                .replace(/&mdash;/g, "—");
-              const d = block.match(/class="date">(\d\d)\.(\d\d)\.(\d{4})/);
-              return id && d && title
-                ? [
-                    {
-                      id,
-                      title,
-                      date: d[3] + "-" + d[2] + "-" + d[1],
-                      url: "https://upl.ua/ua/news/view/" + id,
-                    },
-                  ]
-                : [];
-            })
-            .slice(0, 12);
         return doc
           .split("<item>")
           .slice(1)
@@ -951,7 +1234,8 @@ export async function sportFeed() {
               ts = Date.parse(tag("pubDate"));
             return url.startsWith("https://www.ukrinform.net/rubric-sports/") &&
               title &&
-              Number.isFinite(ts)
+              Number.isFinite(ts) &&
+              !FOREIGN.test(title)
               ? [{ title, url, date: day(ts) }]
               : [];
           })
@@ -968,109 +1252,140 @@ export default {
   scheduled(event, env, ctx) {
     ctx.waitUntil(run(env));
   },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const path = new URL(req.url).pathname;
-    if (
-      path.startsWith("/article/ukraine-daily-") ||
-      path.startsWith("/editions/")
-    ) {
-      const upstream = await env.EDITIONS.fetch(
-        new Request(site + path + new URL(req.url).search),
-      );
-      if (!upstream.ok) return upstream;
-      if (path.endsWith(".json"))
-        return Response.json(cleanEdition(await upstream.json()));
-      if (!path.startsWith("/article/")) return upstream;
-      const html = (await upstream.text())
-        .replace(
-          /<h2>Ukraine[’']s front pages[\s\S]*?(?=<\/div><details class="tkfrefs")/i,
-          "",
-        )
-        .replace(/ Ukraine[’']s front pages[^<"]*/g, "");
-      return new Response(html, {
-        headers: {
-          "Content-Type": "text/html;charset=utf-8",
-          "Cache-Control": "no-store",
-        },
-      });
-    }
-    if (path === "/clock" && req.method === "POST")
-      return env.CLOCK.get(env.CLOCK.idFromName("daily")).fetch(
-        "https://clock/",
-      );
-    if (path === "/data/briefs-status.json")
-      return Response.json(
-        await env.DB.prepare(
-          "SELECT state FROM runs ORDER BY json_extract(state,'$.checkedAt') DESC LIMIT 1",
-        )
-          .first("state")
-          .then(JSON.parse),
-      );
-    if (path === "/data/sport.json")
-      return Response.json(await sportFeed(), {
-        headers: { "Cache-Control": "public,max-age=300" },
-      });
-    if (
-      path === "/section/sport" ||
-      path === "/latest" ||
-      path.startsWith("/article/brief-")
-    ) {
+    try {
+      await ensureSchema(env.DB);
       if (
-        path !== "/section/sport" &&
-        path !== "/latest" &&
-        !(await env.DB.prepare("SELECT id FROM briefs WHERE id=?")
-          .bind(path.slice(9))
-          .first())
+        path.startsWith("/article/ukraine-daily-") ||
+        path.startsWith("/editions/")
       )
         return new Response("Not found", { status: 404 });
-      const home = await fetch(site + "/");
-      return new Response(
-        (await home.text()).replace(
-          "<meta charset=utf-8>",
-          '<meta charset=utf-8><base href="/">',
-        ),
-        {
+      if (path === "/clock" && req.method === "POST")
+        return env.CLOCK.get(env.CLOCK.idFromName("daily")).fetch(
+          "https://clock/",
+        );
+      if (path === "/data/briefs-status.json") {
+        let state = null,
+          parseError = null;
+        try {
+          const raw = await env.DB.prepare(
+            "SELECT state FROM runs ORDER BY slot DESC LIMIT 1",
+          ).first("state");
+          state = raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          parseError = e.message || e.name;
+        }
+        const counts = await env.DB.prepare(
+          "SELECT count(*) AS n FROM briefs",
+        ).first();
+        const diag = await env.DB.prepare(
+          "SELECT data FROM diagnostics WHERE id=1",
+        )
+          .first("data")
+          .catch(() => null);
+        let lastError = null;
+        try {
+          lastError = diag ? JSON.parse(diag) : null;
+        } catch {}
+        return json({
+          ok: !parseError,
+          checkedAt: state?.checkedAt || null,
+          day: state?.day || null,
+          added: state?.added ?? null,
+          total: state?.total ?? null,
+          stored: counts?.n ?? 0,
+          sources: state?.sources || [],
+          enriched: state?.enriched ?? null,
+          lastError,
+          parseError,
+        });
+      }
+      if (path === "/data/sport.json")
+        return json(await sportFeed(), 200, "public, max-age=300");
+      if (path === "/data/losses.json") {
+        const live = await readWidget(env.DB, "losses");
+        if (live) return json(live, 200, "public, max-age=300");
+        await refreshWidgets(env.DB);
+        const again = await readWidget(env.DB, "losses");
+        if (again) return json(again, 200, "public, max-age=300");
+        return json({ ok: false, error: "losses unavailable" }, 503, "no-store");
+      }
+      if (path === "/data/ukraine-pulse.json") {
+        const live = await readWidget(env.DB, "ukraine-pulse");
+        if (live?.fx?.nbu) return json(live, 200, "public, max-age=300");
+        await refreshWidgets(env.DB);
+        const again = await readWidget(env.DB, "ukraine-pulse");
+        if (again?.fx?.nbu) return json(again, 200, "public, max-age=300");
+        return json({ ok: false, error: "pulse unavailable" }, 503, "no-store");
+      }
+      if (path === "/rss.xml") {
+        return cached(req, ctx, async () => {
+          const raw = await loadBriefs(env.DB, 80);
+          return new Response(rssXml(listPayload(raw, true)), {
+            headers: {
+              "content-type": "application/rss+xml;charset=utf-8",
+              "Cache-Control": "public, max-age=60",
+            },
+          });
+        });
+      }
+      if (path === "/data/story.json") {
+        const id = new URL(req.url).searchParams.get("id") || "";
+        if (!/^brief-\d{1,2}-\d+$/.test(id))
+          return json({ ok: false, error: "bad id" }, 400, "no-store");
+        const row = await env.DB.prepare("SELECT data FROM briefs WHERE id=?")
+          .bind(id)
+          .first();
+        if (!row?.data) return json({ ok: false, error: "not found" }, 404);
+        const x = JSON.parse(row.data);
+        if (!publishable(x)) return json({ ok: false, error: "not found" }, 404);
+        return json(format(x, new Set(), [x], false), 200, "public, max-age=60");
+      }
+      if (
+        path === "/section/sport" ||
+        path === "/latest" ||
+        path.startsWith("/article/brief-")
+      ) {
+        if (path.startsWith("/article/brief-")) {
+          const id = path.slice(9);
+          const row = await env.DB.prepare("SELECT id FROM briefs WHERE id=?")
+            .bind(id)
+            .first();
+          if (!row) return new Response("Not found", { status: 404 });
+        }
+        return new Response(await spaShell(env), {
           headers: {
             "Content-Type": "text/html;charset=utf-8",
-            "Cache-Control": "no-store",
+            "Cache-Control": "public, max-age=30",
           },
-        },
-      );
-    }
-    if (path !== "/data/stories.json")
-      return new Response("Not found", { status: 404 });
-    const original = await env.EDITIONS.fetch(new Request(site + path));
-    if (!original.ok) return original;
-    const base = (await original.json()).map(cleanEdition);
-    try {
-      const id =
-        (req.headers.get("referer") || "").match(
-          /\/article\/(brief-\d+-\d+)/,
-        )?.[1] || "";
-      const { results } = await env.DB.prepare(
-        "SELECT data FROM briefs WHERE id IN (SELECT id FROM briefs ORDER BY ts DESC LIMIT 450) OR id=? OR (json_extract(data,'$.bf')=1 AND json_extract(data,'$.long') IS NOT NULL) ORDER BY ts DESC",
-      )
-        .bind(id)
-        .all();
-      return Response.json(
-        (() => {
-          const raw = results.map((r) => JSON.parse(r.data));
-          const all = raw.filter(
-            (x) => x.long && !/[\u0400-\u04ff]|[ğışĞİŞ]/.test(x.title + x.body),
-          );
-          const out = all.map((x) => format(x, base, all));
-          const hero = pickHero(out, raw);
-          if (hero) {
-            hero.slot = "hero";
-            for (const b of base) if (b.slot === "hero") b.slot = "standard";
-          }
-          return [...out, ...base];
-        })(),
-        { headers: { "Cache-Control": "no-store" } },
-      );
+        });
+      }
+      if (path !== "/data/stories.json")
+        return new Response("Not found", { status: 404 });
+      return cached(req, ctx, async () => {
+        const raw = await loadBriefs(env.DB, LIST_LIMIT);
+        return json(listPayload(raw, true), 200, "public, max-age=" + CACHE_TTL);
+      });
     } catch (e) {
-      console.error(e.name);
-      return Response.json(base);
+      console.error("fetch", path, e.name, e.message);
+      await noteError(env.DB, path, e);
+      if (path === "/data/briefs-status.json")
+        return json(
+          {
+            ok: false,
+            error: e.message || e.name,
+            name: e.name,
+            path,
+          },
+          200,
+          "no-store",
+        );
+      return json(
+        { ok: false, error: e.message || e.name, name: e.name, path },
+        500,
+        "no-store",
+      );
     }
   },
 };
@@ -1111,6 +1426,7 @@ export class NewsClock {
       .fetch("https://clock/sport")
       .catch(() => null);
     await this.ctx.storage.setAlarm(Date.now() + 300000);
+    await refreshWidgets(this.env.DB).catch(() => null);
     await run(this.env);
   }
 }
