@@ -334,3 +334,22 @@ footer.rfoot .rbottom p{max-width:62ch}
   .loss h2{font-size:12px!important}
   .loss .stats{padding-bottom:8px}
 }
+
+/* Cards wrap their link and share bar, so the photo/text grid belongs on the link. */
+.defdesk{align-items:start}
+.defdesk .brief{display:block}
+.defdesk .brief > a{display:grid;grid-template-columns:30% 1fr;gap:5px 16px;align-items:start}
+.defdesk .brief > a > :not(img){grid-column:2}
+.defdesk .brief img{grid-column:1;grid-row:1/5}
+.defdesk .brief .sharebar{margin:6px 0 0 calc(30% + 10px)}
+.defdesk .brief.no-photo > a{display:block}
+.defdesk .brief.no-photo .sharebar{margin-left:-6px}
+.deskduo .news{display:block}
+.deskduo .news > a{display:flex;gap:15px;align-items:baseline}
+.page .sp-text.news > a{display:block}
+.feature.no-photo > a > div{margin-top:0}
+@media(max-width:650px){
+  .defdesk .brief > a{gap:5px 10px}
+  .defdesk .brief .sharebar{margin-left:calc(30% + 4px)}
+}
+.lead .feature > a > div{margin:0 auto!important;width:100%!important;padding:18px 0 14px}

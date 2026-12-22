@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { chromium } from "playwright-core";
 import { update, read } from "./update-feed.mjs";
@@ -56,14 +57,32 @@ function stageSite() {
 	for (const file of ["alerts-demo.json", "threats-demo.json"])
 		fs.rmSync(out + "/data/" + file, { force: true });
 }
+// CSS and JS are cached for 30 days, so every release needs new URLs.
+// kyivfr-live-data serves its own short-lived copies of these two at the exact path.
+const unversioned = new Set(["radar-core.js", "hub.js"]);
+function versionAssets(html) {
+	return html.replace(
+		/(\s(?:src|href)=")(\/?)([\w\/.-]+\.(?:css|js))(")/g,
+		(match, start, slash, file, end) => {
+			if (unversioned.has(file) || !fs.existsSync(file)) return match;
+			const hash = createHash("sha256")
+				.update(fs.readFileSync(file))
+				.digest("hex")
+				.slice(0, 10);
+			return start + slash + file + "?v=" + hash + end;
+		},
+	);
+}
 const browser = await openBrowser();
 if (!browser) {
 	stageSite();
 	fs.writeFileSync(
 		out + "/index.html",
-		fs
-			.readFileSync("index.html", "utf8")
-			.replace("<html lang=en>", '<html lang=en><base href="/">'),
+		versionAssets(
+			fs
+				.readFileSync("index.html", "utf8")
+				.replace("<html lang=en>", '<html lang=en><base href="/">'),
+		),
 	);
 	console.log("Client app staged in dist");
 	process.exit(0);
@@ -164,12 +183,12 @@ try {
     fs.mkdirSync(out + path, { recursive: true });
     fs.writeFileSync(
       out + path + "/index.html",
-      html
+      versionAssets(html
         .replace(
           /(href="(?:vendor\/maplibre-gl\.css|radar\.css|hub\.css|power\.css|polish\.css)"[^>]*media=")all(")/g,
           "$1print$2",
         )
-        .replace(/<link[^>]*data-fonts="1"[^>]*>/g, ""),
+        .replace(/<link[^>]*data-fonts="1"[^>]*>/g, "")),
     );
   }
   fs.copyFileSync(out+"/radar/index.html",out+"/radar.html");
