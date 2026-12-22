@@ -158,15 +158,66 @@ function enhance(s) {
   mountAds();
   const root = main.querySelector(".radar");
   if (root) {
+    const ensureMapLibre = () => {
+      if (globalThis.maplibregl?.Map) return Promise.resolve(globalThis.maplibregl);
+      if (typeof loadMapLibre === "function") return loadMapLibre();
+      if (globalThis.__maplibreLoading) return globalThis.__maplibreLoading;
+      const prefix = location.protocol === "file:" ? "" : "/";
+      if (
+        ![...document.querySelectorAll('link[rel="stylesheet"]')].some((link) =>
+          (link.getAttribute("href") || "").includes("maplibre-gl.css"),
+        )
+      ) {
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = prefix + "vendor/maplibre-gl.css";
+        document.head.append(css);
+      }
+      globalThis.__maplibreLoading = new Promise((resolve, reject) => {
+        const finish = () =>
+          globalThis.maplibregl?.Map
+            ? resolve(globalThis.maplibregl)
+            : reject(Error("maplibregl unavailable"));
+        const fail = () => {
+          globalThis.__maplibreLoading = null;
+          reject(Error("maplibre-gl.js failed"));
+        };
+        const existing = document.querySelector(
+          'script[src*="vendor/maplibre-gl.js"]',
+        );
+        if (existing) {
+          if (globalThis.maplibregl?.Map) return finish();
+          existing.addEventListener("load", finish, { once: true });
+          existing.addEventListener("error", fail, { once: true });
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = prefix + "vendor/maplibre-gl.js";
+        script.async = true;
+        script.onload = finish;
+        script.onerror = fail;
+        document.head.append(script);
+      }).catch((error) => {
+        globalThis.__maplibreLoading = null;
+        throw error;
+      });
+      return globalThis.__maplibreLoading;
+    };
     const start = () => {
       let dispose = () => {};
       let cancelled = false;
-      loadMapLibre()
+      ensureMapLibre()
         .then(() => {
           if (!cancelled)
             dispose = startRadar(root, payload.config.radarApiBase) || dispose;
         })
-        .catch(() => {});
+        .catch(() => {
+          if (cancelled) return;
+          const notices = root.querySelector(".mapnote");
+          if (!notices) return;
+          notices.hidden = false;
+          notices.textContent = "Map unavailable";
+        });
       return () => {
         cancelled = true;
         dispose();
