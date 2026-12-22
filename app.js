@@ -586,25 +586,9 @@ function article(s) {
       : "") +
     '<div class="actions"><button id="save"></button><button id="size" aria-pressed="false">Larger text</button>' +
     shareBar(s, true) +
-    '</div><p class="byline">' +
-    tr("Reported by") +
-    ' <a href="' +
-    s.source +
-    '" target="_blank" rel="noopener noreferrer">' +
-    s.publisher +
-    "</a> · " +
-    day(s.publishedAt) +
-    "</p>" +
+    "</div>" +
     pic(s,false) +
-    '<small class="credit photo-note">' +
-    tr("Photo by") +
-    ' <a href="' +
-    s.photo +
-    '" target="_blank" rel="noopener noreferrer">' +
-    s.author +
-    "</a> · " +
-    esc(tr("Illustrative photo · Click to enlarge")) +
-    '</small><div class="copy">' +
+    '<div class="copy">' +
     s.body
       .map((x) =>
         x.startsWith("##") ? "<h2>"+x.slice(2)+"</h2>"+(x.startsWith("##Ukraine’s front pages")?chartFigure(s):"") : typeof x === "string"
@@ -1622,7 +1606,11 @@ async function refreshLiveStories() {
 function references(s){ const e=esc;
  const groups=new Map();
  for(const x of s.refs||[s.source]){if(!/^https:\/\//.test(x.url))continue;if(!groups.has(x.name))groups.set(x.name,[]);groups.get(x.name).push(x)}
- const links=s.contextLinks?.length?'<aside style="padding:14px 0;margin-top:1.4em;border-top:2px solid #0d776d"><b>Related coverage</b>'+s.contextLinks.map(x=>'<a style="display:block;line-height:1.45;margin-top:10px;color:#06685f;text-decoration:underline" href="/article/'+e(x.id)+'">'+e(x.title)+' ↗</a>').join('')+'</aside>':'';return links+'<details class="tkfrefs" style="padding:18px 0;margin:28px 0;border-block:1px solid #8997a766;line-height:1.65;overflow-wrap:anywhere"><summary style="cursor:pointer;font:600 16px system-ui">References &amp; credits</summary>'+Array.from(groups,([name,rows])=>'<p><b>'+e(name)+'</b> '+(rows[0].tg?'<a target="_blank" rel="noopener" href="https://t.me/'+e(rows[0].tg)+'">Telegram ↗</a>':'')+'<br>'+rows.map((x,i)=>'<a style="text-decoration:underline;margin-right:12px" target="_blank" rel="noopener noreferrer" href="'+e(x.url)+'">'+(i+1)+' · '+e(x.label||'Original report')+' ↗</a>').join(' ')+'</p>').join('')+(s.chart?'<p>Chart by The Kyiv Frontline · Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> / Unsplash</p>':'<p>Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> · Unsplash</p>')+'</details>'
+ const links=s.contextLinks?.length?'<aside style="padding:14px 0;margin-top:1.4em;border-top:2px solid #0d776d"><b>Related coverage</b>'+s.contextLinks.map(x=>'<a style="display:block;line-height:1.45;margin-top:10px;color:#06685f;text-decoration:underline" href="/article/'+e(x.id)+'">'+e(x.title)+' ↗</a>').join('')+'</aside>':'';
+ const sourceUrl=e(s.originalURL||s.source?.url||'');
+ const photoUrl=e(s.photo||s.imageCredit?.url||'');
+ const credits='<p class="byline">'+tr("Reported by")+' <a href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">'+(s.publisher||e(s.source?.name||''))+'</a> · '+day(s.publishedAt)+'</p><p class="credit photo-note">'+tr("Photo by")+' <a href="'+photoUrl+'" target="_blank" rel="noopener noreferrer">'+(s.author||e(s.imageCredit?.name||''))+'</a> · '+esc(tr("Illustrative photo · Click to enlarge"))+'</p>';
+ return links+'<details class="tkfrefs"><summary>'+esc(tr("References"))+'</summary>'+credits+Array.from(groups,([name,rows])=>'<p><b>'+e(name)+'</b> '+(rows[0].tg?'<a target="_blank" rel="noopener" href="https://t.me/'+e(rows[0].tg)+'">Telegram ↗</a>':'')+'<br>'+rows.map((x,i)=>'<a style="text-decoration:underline;margin-right:12px" target="_blank" rel="noopener noreferrer" href="'+e(x.url)+'">'+(i+1)+' · '+e(x.label||'Original report')+' ↗</a>').join(' ')+'</p>').join('')+(s.chart?'<p>Chart by The Kyiv Frontline · Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> / Unsplash</p>':'<p>Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> · Unsplash</p>')+'</details>'
 }
 function photoDialog(img){
  const modal=document.createElement('dialog'),full=document.createElement('img'),bar=document.createElement('div'),close=document.createElement('button');

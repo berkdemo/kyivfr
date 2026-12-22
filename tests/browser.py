@@ -25,7 +25,10 @@ with sync_playwright() as p:
    assert t.evaluate('document.documentElement.scrollWidth')<=w,(w,h)
    assert t.is_visible('.loss')==(h in ['', '#section/War%20in%20Ukraine']),h
    if h.startswith('/article'):
-    assert t.is_visible('#save') and t.is_visible('.byline a') and t.is_visible('.credit a')
+    assert t.is_visible('#save') and t.locator('.byline a').count()==1 and t.locator('.credit a').count()==1
+    assert not t.is_visible('.byline a') and not t.is_visible('.credit a')
+    t.locator('details.tkfrefs summary').click()
+    assert t.is_visible('.byline a') and t.is_visible('.credit a')
     t.locator('article img').evaluate('(img)=>img.decode()')
    if h.startswith('#section'): assert t.locator('.news').count()>0
    assert t.locator('main h1').count()==1,(h,errors)
