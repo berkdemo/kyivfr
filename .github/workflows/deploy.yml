@@ -2,6 +2,8 @@ name: Deploy site
 on:
   push:
     branches: [main]
+    # The mobile app is not part of the site.
+    paths-ignore: ['app/**']
   workflow_dispatch:
 concurrency:
   group: deploy-site

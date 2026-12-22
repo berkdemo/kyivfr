@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "The Kyiv Frontline",
+    "slug": "kyiv-frontline",
+    "scheme": "kyivfrontline",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.thekyivfrontline.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "en",
+          "uk",
+          "tr"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.thekyivfrontline.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#081831",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      "expo-web-browser",
+      "expo-notifications",
+      "expo-font"
+    ]
+  }
+}
