@@ -4,22 +4,39 @@ const eventText={air_raid:'Air raid alert',artillery_shelling:'Artillery threat'
 const radarIcons={shahed:'M12 1L23 20L12 16L1 20Z',cruise_missile:'M12 1L15 10L23 15V18L14 15L16 23L12 21L8 23L10 15L1 18V15L9 10Z',ballistic:'M12 1Q17 5 15 15L20 22L12 19L4 22L9 15Q7 5 12 1',kab:'M12 1Q20 7 14 16L18 22H6L10 16Q4 7 12 1',recon_uav:'M12 1L14 8L23 10V14L14 13V18L18 20V22H6V20L10 18V13L1 14V10L10 8Z'}
 const radarCache=new Map()
 function loadMapLibre(){
- if(globalThis.maplibregl)return Promise.resolve(globalThis.maplibregl)
+ if(globalThis.maplibregl?.Map)return Promise.resolve(globalThis.maplibregl)
  if(globalThis.__maplibreLoading)return globalThis.__maplibreLoading
  const prefix=location.protocol==="file:"?"":"/"
  const cssHref=prefix+"vendor/maplibre-gl.css"
- if(!document.querySelector('link[href="'+cssHref+'"],link[href="vendor/maplibre-gl.css"]')){
+ const hasCss=[...document.querySelectorAll('link[rel="stylesheet"]')].some(link=>(link.getAttribute("href")||"").includes("maplibre-gl.css"))
+ if(!hasCss){
   const link=document.createElement("link")
   link.rel="stylesheet"
   link.href=cssHref
   document.head.append(link)
  }
  globalThis.__maplibreLoading=new Promise((resolve,reject)=>{
+  const finish=()=>globalThis.maplibregl?.Map?resolve(globalThis.maplibregl):reject(Error("maplibregl unavailable"))
+  const fail=()=>{
+   globalThis.__maplibreLoading=null
+   reject(Error("maplibre-gl.js failed"))
+  }
+  const existing=document.querySelector('script[src*="vendor/maplibre-gl.js"]')
+  if(existing){
+   if(globalThis.maplibregl?.Map)return finish()
+   existing.addEventListener("load",finish,{once:true})
+   existing.addEventListener("error",fail,{once:true})
+   return
+  }
   const script=document.createElement("script")
   script.src=prefix+"vendor/maplibre-gl.js"
-  script.onload=()=>resolve(globalThis.maplibregl)
-  script.onerror=reject
+  script.async=true
+  script.onload=finish
+  script.onerror=fail
   document.head.append(script)
+ }).catch(error=>{
+  globalThis.__maplibreLoading=null
+  throw error
  })
  return globalThis.__maplibreLoading
 }
@@ -62,6 +79,23 @@ function radarShell(full=false) {
  <div class="graph"><span></span><input type="range" min="0" max="10000" value="10000" aria-label="${history}"></div></section></section>`;
 }
 function startRadar(root, base) {
+ if(!globalThis.maplibregl?.Map){
+  let dispose=()=>{}
+  let cancelled=false
+  loadMapLibre().then(()=>{
+   if(!cancelled&&root.isConnected)dispose=startRadar(root,base)||dispose
+  }).catch(()=>{
+   if(cancelled)return
+   const notices=root.querySelector(".mapnote")
+   if(!notices)return
+   notices.textContent=fieldText("Map unavailable","Harita yok","Карта недоступна")
+   notices.hidden=false
+  })
+  return ()=>{
+   cancelled=true
+   dispose()
+  }
+ }
  const embedded=root.classList.contains("embedded");
 	const l = fieldText,
 		q = (s) => root.querySelector(s),
