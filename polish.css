@@ -272,6 +272,7 @@ main > .news > a, .latest-wire .news > a, .page .news > a{
 
 /* Hairlines and image rhythm */
 .brief,.spread,.sf-tile,.related .brief{border-top:1px solid #e6e8ea;padding-top:12px}
+.trio>.brief:first-child{border-top:0;padding-top:0}
 .brief img,.feature img,.spread img,.sf-tile img,.related img{
   aspect-ratio:16/9;object-fit:cover;width:100%;height:auto;
   transition:opacity .18s ease;

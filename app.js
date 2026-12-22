@@ -526,9 +526,9 @@ function home() {
     newsroom()
   );
 }
-// "Most read" rule: five important stories from the last day, each with a real photo, never
-// sport, nothing already at the top of the page. At most two per desk and no near-repeats.
-const MOST_READ_SIZE = 5;
+// Rule for "Most read" and "Editors' picks": important stories from the last day, each with a
+// real photo, never sport, nothing already placed on the page and no near-repeats of it.
+const PLACED = /^(lead|left|right|mostread|editors)/;
 const DESK_WEIGHT = {
   "War in Ukraine": 4,
   Defense: 3,
@@ -555,12 +555,12 @@ function newsWeight(s, now) {
     hours / 4
   );
 }
-function pickMostRead() {
+function pickImportant(size, perDesk) {
   const now = Date.parse(edition);
   const sport = (s) => s.desk === "Sport" || s.topicKey === "Sport";
   const words = (s) =>
     new Set((s.translations?.en?.title || s.rawTitle || "").toLowerCase().match(/[a-z]{5,}/g));
-  const top = latest.filter((s) => /^(lead|left|right)/.test(s.position));
+  const top = latest.filter((s) => PLACED.test(s.position));
   const ranked = latest
     .filter((s) => !top.includes(s) && !sport(s) && !/^ukraine-daily-/.test(s.id))
     .map((s) => ({ s, weight: newsWeight(s, now) }))
@@ -569,13 +569,13 @@ function pickMostRead() {
   const list = [];
   const add = (match, strict) => {
     for (const s of ranked) {
-      if (list.length === MOST_READ_SIZE) return;
+      if (list.length === size) return;
       if (list.includes(s) || !match(s)) continue;
       const mine = words(s);
       const repeat = [...top, ...list].some(
         (x) => x.image === s.image || [...words(x)].filter((w) => mine.has(w)).length > 2,
       );
-      if (strict && (repeat || list.filter((x) => x.desk === s.desk).length > 1)) continue;
+      if (strict && (repeat || list.filter((x) => x.desk === s.desk).length >= perDesk)) continue;
       list.push(s);
     }
   };
@@ -586,7 +586,7 @@ function pickMostRead() {
   return list;
 }
 function mostRead() {
-  const list = pickMostRead();
+  const list = pickImportant(5, 2);
   // The desks below skip these, so a story is not shown twice.
   for (const s of list) s.position = "mostread";
   if (!list.length) return "";

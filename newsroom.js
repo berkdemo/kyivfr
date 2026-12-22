@@ -64,8 +64,10 @@ function mountAds() {
     }
 }
 function newsroom() {
+  const picks = pickImportant(3, 1);
+  for (const s of picks) s.position = "editors";
   const pool = latest.filter(
-    (x) => !["lead", "left1", "right1", "left2", "right2", "mostread"].includes(x.position),
+    (x) => !PLACED.test(x.position),
   );
   function take(n, where) {
     const found = pool.filter(where);
@@ -76,7 +78,6 @@ function newsroom() {
     for (const s of list) pool.splice(pool.indexOf(s), 1);
     return list;
   }
-  const picks = take(3, (s) => s.slot === "pick");
   const defense = take(5, (s) =>
     ["War in Ukraine", "Defense"].includes(s.desk),
   );
