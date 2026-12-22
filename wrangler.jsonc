@@ -1,9 +1,15 @@
 {
   "name": "kyivfr",
+  "main": "worker/site.js",
   "compatibility_date": "2026-12-16",
   "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "none"
+  },
+  "services": [
+    { "binding": "BRIEFS", "service": "kyivfr-briefs" }
+  ]
 }

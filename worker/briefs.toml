@@ -5,6 +5,9 @@ workers_dev = true
 [[services]]
 binding = "EDITIONS"
 service = "kyivfr-editions"
+[[services]]
+binding = "SITE"
+service = "kyivfr"
 [[d1_databases]]
 binding = "DB"
 database_name = "kyivfr-briefs"
@@ -17,5 +20,7 @@ tag = "v1"
 new_sqlite_classes = ["NewsClock"]
 [ai]
 binding = "AI"
+[triggers]
+crons = ["*/5 * * * *"]
 [observability]
 enabled = true

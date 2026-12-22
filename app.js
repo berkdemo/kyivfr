@@ -1,12 +1,12 @@
-;(()=>{if(window.__tkfConsent||!/^((www)\.)?thekyivfrontline\.com$/.test(location.hostname))return;window.__tkfConsent=true;
+;(()=>{if(window.prebuilding||window.__tkfConsent||!/^((www)\.)?thekyivfrontline\.com$/.test(location.hostname))return;window.__tkfConsent=true;
 const key='tkf.analytics.v1',id='G-BX3Q1R31FL';let choice;try{choice=localStorage.getItem(key)}catch{}
 function enable(){if(window.gtag)return;window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};
 window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
 window.gtag('js',new Date);window.gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname});
 const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(script)}
-function start(){const box=document.createElement('aside');box.style.cssText='position:fixed;bottom:14px;left:14px;z-index:2147483646;background:#111d2b;color:white;font:14px/1.45 system-ui;padding:16px;max-width:min(385px,calc(100vw - 60px));box-sizing:border-box;border-radius:8px;box-shadow:0 3px 18px #0003';box.innerHTML='<strong>Audience measurement</strong><p>We use Cloudflare Web Analytics. May we also use Google Analytics cookies to measure visits and reading time? Change your choice in the footer.</p>';
-for(const [label,value] of [['Decline','no'],['Allow analytics','yes']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:white;color:#111d2b;padding:8px 10px;margin:4px;border:none;border-radius:4px;cursor:pointer;font:inherit';b.onclick=()=>{try{localStorage.setItem(key,value)}catch{}box.remove();if(value==='yes')enable();else if(choice==='yes'){window['ga-disable-'+id]=true;for(const c of document.cookie.split(';')){let n=c.split('=')[0].trim();if(/^_ga($|_)/.test(n))for(const d of ['',';domain=thekyivfrontline.com'])document.cookie=n+'=;Max-Age=0;path=/'+d}location.reload()}choice=value};box.append(b)}
-const pref=document.createElement('button');pref.type='button';pref.textContent='Analytics preferences';pref.style.cssText='display:block;margin:10px auto;padding:8px;font:12px system-ui;cursor:pointer;background:#edf1f4;color:#162232;border:none';pref.onclick=()=>document.body.append(box);function mount(){let f=document.querySelector('footer')||document.body;if(pref.parentNode!==f)f.append(pref)}mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});if(choice==='yes')enable();else if(!choice&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')pref.click()}
+function start(){for(const old of document.querySelectorAll("[aria-label='Analytics cookies']"))old.remove();const box=document.createElement('div');box.setAttribute('role','dialog');box.setAttribute('aria-label','Analytics cookies');box.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:40;background:#111d2b;color:white;font:13px/1.4 system-ui;padding:8px 14px calc(8px + env(safe-area-inset-bottom));box-sizing:border-box;box-shadow:0 -2px 12px #0003;display:flex;flex-direction:row;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;max-height:96px;overflow:auto';box.innerHTML='<span style="flex:1 1 240px;max-width:720px"><strong>Audience measurement.</strong> Optional Google Analytics cookies measure visits. Change this later in the footer.</span>';
+for(const [label,value] of [['Decline','no'],['Allow analytics','yes']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:white;color:#111d2b;padding:7px 10px;margin:0;border:none;border-radius:4px;cursor:pointer;font:inherit';b.onclick=()=>{try{localStorage.setItem(key,value)}catch{}box.remove();document.body.style.paddingBottom='';if(value==='yes')enable();else if(choice==='yes'){window['ga-disable-'+id]=true;for(const c of document.cookie.split(';')){let n=c.split('=')[0].trim();if(/^_ga($|_)/.test(n))for(const d of ['',';domain=thekyivfrontline.com'])document.cookie=n+'=;Max-Age=0;path=/'+d}location.reload()}choice=value};box.append(b)}
+const pref=document.createElement('button');pref.type='button';pref.textContent='Analytics preferences';pref.style.cssText='display:block;margin:10px auto;padding:8px;font:12px system-ui;cursor:pointer;background:#edf1f4;color:#162232;border:none';pref.onclick=()=>{document.body.append(box);document.body.style.paddingBottom='72px'};function mount(){let f=document.querySelector('footer')||document.body;if(pref.parentNode!==f)f.append(pref)}mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});if(choice==='yes')enable();else if(!choice&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')pref.click()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
 if(location.protocol!=='file:'&&!document.querySelector("base")){const b=document.createElement('base');b.href='/';document.head.prepend(b)}
 const main = document.querySelector("main"),
@@ -83,6 +83,11 @@ function persist() {
 }
 function prepare() {
   latest = payload.stories
+    .filter(
+      (s) =>
+        !/^ukraine-daily-/.test(s.id) &&
+        !/^Ukraine news review\b/i.test(s.translations?.en?.title || ""),
+    )
     .map((s) => {
       const t = s.translations[lang] || s.translations.en;
       const fallback = !s.translations[lang];
@@ -107,7 +112,7 @@ function prepare() {
       };
     })
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-  edition = latest[0].publishedAt;
+  edition = latest[0]?.publishedAt || new Date().toISOString();
   lookup = new Map();
   for (const s of latest) {
     lookup.set(s.id, s);
@@ -123,15 +128,19 @@ function prepare() {
   };
   // Home rule: the lead is the day's top story; the four side slots are Ukraine and world
   // news (never sport), each with a real photo.
-  const photo = (x) => /^https?:/.test(x.image || "");
+  const photo = (x) => /^(https?:|media\/)/.test(x.image || "");
+  const daily = (x) =>
+    /^ukraine-daily-/.test(x.id) ||
+    /^Ukraine news review\b/i.test(x.rawTitle || x.translations?.en?.title || "");
   const news = (x) => x.desk !== "Sport" && x.topicKey !== "Sport";
-  take("lead", (x) => x.slot === "hero");
+  take("lead", (x) => x.slot === "hero" && !daily(x));
   if (!latest.some((x) => x.position === "lead"))
-    take("lead", (x) => news(x) && photo(x));
-  if (!latest.some((x) => x.position === "lead")) take("lead", () => true);
+    take("lead", (x) => news(x) && photo(x) && !daily(x));
+  if (!latest.some((x) => x.position === "lead"))
+    take("lead", (x) => !daily(x));
   const rails = ["left1", "right1", "left2", "right2"];
   for (const position of rails)
-    take(position, (x) => x.slot === "latest" && news(x) && photo(x));
+    take(position, (x) => x.slot === "latest" && news(x) && photo(x) && !daily(x));
   for (const position of rails)
     if (!latest.some((x) => x.position === position))
       take(position, (x) => news(x));
@@ -972,8 +981,8 @@ function render(reset = true) {
   } else if (r === "saved") {
     title = "Saved stories";
     html = savedPage();
-  } else if (r === "search") {
-    title = "Search";
+  } else if (r === "search" || r === "archive") {
+    title = r === "archive" ? "Archive" : "Search";
     html = searchPage();
   } else if (r === "about") {
     title = "About this edition";
@@ -1086,7 +1095,7 @@ document.addEventListener("click", (e) => {
     e.altKey ||
     e.button ||
     location.protocol === "file:" ||
-    !/^\/(?:ukraine(?:\/|$)|article\/|section\/|(?:latest|search|saved|about|radar|editorial-standards|corrections|contact|privacy|terms|sitemap)?$)/.test(
+    !/^\/(?:ukraine(?:\/|$)|article\/|section\/|(?:latest|search|archive|saved|about|radar|editorial-standards|corrections|contact|privacy|terms|sitemap)?$)/.test(
       a.pathname,
     )
   )
@@ -1147,8 +1156,22 @@ async function start() {
       return fallback[key === "site-config" ? "config" : key];
     }),
   );
-  const archived=location.pathname.match(/^\/article\/(ukraine-daily-\d{4}-\d{2}-\d{2})/);
- if(archived&&!stories.some(s=>s.id===archived[1])){const r=await fetch('/editions/'+archived[1].slice(-10)+'.json');if(r.ok)stories.push(await r.json())}
+  const brief = location.pathname.match(/^\/article\/(brief-\d+-\d+)/);
+  if (brief) {
+    try {
+      const r = await fetch("/data/story.json?id=" + brief[1], {
+        signal: AbortSignal.timeout(8000),
+      });
+      if (r.ok) {
+        const full = await r.json();
+        if (full?.id) {
+          const i = stories.findIndex((s) => s.id === full.id);
+          if (i >= 0) stories[i] = full;
+          else stories.unshift(full);
+        }
+      }
+    } catch {}
+  }
  payload = { stories, losses, config };
   prepare();
   loadSaved();

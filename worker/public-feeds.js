@@ -1,5 +1,5 @@
 // Read-only mirror for the static edition. Never forward client input or credentials.
-const site='https://the-kyiv-frontline.chivalrousvanilla3.chatgpt.site'
+const site='https://thekyivfrontline.com'
 const routes={'/api/alerts':15,'/data/threats.json':15,'/data/power.json':120,'/api/threats':15}
 export default {async fetch(req,env,ctx){
  const {origin,pathname}=new URL(req.url)
