@@ -31,6 +31,9 @@ with sync_playwright() as p:
    assert not t.locator('mark').count()
   t.reload()
   t.wait_for_selector('#hubPage #ua-economy')
+  assert t.locator('#fxTicker').count()==1
+  assert t.locator('.region-mast .region-title').count()==1
+  assert t.locator('#ua-pulse').count()==0 or 'Unavailable' not in t.inner_text('#ua-pulse')
   assert not errors,errors
   print(width,lang,'passed',flush=True)
   t.close()
