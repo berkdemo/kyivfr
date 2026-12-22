@@ -20,6 +20,7 @@ const SPA = new Set([
   "terms",
   "sitemap",
   "ukraine",
+  "power",
 ]);
 
 const FEED_EXACT = new Set([

@@ -1255,7 +1255,7 @@ function render(reset = true) {
     ? new URL(pathFor(location.hash), prefix())
     : new URL(location.href);
   const [r, v] = current.pathname.slice(1).split("/").map(decode);
-  route = r==='radar.html'?'radar':r;
+  route = r==='radar.html'?'radar':r==='power'?'ukraine':r;
  document.body.classList.toggle('radar-page',route==='radar');
   const params = current.searchParams;
   const story = r === "article" ? lookup.get(v) : null;
@@ -1278,8 +1278,8 @@ function render(reset = true) {
   populateMenu();
   let html,
     title = "";
-  if(r==='ukraine'&&(!v||Object.hasOwn(uaRegions,v))){
-    title=v?hub.name(v)+' · '+hub.label():hub.label()
+  if((route==='ukraine'||r==='power')&&(!v||r==='power'||Object.hasOwn(uaRegions,v))){
+    title=v&&r!=='power'?hub.name(v)+' · '+hub.label():hub.label()
     html='<div class="hub" id="hubPage"></div>'
   }else if (!r) html = home();
  else if(route==='radar'){title='Live Radar';html=radarShell(true)}
@@ -1338,7 +1338,7 @@ function render(reset = true) {
       html +
       "</div>"
     : html;
-  hub.mount(v);if(story)bindPhoto();
+  hub.mount(r==='power'?'':v);if(story)bindPhoto();
   enhance(story);
   if (story) controls(story);
   if (el("clear"))
@@ -1510,7 +1510,7 @@ document.addEventListener("click", async (e) => {
     e.altKey ||
     e.button ||
     location.protocol === "file:" ||
-    !/^\/(?:ukraine(?:\/|$)|article\/|section\/|(?:latest|search|archive|saved|about|radar|editorial-standards|corrections|contact|privacy|terms|sitemap)?$)/.test(
+    !/^\/(?:ukraine(?:\/|$)|power\/?$|article\/|section\/|(?:latest|search|archive|saved|about|radar|editorial-standards|corrections|contact|privacy|terms|sitemap)?$)/.test(
       a.pathname,
     )
   )

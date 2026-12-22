@@ -254,6 +254,7 @@ assert.equal(await (await hit("/article/brief-2-1")).text(), "<html>home</html>"
 assert.equal((await hit("/article/ukraine-daily-2026-12-18")).status, 404);
 assert.equal((await hit("/editions/2026-12-18")).status, 404);
 assert.equal((await hit("/archive")).status, 200);
+assert.equal((await hit("/power")).status, 200);
 assert.equal((await hit("/this-path-does-not-exist-xyz")).status, 404);
 assert.match(await (await hit("/this-path-does-not-exist-xyz")).text(), /404/);
 

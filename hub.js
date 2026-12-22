@@ -518,7 +518,9 @@ window.hub = (() => {
 			"</h2>" +
 			body +
 			"</section>";
-		const view = new URLSearchParams(location.search).get("view");
+		const view =
+			new URLSearchParams(location.search).get("view") ||
+			(location.pathname.replace(/\/+$/, "") === "/power" ? "power" : "");
 		if (!s && view === "power") return powerUI.index(pmCtx);
 		if (!s) {
 			const list = keys.filter((k) => k.endsWith("-oblast"));
@@ -610,31 +612,245 @@ window.hub = (() => {
 					.join(" ");
 		}
 	}
+	const kyivDate = () =>
+		new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
+	const QUEUE_KEY = /^\d{1,3}\.[12]$/;
+	const SLOT_STATE = {
+		on: "on",
+		off: "off",
+		possible: "possible",
+		maybe: "possible",
+		unknown: "possible",
+		on_then_off: "off",
+		off_then_on: "on",
+		maybe_then_on: "on",
+		off_then_maybe: "possible",
+	};
+	const OUTAGE_SLUG = {
+		kyiv: "kyiv",
+		dnipro: "dnipro",
+		"kyiv-oblast": "kiivska-oblast",
+		"vinnytsia-oblast": "vinnitska-oblast",
+		"volyn-oblast": "volinska-oblast",
+		"dnipropetrovsk-oblast": "dnipropetrovska-oblast",
+		"donetsk-oblast": "donetska-oblast",
+		"zhytomyr-oblast": "jitomirska-oblast",
+		"zakarpattia-oblast": "zakarpatska-oblast",
+		"zaporizhzhia-oblast": "zaporizka-oblast",
+		"ivano-frankivsk-oblast": "ivano-frankivska-oblast",
+		"kirovohrad-oblast": "kirovogradska-oblast",
+		"luhansk-oblast": "luganska-oblast",
+		"lviv-oblast": "lvivska-oblast",
+		"mykolaiv-oblast": "mikolaivska-oblast",
+		"odesa-oblast": "odeska-oblast",
+		"poltava-oblast": "poltavska-oblast",
+		"rivne-oblast": "rivnenska-oblast",
+		"sumy-oblast": "sumska-oblast",
+		"ternopil-oblast": "ternopilska-oblast",
+		"kharkiv-oblast": "harkivska-oblast",
+		"kherson-oblast": "hersonska-oblast",
+		"khmelnytskyi-oblast": "hmelnitska-oblast",
+		"cherkasy-oblast": "cherkaska-oblast",
+		"chernivtsi-oblast": "chernivetska-oblast",
+		"chernihiv-oblast": "chernigivska-oblast",
+		"autonomous-republic-of-crimea": "avtonomna-respublika-krim",
+	};
+	const pad = (n) => String(n).padStart(2, "0");
+	const hhmm = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+	const slotState = (slot) => {
+		if (slot && typeof slot === "object")
+			return SLOT_STATE[slot.state] || "possible";
+		return SLOT_STATE[slot] || "possible";
+	};
+	const normalizeSlots = (list) => {
+		if (!Array.isArray(list) || ![24, 48].includes(list.length)) return null;
+		if (list.length === 48)
+			return list.map((slot, i) => ({
+				start: hhmm(i * 30),
+				end: i === 47 ? "24:00" : hhmm(i * 30 + 30),
+				state: slotState(slot),
+			}));
+		return list.flatMap((slot, i) => {
+			const raw = slot && typeof slot === "object" ? slot.state : slot;
+			const pair =
+				raw === "on_then_off"
+					? ["on", "off"]
+					: raw === "off_then_on"
+						? ["off", "on"]
+						: raw === "maybe_then_on"
+							? ["possible", "on"]
+							: raw === "off_then_maybe"
+								? ["off", "possible"]
+								: [slotState(slot), slotState(slot)];
+			return pair.map((state, half) => ({
+				start: hhmm(i * 60 + half * 30),
+				end: i === 23 && half === 1 ? "24:00" : hhmm(i * 60 + half * 30 + 30),
+				state,
+			}));
+		});
+	};
+	const normalizeRow = (row) => {
+		if (!row || typeof row !== "object" || !row.date || !row.mode) return null;
+		const queues = {};
+		for (const [key, list] of Object.entries(row.queues || {})) {
+			if (!QUEUE_KEY.test(key)) continue;
+			const slots = normalizeSlots(list);
+			if (slots) queues[key] = slots;
+		}
+		return {
+			operator: row.operator || "Regional operator",
+			mode: row.mode,
+			date: row.date,
+			queues,
+			source_url: row.source_url || "https://thekyivfrontline.com/ukraine?view=power",
+			updated_at: row.updated_at,
+		};
+	};
+	const sanitizePower = (raw) => {
+		if (!raw?.regions || raw.demo || !Number.isFinite(Date.parse(raw.updated_at)))
+			return null;
+		const regions = {};
+		for (const [slug, row] of Object.entries(raw.regions)) {
+			if (!Object.hasOwn(uaRegions, slug)) continue;
+			const next = normalizeRow(row);
+			if (next) regions[slug] = next;
+		}
+		return Object.keys(regions).length ? { ...raw, regions } : null;
+	};
+	const betterPower = (a, b) => {
+		if (!a) return b;
+		if (!b) return a;
+		const ac = Object.keys(a.regions).length,
+			bc = Object.keys(b.regions).length;
+		if (bc !== ac) return bc > ac ? b : a;
+		return Date.parse(b.updated_at) > Date.parse(a.updated_at) ? b : a;
+	};
+	async function readJSON(url, ms = 15000) {
+		const r = await fetch(url, {
+			cache: "no-cache",
+			signal: AbortSignal.timeout(ms),
+		});
+		if (!r.ok) throw Error(String(r.status));
+		return r.json();
+	}
+	async function loadPower() {
+		const urls = ["/data/power.json", "/api/power"];
+		if (payload.config.radarApiBase)
+			urls.push(payload.config.radarApiBase.replace(/\/$/, "") + "/data/power.json");
+		let best = null;
+		for (const url of urls) {
+			try {
+				best = betterPower(best, sanitizePower(await readJSON(url)));
+			} catch {}
+			if (best && Object.keys(best.regions).length >= 20) break;
+		}
+		try {
+			best = await mergeOutages(best);
+		} catch {}
+		return best;
+	}
+	const outageMode = (file) => {
+		if (file?.emergencyActive) return "emergency";
+		const day = file?.days?.today;
+		const queues = day?.queues || {};
+		const states = Object.values(queues).flat();
+		if (states.length && states.every((s) => slotState(s) === "on"))
+			return "normal";
+		return "scheduled";
+	};
+	const rowFromOutage = (file) => {
+		const day = file?.days?.today || file?.days?.tomorrow;
+		if (!file || file.noData || !day?.queues) return null;
+		const queues = {};
+		for (const [key, list] of Object.entries(day.queues)) {
+			if (!QUEUE_KEY.test(key)) continue;
+			const slots = normalizeSlots(list);
+			if (slots) queues[key] = slots;
+		}
+		if (!Object.keys(queues).length) return null;
+		const updated = file.updatedAt || file.lastCheckedAt || new Date().toISOString();
+		return {
+			operator: day.operator || file.source || "Regional operator",
+			mode: outageMode(file),
+			date: day.date || kyivDate(),
+			queues,
+			source_url: /^https:\/\//.test(file.sourceUrl || "")
+				? file.sourceUrl
+				: "https://thekyivfrontline.com/ukraine?view=power",
+			updated_at: Number.isFinite(Date.parse(updated))
+				? new Date(updated).toISOString()
+				: new Date().toISOString(),
+		};
+	};
+	async function mergeOutages(base) {
+		let index;
+		try {
+			index = await readJSON("/data/power-outages.json", 12000);
+		} catch {
+			return base;
+		}
+		const listed = Array.isArray(index?.regions) ? index.regions : [];
+		const missing = Object.entries(OUTAGE_SLUG).filter(([slug]) => {
+			if (base?.regions[slug]) return false;
+			const hit = listed.find((r) => r.slug === OUTAGE_SLUG[slug]);
+			return hit && !hit.noData;
+		});
+		if (!missing.length) return base;
+		const extra = await Promise.all(
+			missing.map(async ([slug, outage]) => {
+				try {
+					const file = await readJSON("/data/power-outages/" + outage + ".json", 12000);
+					const row = rowFromOutage(file);
+					return row ? [slug, row] : null;
+				} catch {
+					return null;
+				}
+			}),
+		);
+		const regions = { ...(base?.regions || {}) };
+		for (const pair of extra) if (pair) regions[pair[0]] = pair[1];
+		if (!Object.keys(regions).length) return base;
+		const stamp =
+			base?.updated_at ||
+			(Number.isFinite(Date.parse(index.updatedAt))
+				? new Date(index.updatedAt).toISOString()
+				: new Date().toISOString());
+		return {
+			updated_at: stamp,
+			national_status: base?.national_status || "scheduled_outages",
+			national_note_en: base?.national_note_en || "Regional outage schedules.",
+			national_note_ua: base?.national_note_ua || "Регіональні графіки відключень.",
+			regions,
+		};
+	}
 	async function refresh() {
 		if (loading || document.hidden || window.prebuilding) return;
 		loading = true;
 		const rates = refreshRates();
-		const results = await Promise.all(
-			["threats", "power", "ukraine-pulse"].map(async (k) => {
+		const threatBase =
+			payload.config.regionalAlertsOnly && payload.config.radarApiBase
+				? payload.config.radarApiBase
+				: "";
+		const results = await Promise.all([
+			(async () => {
 				try {
-					const base = payload.config.regionalAlertsOnly && k !== 'ukraine-pulse' ? payload.config.radarApiBase : ''
-     const r = await fetch(base+"/data/" + k + ".json", {
-						cache: "no-cache",
-						signal: AbortSignal.timeout(9000),
-					});
-					if (!r.ok) return;
-					const x = await r.json();
-					if (x?.regions && !x.demo && Number.isFinite(Date.parse(x.updated_at))) return x;
+					const x = await readJSON(threatBase + "/data/threats.json", 9000);
+					if (x?.regions && !x.demo && Number.isFinite(Date.parse(x.updated_at)))
+						return x;
 				} catch {}
-			}),
-		);
+			})(),
+			loadPower(),
+			(async () => {
+				try {
+					const x = await readJSON("/data/ukraine-pulse.json", 9000);
+					if (x?.regions && !x.demo && Number.isFinite(Date.parse(x.updated_at)))
+						return x;
+				} catch {}
+			})(),
+		]);
 		t = results[0] || null;
 		p = results[1] || p;
- if(p){
-  const date=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Kyiv"})
-  p.regions=Object.fromEntries(Object.entries(p.regions).filter(([slug,r])=>Object.hasOwn(uaRegions,slug)&&r.date===date&&Object.keys(r.queues||{}).every(q=>/^\d{1,3}\.[12]$/.test(q)&&[24,48].includes(r.queues[q].length))))
-  if(!Object.keys(p.regions).length)p=null
- }
+		if (p) p = sanitizePower(p) || p;
 		u = results[2] || u;
 		loading = false;
 		update();
