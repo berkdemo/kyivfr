@@ -120,4 +120,29 @@ const missing = await worker.fetch(
 );
 assert.equal(missing.status, 404);
 
+const broken = {
+  prepare() {
+    const fail = () => {
+      throw new Error("D1_ERROR: quota");
+    };
+    return {
+      run: async () => fail(),
+      all: async () => fail(),
+      first: async () => fail(),
+      bind: () => ({
+        run: async () => fail(),
+        all: async () => fail(),
+        first: async () => fail(),
+      }),
+    };
+  },
+};
+const failedStories = await worker.fetch(
+  new Request("https://thekyivfrontline.com/data/stories.json"),
+  { DB: broken },
+  { waitUntil() {} },
+);
+assert.equal(failedStories.status, 500);
+assert.equal((await failedStories.json()).ok, false);
+
 console.log("briefs worker checks passed", { first, listed: list.length });

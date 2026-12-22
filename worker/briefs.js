@@ -1020,8 +1020,10 @@ function staleKey(req) {
 async function cached(req, ctx, builder) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
   if (cache) {
-    const hit = await cache.match(req);
-    if (hit) return hit;
+    try {
+      const hit = await cache.match(req);
+      if (hit) return hit;
+    } catch {}
   }
   try {
     const res = await builder();
@@ -1034,9 +1036,11 @@ async function cached(req, ctx, builder) {
     return res;
   } catch (e) {
     if (cache) {
-      const stale =
-        (await cache.match(req)) || (await cache.match(staleKey(req)));
-      if (stale) return stale;
+      try {
+        const stale =
+          (await cache.match(req)) || (await cache.match(staleKey(req)));
+        if (stale) return stale;
+      } catch {}
     }
     throw e;
   }
@@ -1341,7 +1345,7 @@ export default {
         return json({ ok: false, error: "pulse unavailable" }, 503, "no-store");
       }
       if (path === "/rss.xml") {
-        return cached(req, ctx, async () => {
+        return await cached(req, ctx, async () => {
           const raw = await loadBriefs(env.DB, 80);
           return new Response(rssXml(listPayload(raw, true)), {
             headers: {
@@ -1388,7 +1392,7 @@ export default {
       }
       if (path !== "/data/stories.json")
         return new Response("Not found", { status: 404 });
-      return cached(req, ctx, async () => {
+      return await cached(req, ctx, async () => {
         const raw = await loadBriefs(env.DB, LIST_LIMIT);
         return json(listPayload(raw, true), 200, "public, max-age=" + CACHE_TTL);
       });
