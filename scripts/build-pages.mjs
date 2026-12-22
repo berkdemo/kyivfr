@@ -166,7 +166,7 @@ try {
       out + path + "/index.html",
       html
         .replace(
-          /(href="(?:vendor\/maplibre-gl\.css|radar\.css|hub\.css|power\.css)"[^>]*media=")all(")/g,
+          /(href="(?:vendor\/maplibre-gl\.css|radar\.css|hub\.css|power\.css|polish\.css)"[^>]*media=")all(")/g,
           "$1print$2",
         )
         .replace(/<link[^>]*data-fonts="1"[^>]*>/g, ""),

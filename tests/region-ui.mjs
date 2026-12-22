@@ -138,6 +138,7 @@ try {
 		await page.waitForSelector("html[data-ready]");
 		await page.waitForSelector(".region-mast");
 		await page.waitForSelector("#fxTicker .fx-item");
+		await page.waitForSelector(".econ-src");
 		const region = await page.evaluate(() => {
 			const pulse = document.getElementById("ua-pulse");
 			const pulseText = pulse ? pulse.innerText : "";

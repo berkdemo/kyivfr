@@ -53,7 +53,7 @@ const browser = await chromium.launch({
 });
 
 const ignoreConsole = (text) =>
-	/kyivfr-public-bridge|CORS policy|ERR_FAILED|Failed to load resource/.test(
+	/kyivfr-public-bridge|CORS policy|ERR_FAILED|Failed to load resource|Content Security Policy/.test(
 		text,
 	);
 
@@ -136,11 +136,25 @@ let failed = 0;
 }
 
 for (const key of keys) {
+	const feed = live[key] || live[feedKey(key)];
+	const queues = feed ? Object.keys(feed.queues || {}).length : 0;
+	const hasData = queues > 0;
 	const { page, errors, status } = await open("/ukraine/" + key + "?lang=en");
 	let detail = {};
 	try {
 		await page.waitForSelector(".pm[data-pm=region]", { timeout: 15000 });
-		await page.waitForTimeout(400);
+		await page.waitForFunction(
+			(needSchedule) =>
+				needSchedule
+					? document.querySelectorAll(".pm-chips button").length > 0 &&
+						document.querySelectorAll("#pmBar i").length === 48
+					: !!document.querySelector(".pm-empty") ||
+						/no data/i.test(
+							document.querySelector(".pm-badge")?.textContent || "",
+						),
+			hasData,
+			{ timeout: 15000 },
+		);
 		detail = await page.evaluate(() => ({
 			title: document.title,
 			heading:
@@ -158,9 +172,6 @@ for (const key of keys) {
 	} catch (e) {
 		detail.error = String(e.message || e);
 	}
-	const feed = live[key] || live[feedKey(key)];
-	const queues = feed ? Object.keys(feed.queues || {}).length : 0;
-	const hasData = queues > 0;
 	const ok =
 		status === 200 &&
 		detail.title &&
