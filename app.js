@@ -1398,7 +1398,7 @@ function render(reset = true) {
   document.querySelector(".topics time").textContent = new Intl.DateTimeFormat(
     lang === "en" ? "en-US" : lang,
     { dateStyle: "full", timeZone: "Europe/Kyiv" },
-  ).format(new Date(edition));
+  ).format(new Date());
   const editionNote = document.querySelector(".edition>p");
   if (editionNote)
     editionNote.textContent =
