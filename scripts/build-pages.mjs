@@ -26,6 +26,7 @@ const assets = [
 	"rss-tr.xml",
 	"rss-uk.xml",
 	"robots.txt",
+	"ads.txt",
 	"sitemap.xml",
 ];
 function stageSite() {
