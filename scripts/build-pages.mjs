@@ -28,6 +28,7 @@ const assets = [
 	"rss-uk.xml",
 	"uk/rss.xml",
 	"robots.txt",
+	"ads.txt",
 	"sitemap.xml",
 	"news-sitemap.xml",
 ];
