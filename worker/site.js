@@ -77,10 +77,11 @@ export default {
     const path = url.pathname;
     if (briefPath(path)) {
       const live = await fromBriefs(req, env);
-      if (live && live.status !== 404) return live;
+      if (live && live.ok) return live;
       if (
         path === "/data/losses.json" ||
         path === "/data/ukraine-pulse.json" ||
+        path === "/data/stories.json" ||
         path === "/rss.xml"
       ) {
         const fallback = await env.ASSETS.fetch(req);

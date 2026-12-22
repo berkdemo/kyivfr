@@ -1011,16 +1011,35 @@ function json(data, status = 200, cache = "public, max-age=30") {
   });
 }
 
+function staleKey(req) {
+  const url = new URL(req.url);
+  url.searchParams.set("kf_stale", "1");
+  return new Request(url, { method: "GET" });
+}
+
 async function cached(req, ctx, builder) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
   if (cache) {
     const hit = await cache.match(req);
     if (hit) return hit;
   }
-  const res = await builder();
-  if (cache && res.ok && ctx?.waitUntil)
-    ctx.waitUntil(cache.put(req, res.clone()));
-  return res;
+  try {
+    const res = await builder();
+    if (cache && res.ok && ctx?.waitUntil) {
+      ctx.waitUntil(cache.put(req, res.clone()));
+      const stale = new Response(res.clone().body, res);
+      stale.headers.set("Cache-Control", "public, max-age=86400");
+      ctx.waitUntil(cache.put(staleKey(req), stale));
+    }
+    return res;
+  } catch (e) {
+    if (cache) {
+      const stale =
+        (await cache.match(req)) || (await cache.match(staleKey(req)));
+      if (stale) return stale;
+    }
+    throw e;
+  }
 }
 
 function publishable(x) {
@@ -1255,7 +1274,7 @@ export default {
   async fetch(req, env, ctx) {
     const path = new URL(req.url).pathname;
     try {
-      await ensureSchema(env.DB);
+      await ensureSchema(env.DB).catch(() => {});
       if (
         path.startsWith("/article/ukraine-daily-") ||
         path.startsWith("/editions/")
@@ -1278,7 +1297,9 @@ export default {
         }
         const counts = await env.DB.prepare(
           "SELECT count(*) AS n FROM briefs",
-        ).first();
+        )
+          .first()
+          .catch(() => null);
         const diag = await env.DB.prepare(
           "SELECT data FROM diagnostics WHERE id=1",
         )
@@ -1349,10 +1370,14 @@ export default {
       ) {
         if (path.startsWith("/article/brief-")) {
           const id = path.slice(9);
-          const row = await env.DB.prepare("SELECT id FROM briefs WHERE id=?")
-            .bind(id)
-            .first();
-          if (!row) return new Response("Not found", { status: 404 });
+          try {
+            const row = await env.DB.prepare("SELECT id FROM briefs WHERE id=?")
+              .bind(id)
+              .first();
+            if (!row) return new Response("Not found", { status: 404 });
+          } catch (e) {
+            console.error("article lookup", e.message || e.name);
+          }
         }
         return new Response(await spaShell(env), {
           headers: {
