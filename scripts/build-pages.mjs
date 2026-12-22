@@ -20,6 +20,7 @@ const assets = [
 	"language.js",
 	"stories.js",
 	"fonts.css",
+	"fonts",
 	"editorial.css",
 	"bbc.css",
 	"rss.xml",
@@ -148,7 +149,15 @@ try {
       return "<!doctype html>" + clone.outerHTML;
     }, path);
     fs.mkdirSync(out + path, { recursive: true });
-    fs.writeFileSync(out + path + "/index.html", html);
+    fs.writeFileSync(
+      out + path + "/index.html",
+      html
+        .replace(
+          /(href="(?:vendor\/maplibre-gl\.css|radar\.css|hub\.css|power\.css)"[^>]*media=")all(")/g,
+          "$1print$2",
+        )
+        .replace(/<link[^>]*data-fonts="1"[^>]*>/g, ""),
+    );
   }
   fs.copyFileSync(out+"/radar/index.html",out+"/radar.html");
   if (errors.length) throw Error(errors.join(","));
