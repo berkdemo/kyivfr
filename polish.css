@@ -215,10 +215,11 @@ main > .news > a, .latest-wire .news > a, .page .news > a{
 .mostread{margin:28px 0 8px;border-top:1px solid #e6e8ea;padding-top:16px}
 .mostread h2,.glance h2,.related h2{font:700 13px/1.3 Inter,Arial,sans-serif!important;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px;border:0!important;padding:0}
 .mostread h2:before,.glance h2:before,.related h2:before{display:none!important}
-.mostread ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
-.mostread li{border-top:1px solid #e6e8ea;padding:12px 14px 12px 0}
-.mostread li+li{border-left:1px solid #e6e8ea;padding-left:14px}
+.mostread ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 28px}
+.mostread li{position:relative;border-top:1px solid #e6e8ea;padding:12px 0}
+.mostread li+li:before{content:"";position:absolute;inset:0 auto 0 -14px;border-left:1px solid #e6e8ea}
 .mostread a{display:grid;grid-template-columns:22px 1fr;gap:8px;color:inherit}
+.mostread img{grid-column:1/-1;display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin-bottom:4px}
 .mostread span{font:700 18px/1 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;color:#9b1c1c}
 .mostread b{font:700 15px/1.3 Inter,Arial,sans-serif}
 .mostread small{grid-column:2;color:#545658;font:400 12px Inter,Arial,sans-serif}
@@ -294,13 +295,14 @@ main > .news > a, .latest-wire .news > a, .page .news > a{
 
 @media(max-width:900px){
   .mostread ol{grid-template-columns:1fr 1fr}
-  .mostread li+li{border-left:0}
+  .mostread li+li:before{display:none}
   .related-grid{grid-template-columns:1fr}
   .minihead-inner .mini-desks a:nth-child(-n+3){display:none}
 }
 @media(max-width:650px){
   .mostread ol{grid-template-columns:1fr}
-  .mostread li{padding-right:0}
+  .mostread a{grid-template-columns:22px 1fr 112px}
+  .mostread img{grid-column:3;grid-row:1/3;margin:0}
   .topics time{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media(max-width:760px){

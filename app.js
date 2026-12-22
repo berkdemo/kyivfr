@@ -526,8 +526,69 @@ function home() {
     newsroom()
   );
 }
+// "Most read" rule: five important stories from the last day, each with a real photo, never
+// sport, nothing already at the top of the page. At most two per desk and no near-repeats.
+const MOST_READ_SIZE = 5;
+const DESK_WEIGHT = {
+  "War in Ukraine": 4,
+  Defense: 3,
+  Diplomacy: 3,
+  Energy: 2,
+  Economy: 2,
+  Kyiv: 2,
+  Technology: 1,
+};
+const BIG_NEWS = [
+  [5, /\b(ceasefire|peace (deal|talks|plan)|nuclear|invasion|martial law)\b/i],
+  [4, /\b(kill(s|ed)?|dead|deaths?|dies|died|casualties|massive|blackouts?)\b/i],
+  [3, /\b(injur(es?|ed)|wounded|strikes?|attacks?|missiles?|drones?|explosions?|destroy(s|ed)?)\b/i],
+  [3, /\b(zelensk\w*|trump|putin|nato|sanctions?|security guarantees|outages?)\b/i],
+  [2, /\b(billion|imf|european (union|commission)|eu|parliament|rada|ambassadors?)\b/i],
+];
+function newsWeight(s, now) {
+  const title = s.translations?.en?.title || s.rawTitle || "";
+  const hours = Math.max(0, now - Date.parse(s.publishedAt)) / 36e5;
+  return (
+    BIG_NEWS.reduce((sum, [points, words]) => sum + (words.test(title) ? points : 0), 0) +
+    (DESK_WEIGHT[s.desk] || 0) +
+    (s.slot === "hero" ? 6 : s.slot === "latest" || s.slot === "pick" ? 4 : 0) -
+    hours / 4
+  );
+}
+function pickMostRead() {
+  const now = Date.parse(edition);
+  const sport = (s) => s.desk === "Sport" || s.topicKey === "Sport";
+  const words = (s) =>
+    new Set((s.translations?.en?.title || s.rawTitle || "").toLowerCase().match(/[a-z]{5,}/g));
+  const top = latest.filter((s) => /^(lead|left|right)/.test(s.position));
+  const ranked = latest
+    .filter((s) => !top.includes(s) && !sport(s) && !/^ukraine-daily-/.test(s.id))
+    .map((s) => ({ s, weight: newsWeight(s, now) }))
+    .sort((a, b) => b.weight - a.weight)
+    .map((x) => x.s);
+  const list = [];
+  const add = (match, strict) => {
+    for (const s of ranked) {
+      if (list.length === MOST_READ_SIZE) return;
+      if (list.includes(s) || !match(s)) continue;
+      const mine = words(s);
+      const repeat = [...top, ...list].some(
+        (x) => x.image === s.image || [...words(x)].filter((w) => mine.has(w)).length > 2,
+      );
+      if (strict && (repeat || list.filter((x) => x.desk === s.desk).length > 1)) continue;
+      list.push(s);
+    }
+  };
+  add((s) => hasPhoto(s) && now - Date.parse(s.publishedAt) < 864e5, true);
+  add((s) => hasPhoto(s), true);
+  add((s) => hasPhoto(s), false);
+  add(() => true, false);
+  return list;
+}
 function mostRead() {
-  const list = latest.slice(0, 5);
+  const list = pickMostRead();
+  // The desks below skip these, so a story is not shown twice.
+  for (const s of list) s.position = "mostread";
   if (!list.length) return "";
   return (
     '<aside class="mostread" aria-label="' +
@@ -540,7 +601,9 @@ function mostRead() {
         (s, i) =>
           '<li><a href="' +
           href(s) +
-          '"><span>' +
+          '">' +
+          pic(s) +
+          "<span>" +
           (i + 1) +
           "</span><b>" +
           s.title +

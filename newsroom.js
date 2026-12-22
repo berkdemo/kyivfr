@@ -65,7 +65,7 @@ function mountAds() {
 }
 function newsroom() {
   const pool = latest.filter(
-    (x) => !["lead", "left1", "right1", "left2", "right2"].includes(x.position),
+    (x) => !["lead", "left1", "right1", "left2", "right2", "mostread"].includes(x.position),
   );
   function take(n, where) {
     const found = pool.filter(where);
