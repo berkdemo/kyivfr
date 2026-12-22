@@ -20,26 +20,45 @@ window.hub = (() => {
 		pulse: l("Regional pulse", "Новини регіонів", "Bölge haberleri"),
 	});
 	const missing = () => l("Unavailable", "Немає даних", "Veri yok");
+	const cyrillic = /[\u0400-\u04FF]/;
+	const headlineTitle = (h) => {
+		if (!h) return "";
+		if (lang === "uk") return h.title_ua || h.title_en || "";
+		if (lang === "tr") {
+			const trTitle = h.title_tr || "";
+			if (trTitle && !cyrillic.test(trTitle)) return trTitle;
+		}
+		const en = h.title_en || "";
+		if (en && !cyrillic.test(en)) return en;
+		const raw = h.title || "";
+		return raw && !cyrillic.test(raw) ? raw : "";
+	};
 	const age = (t) =>
 		Math.max(0, Math.floor((Date.now() - Date.parse(t)) / 60000));
-	const stamp = (t, limit) =>
-		t
-			? "<small>" +
-				day(t) +
-				" · " +
-				clock(t) +
-				" " +
-				l("Kyiv", "Київ", "Kıyiv") +
-				(age(t) > limit
-					? " · " +
-						l("Last updated", "Оновлено", "Son güncelleme") +
-						" " +
-						age(t) +
-						" " +
-						l("min ago", "хв тому", "dk önce")
-					: "") +
-				"</small>"
-			: "";
+	const freshness = (t, limit) => {
+		if (!t || !Number.isFinite(Date.parse(t)))
+			return {
+				state: "unavailable",
+				label: l("Unavailable", "Немає даних", "Veri yok"),
+			};
+		const mins = age(t);
+		const when =
+			day(t) + " · " + clock(t) + " " + l("Kyiv", "Київ", "Kıyiv");
+		if (mins > limit)
+			return {
+				state: "delayed",
+				label:
+					l("Delayed", "Затримка", "Gecikmeli") + " · " + when,
+			};
+		return {
+			state: "current",
+			label: l("Updated", "Оновлено", "Güncellendi") + " · " + when,
+		};
+	};
+	const stamp = (t, limit) => {
+		const info = freshness(t, limit);
+		return t ? "<small>" + info.label + "</small>" : "";
+	};
 	const mode = (k) =>
 		({
 			normal: l("Normal", "Без обмежень", "Normal"),
@@ -132,6 +151,7 @@ window.hub = (() => {
 				? u?.regions[s]?.headlines || []
 				: Object.values(u?.regions || {}).flatMap((x) => x.headlines)
 		)
+			.filter((h) => headlineTitle(h))
 			.sort((a, b) => b.published_at.localeCompare(a.published_at))
 			.slice(0, n);
 		return (
@@ -145,7 +165,7 @@ window.hub = (() => {
 						'<a href="' +
 						safe(h.url) +
 						'">' +
-						esc(lang === "uk" ? h.title_ua : h.title_en) +
+						esc(headlineTitle(h)) +
 						"</a>" +
 						(s ? "<small>" + esc(h.source_name) + "</small>" : "") +
 						"</div>",
@@ -157,16 +177,23 @@ window.hub = (() => {
 		const fx = officialFx(),
 			fuel = u?.fuel_avg_uah;
 		const value = (n) => (Number.isFinite(n) ? n.toFixed(2) : "—");
-		const cell = (href, title, body, time) =>
-			'<a href="' +
-			href +
-			'"><b>' +
-			title +
-			"</b><span>" +
-			body +
-			"</span>" +
-			(time ? "<small>" + day(time) + "</small>" : "") +
-			"</a>";
+		const cell = (href, title, body, time, limit) => {
+			const info = freshness(time, limit ?? 180);
+			const delayed = time ? info.state !== "current" : true;
+			return (
+				'<a href="' +
+				href +
+				'" class="' +
+				(delayed ? (time ? "is-delayed" : "is-unavailable") : "") +
+				'"><b>' +
+				title +
+				"</b><span>" +
+				body +
+				"</span><small>" +
+				(time ? info.label : l("Unavailable", "Немає даних", "Veri yok")) +
+				"</small></a>"
+			);
+		};
 		const count =
 			t && age(t.updated_at) < 2
 				? Object.values(t.regions).filter(live).length
@@ -176,37 +203,151 @@ window.hub = (() => {
 			cell(
 				path("", "power"),
 				l("Scheduled Outages", "Графіки відключень", "Planlı kesintiler"),
-				p && age(p.updated_at) < 1440 ? Object.keys(p.regions).length+" "+l("areas","регіонів","bölge") : "—",
+				p && age(p.updated_at) < 1440 ? Object.keys(p.regions).length+" "+l("areas","регіонів","bölge") : l("Unavailable", "Немає даних", "Veri yok"),
 				p?.updated_at,
+				180,
 			) +
 			cell(
 				"/radar",
 				l("Air Alerts", "Повітряні тривоги", "Hava alarmları"),
-				count === null ? "—" : String(count),
+				count === null ? l("Unavailable", "Немає даних", "Veri yok") : String(count),
 				count === null ? null : t.updated_at,
+				2,
 			) +
 			cell(
 				path("", "economy"),
 				l("Exchange Rates", "Курси валют", "Döviz kurları") + " · NBU",
-				"USD/UAH " + value(fx?.usd) + " &nbsp; EUR/UAH " + value(fx?.eur),
+				fx
+					? '<span class="rates"><b>USD/UAH ' +
+						value(fx.usd) +
+						"</b><b>EUR/UAH " +
+						value(fx.eur) +
+						"</b></span>"
+					: l("Unavailable", "Немає даних", "Veri yok"),
 				fx?.updated_at,
+				1440,
 			) +
 			cell(
 				path("", "fuel"),
 				l("Gas Station Prices", "Ціни на пальне", "Akaryakıt fiyatları") +
 					" · ₴/L",
-				"A-95 " +
-					value(fuel?.a95) +
-					" &nbsp; " +
-					l("Diesel", "ДП", "Dizel") +
-					" " +
-					value(fuel?.diesel) +
-					" &nbsp; LPG " +
-					value(fuel?.lpg),
+				fuel
+					? '<span class="pumps"><b>A-95 ' +
+						value(fuel.a95) +
+						" · " +
+						l("Diesel", "ДП", "Dizel") +
+						" " +
+						value(fuel.diesel) +
+						"</b><b>LPG " +
+						value(fuel.lpg) +
+						"</b></span>"
+					: l("Unavailable", "Немає даних", "Veri yok"),
 				fuel?.updated_at,
+				2880,
 			) +
 			"</div>"
 		);
+	}
+	const money = (n) => (Number.isFinite(Number(n)) ? Number(n).toFixed(2) : "—");
+	const kyivStamp = (iso) =>
+		iso
+			? day(iso) + " · " + clock(iso) + " " + l("Kyiv", "Київ", "Kıyiv")
+			: "";
+	function fuelQuote(s) {
+		if (!u || u.demo) return null;
+		const local = s ? u.regions[s]?.fuel_local_uah : null;
+		if (local) return { ...local, place: name(s) };
+		if (u.fuel_avg_uah) return { ...u.fuel_avg_uah, place: label() };
+		const kyiv = u.regions["kyiv-oblast"]?.fuel_local_uah;
+		return kyiv ? { ...kyiv, place: name("kyiv-oblast") } : null;
+	}
+	function tickerSequence() {
+		const fx = officialFx(),
+			bank = u && !u.demo ? u.fx?.privatbank : null,
+			fuel = fuelQuote(current);
+		const item = (kicker, body) =>
+			'<a class="fx-item" href="' +
+			path(current, "economy") +
+			'"><span>' +
+			kicker +
+			"</span><b>" +
+			body +
+			"</b></a>";
+		const bits = [
+			item("NBU", "USD " + money(fx?.usd) + " · EUR " + money(fx?.eur)),
+			item(
+				"PrivatBank · " + l("Buy / Sell", "Купівля / Продаж", "Alış / Satış"),
+				"USD " +
+					(bank ? money(bank.usd_buy) + " / " + money(bank.usd_sell) : "—") +
+					" · EUR " +
+					(bank ? money(bank.eur_buy) + " / " + money(bank.eur_sell) : "—"),
+			),
+			item(
+				(fuel?.place || label()) + " · UAH/L",
+				"A-95+ " +
+					money(fuel?.a95_plus) +
+					" · A-95 " +
+					money(fuel?.a95) +
+					" · " +
+					l("Diesel", "ДП", "Dizel") +
+					" " +
+					money(fuel?.diesel) +
+					" · LPG " +
+					money(fuel?.lpg),
+			),
+		];
+		const when = fx?.updated_at || bank?.updated_at || fuel?.updated_at;
+		if (when)
+			bits.push(
+				'<span class="fx-meta">NBU · PrivatBank · ' + kyivStamp(when) + "</span>",
+			);
+		return bits.join('<i class="fx-sep" aria-hidden="true"></i>');
+	}
+	function tickerMarkup() {
+		const seq = tickerSequence();
+		return (
+			'<div class="fx-ticker-viewport"><div class="fx-ticker-track"><div class="fx-ticker-seq">' +
+			seq +
+			'</div><div class="fx-ticker-seq" aria-hidden="true">' +
+			seq +
+			"</div></div></div>"
+		);
+	}
+	function fillTicker(host) {
+		const seqs = host.querySelectorAll(".fx-ticker-seq");
+		if (seqs.length < 2) return;
+		const proto = seqs[0].innerHTML;
+		let n = 0;
+		while (seqs[0].scrollWidth < innerWidth && n++ < 6) {
+			const extra =
+				'<i class="fx-sep" aria-hidden="true"></i>' + proto;
+			seqs[0].insertAdjacentHTML("beforeend", extra);
+			seqs[1].insertAdjacentHTML("beforeend", extra);
+		}
+	}
+	function ensureTicker() {
+		const nav = document.querySelector("nav");
+		if (!nav) return null;
+		let host = document.getElementById("fxTicker");
+		if (!host) {
+			nav.insertAdjacentHTML(
+				"afterend",
+				'<aside class="fx-ticker" id="fxTicker" tabindex="0"></aside>',
+			);
+			host = document.getElementById("fxTicker");
+		}
+		return host;
+	}
+	function paintTicker() {
+		const host = ensureTicker();
+		if (!host) return;
+		const html = tickerMarkup();
+		host.setAttribute("aria-label", titles().economy);
+		if (host.dataset.sig === html && host.querySelector(".fx-ticker-track"))
+			return;
+		host.dataset.sig = html;
+		host.innerHTML = html;
+		fillTicker(host);
 	}
 	function mega() {
 		return (
@@ -246,59 +387,59 @@ window.hub = (() => {
 			local = u.demo ? null : u.regions[s]?.fuel_local_uah,
 			f = local || u.fuel_avg_uah;
 		const rates=(
-			"<table><thead><tr><th>UAH</th><th>NBU</th><th>PrivatBank · " +
+			'<div class="fx-table" role="table"><div class="fx-tr fx-th" role="row"><span>UAH</span><span>NBU</span><span>PrivatBank · ' +
 			l("Buy / Sell", "Купівля / Продаж", "Alış / Satış") +
-			"</th></tr></thead><tbody>" +
+			"</span></div>" +
 			["usd", "eur"]
 				.map(
 					(k) =>
-						"<tr><th>" +
+						'<div class="fx-tr" role="row"><span>' +
 						k.toUpperCase() +
-						"</th><td>" +
+						"</span><span>" +
 						(a ? a[k].toFixed(2) : "—") +
-						"</td><td>" +
+						"</span><span>" +
 						(b
 							? b[k + "_buy"].toFixed(2) + " / " + b[k + "_sell"].toFixed(2)
 							: "—") +
-						"</td></tr>",
+						"</span></div>",
 				)
 				.join("") +
-			"</tbody></table>" +
-			(a ? "NBU " + stamp(a.updated_at, 1440) : "") +
-			(b ? "PrivatBank " + stamp(b.updated_at, 120) : "")
+			"</div>"
 		);
 		const pumps = !f
 			? ""
-			: "<h4>" +
+			: '<div class="fuel-block"><h4>' +
 			(local ? name(s) : label()) +
-			' · UAH/L</h4><div class="hours">' +
+			' · UAH/L</h4><div class="fuel-grid">' +
 			["a95_plus", "a95", "diesel", "lpg"]
 				.map(
 					(k, i) =>
-						"<span>" +
+						"<div><span>" +
 						["A-95+", "A-95", l("Diesel", "Дизель", "Dizel"), "LPG"][i] +
-						"<br><b>" +
+						"</span><b>" +
 						f[k].toFixed(2) +
-						"</b></span>",
+						"</b></div>",
 				)
 				.join("") +
-			"</div>" +
-			stamp(f.updated_at, 1440);
-		return (fuelOnly ? "" : rates) + pumps;
+			"</div></div>";
+		const notes = [
+			a ? "NBU " + kyivStamp(a.updated_at) : "",
+			b ? "PrivatBank " + kyivStamp(b.updated_at) : "",
+			f
+				? (local ? name(s) : label()) + " · " + kyivStamp(f.updated_at)
+				: "",
+		].filter(Boolean);
+		return (
+			(fuelOnly ? "" : rates) +
+			pumps +
+			(notes.length ? '<p class="econ-src">' + notes.join(" · ") + "</p>" : "")
+		);
 	}
-	function page(s) {
-		const a = t?.regions[s],
-			at = a?.updated_at || t?.updated_at;
-		const box = (k, body) =>
-			'<section class="hubbox" id="ua-' +
-			k +
-			'"><h2>' +
-			titles()[k] +
-			"</h2>" +
-			body +
-			"</section>";
-		const regionSelect =
-			'<select id="uaRegion" aria-label="' +
+	function regionSelect(s) {
+		return (
+			'<label class="region-switch"><span class="sr-only">' +
+			directory() +
+			'</span><select id="uaRegion" aria-label="' +
 			directory() +
 			'"><option value="">' +
 			directory() +
@@ -315,8 +456,71 @@ window.hub = (() => {
 						"</option>",
 				)
 				.join("") +
-			"</select>";
-		const view = new URLSearchParams(location.search).get("view");
+			"</select></label>"
+		);
+	}
+	function alertStrip(s) {
+		const a = t?.regions[s],
+			at = a?.updated_at || t?.updated_at,
+			fresh = !!(a && age(at) < 2),
+			active = live(a);
+		const status = active
+			? l("Air alert", "Тривога", "Hava alarmı")
+			: fresh
+				? l("All clear", "Відбій тривоги", "Alarm yok")
+				: missing();
+		const summary = fresh
+			? esc(lang === "uk" ? a.summary_ua : a.summary_en)
+			: "";
+		return (
+			'<a class="region-alert' +
+			(active ? " is-active" : fresh ? " is-clear" : "") +
+			'" href="/radar"><i class="alert-dot" aria-hidden="true"></i><b>' +
+			status +
+			"</b>" +
+			(summary ? "<span>" + summary + "</span>" : "") +
+			(at ? "<time>" + kyivStamp(at) + "</time>" : "") +
+			"</a>"
+		);
+	}
+	function regionMast(s) {
+		return (
+			'<div class="region-mast"><div class="region-mast-row"><a class="region-back" href="' +
+			path() +
+			'">← ' +
+			directory() +
+			'</a><h1 class="region-title">' +
+			esc(name(s)) +
+			"</h1>" +
+			regionSelect(s) +
+			"</div>" +
+			alertStrip(s) +
+			"</div>"
+		);
+	}
+	function pulseSection(s) {
+		const body = stories(s, 30);
+		if (!body || body === missing()) return "";
+		return (
+			'<section class="hubbox" id="ua-pulse"><h2>' +
+			titles().pulse +
+			"</h2>" +
+			body +
+			"</section>"
+		);
+	}
+	function page(s) {
+		const box = (k, body) =>
+			'<section class="hubbox" id="ua-' +
+			k +
+			'"><h2>' +
+			titles()[k] +
+			"</h2>" +
+			body +
+			"</section>";
+		const view =
+			new URLSearchParams(location.search).get("view") ||
+			(location.pathname.replace(/\/+$/, "") === "/power" ? "power" : "");
 		if (!s && view === "power") return powerUI.index(pmCtx);
 		if (!s) {
 			const list = keys.filter((k) => k.endsWith("-oblast"));
@@ -336,35 +540,39 @@ window.hub = (() => {
 				view === "fuel" ? box("economy",economy("",true),u) : view === "economy"
 						? box("economy", economy(""), u)
 						: view === "pulse"
-							? box("pulse", stories("", 30), u)
+							? pulseSection("")
 							: "";
-			return regionSelect + strip() + content + dir;
+			return (
+				'<select id="uaRegion" aria-label="' +
+				directory() +
+				'"><option value="">' +
+				directory() +
+				"</option>" +
+				keys
+					.map(
+						(k) =>
+							'<option value="' +
+							k +
+							'">' +
+							name(k) +
+							"</option>",
+					)
+					.join("") +
+				"</select>" +
+				strip() +
+				content +
+				dir
+			);
 		}
 		return (
-			'<div class="regionbar"><a href="' +
-			path() +
-			'">' +
-			directory() +
-			" ↗</a>" +
-			regionSelect +
-			'</div><div class="regionstatus"><a href="/radar">' +
-			(live(a)
-				? '<i class="alertpin"></i>' + l("Air alert", "Тривога", "Hava alarmı")
-				: a && (age(at) < 2)
-					? l("No regional alert reported", "Немає повідомлення про обласну тривогу", "Bölgesel alarm bildirilmedi")
-					: missing()) +
-			" ↗</a>" +
-			(a && (age(at) < 2)
-				? "<p>" + esc(lang === "uk" ? a.summary_ua : a.summary_en) + "</p>"
-				: "") +
-			stamp(at, 2) +
-			"</div>" +
+			regionMast(s) +
 			powerUI.region(s, pmCtx) +
 			box("economy", economy(s), u) +
-			box("pulse", stories(s, 30), u)
+			pulseSection(s)
 		);
 	}
 	function update() {
+		paintTicker();
 		const host = document.getElementById("hubPage"),
 			panel = document.getElementById("uaPanel");
 		const typing = document.activeElement?.matches?.("input, select");
@@ -404,31 +612,245 @@ window.hub = (() => {
 					.join(" ");
 		}
 	}
+	const kyivDate = () =>
+		new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
+	const QUEUE_KEY = /^\d{1,3}\.[12]$/;
+	const SLOT_STATE = {
+		on: "on",
+		off: "off",
+		possible: "possible",
+		maybe: "possible",
+		unknown: "possible",
+		on_then_off: "off",
+		off_then_on: "on",
+		maybe_then_on: "on",
+		off_then_maybe: "possible",
+	};
+	const OUTAGE_SLUG = {
+		kyiv: "kyiv",
+		dnipro: "dnipro",
+		"kyiv-oblast": "kiivska-oblast",
+		"vinnytsia-oblast": "vinnitska-oblast",
+		"volyn-oblast": "volinska-oblast",
+		"dnipropetrovsk-oblast": "dnipropetrovska-oblast",
+		"donetsk-oblast": "donetska-oblast",
+		"zhytomyr-oblast": "jitomirska-oblast",
+		"zakarpattia-oblast": "zakarpatska-oblast",
+		"zaporizhzhia-oblast": "zaporizka-oblast",
+		"ivano-frankivsk-oblast": "ivano-frankivska-oblast",
+		"kirovohrad-oblast": "kirovogradska-oblast",
+		"luhansk-oblast": "luganska-oblast",
+		"lviv-oblast": "lvivska-oblast",
+		"mykolaiv-oblast": "mikolaivska-oblast",
+		"odesa-oblast": "odeska-oblast",
+		"poltava-oblast": "poltavska-oblast",
+		"rivne-oblast": "rivnenska-oblast",
+		"sumy-oblast": "sumska-oblast",
+		"ternopil-oblast": "ternopilska-oblast",
+		"kharkiv-oblast": "harkivska-oblast",
+		"kherson-oblast": "hersonska-oblast",
+		"khmelnytskyi-oblast": "hmelnitska-oblast",
+		"cherkasy-oblast": "cherkaska-oblast",
+		"chernivtsi-oblast": "chernivetska-oblast",
+		"chernihiv-oblast": "chernigivska-oblast",
+		"autonomous-republic-of-crimea": "avtonomna-respublika-krim",
+	};
+	const pad = (n) => String(n).padStart(2, "0");
+	const hhmm = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+	const slotState = (slot) => {
+		if (slot && typeof slot === "object")
+			return SLOT_STATE[slot.state] || "possible";
+		return SLOT_STATE[slot] || "possible";
+	};
+	const normalizeSlots = (list) => {
+		if (!Array.isArray(list) || ![24, 48].includes(list.length)) return null;
+		if (list.length === 48)
+			return list.map((slot, i) => ({
+				start: hhmm(i * 30),
+				end: i === 47 ? "24:00" : hhmm(i * 30 + 30),
+				state: slotState(slot),
+			}));
+		return list.flatMap((slot, i) => {
+			const raw = slot && typeof slot === "object" ? slot.state : slot;
+			const pair =
+				raw === "on_then_off"
+					? ["on", "off"]
+					: raw === "off_then_on"
+						? ["off", "on"]
+						: raw === "maybe_then_on"
+							? ["possible", "on"]
+							: raw === "off_then_maybe"
+								? ["off", "possible"]
+								: [slotState(slot), slotState(slot)];
+			return pair.map((state, half) => ({
+				start: hhmm(i * 60 + half * 30),
+				end: i === 23 && half === 1 ? "24:00" : hhmm(i * 60 + half * 30 + 30),
+				state,
+			}));
+		});
+	};
+	const normalizeRow = (row) => {
+		if (!row || typeof row !== "object" || !row.date || !row.mode) return null;
+		const queues = {};
+		for (const [key, list] of Object.entries(row.queues || {})) {
+			if (!QUEUE_KEY.test(key)) continue;
+			const slots = normalizeSlots(list);
+			if (slots) queues[key] = slots;
+		}
+		return {
+			operator: row.operator || "Regional operator",
+			mode: row.mode,
+			date: row.date,
+			queues,
+			source_url: row.source_url || "https://thekyivfrontline.com/ukraine?view=power",
+			updated_at: row.updated_at,
+		};
+	};
+	const sanitizePower = (raw) => {
+		if (!raw?.regions || raw.demo || !Number.isFinite(Date.parse(raw.updated_at)))
+			return null;
+		const regions = {};
+		for (const [slug, row] of Object.entries(raw.regions)) {
+			if (!Object.hasOwn(uaRegions, slug)) continue;
+			const next = normalizeRow(row);
+			if (next) regions[slug] = next;
+		}
+		return Object.keys(regions).length ? { ...raw, regions } : null;
+	};
+	const betterPower = (a, b) => {
+		if (!a) return b;
+		if (!b) return a;
+		const ac = Object.keys(a.regions).length,
+			bc = Object.keys(b.regions).length;
+		if (bc !== ac) return bc > ac ? b : a;
+		return Date.parse(b.updated_at) > Date.parse(a.updated_at) ? b : a;
+	};
+	async function readJSON(url, ms = 15000) {
+		const r = await fetch(url, {
+			cache: "no-cache",
+			signal: AbortSignal.timeout(ms),
+		});
+		if (!r.ok) throw Error(String(r.status));
+		return r.json();
+	}
+	async function loadPower() {
+		const urls = ["/data/power.json", "/api/power"];
+		if (payload.config.radarApiBase)
+			urls.push(payload.config.radarApiBase.replace(/\/$/, "") + "/data/power.json");
+		let best = null;
+		for (const url of urls) {
+			try {
+				best = betterPower(best, sanitizePower(await readJSON(url)));
+			} catch {}
+			if (best && Object.keys(best.regions).length >= 20) break;
+		}
+		try {
+			best = await mergeOutages(best);
+		} catch {}
+		return best;
+	}
+	const outageMode = (file) => {
+		if (file?.emergencyActive) return "emergency";
+		const day = file?.days?.today;
+		const queues = day?.queues || {};
+		const states = Object.values(queues).flat();
+		if (states.length && states.every((s) => slotState(s) === "on"))
+			return "normal";
+		return "scheduled";
+	};
+	const rowFromOutage = (file) => {
+		const day = file?.days?.today || file?.days?.tomorrow;
+		if (!file || file.noData || !day?.queues) return null;
+		const queues = {};
+		for (const [key, list] of Object.entries(day.queues)) {
+			if (!QUEUE_KEY.test(key)) continue;
+			const slots = normalizeSlots(list);
+			if (slots) queues[key] = slots;
+		}
+		if (!Object.keys(queues).length) return null;
+		const updated = file.updatedAt || file.lastCheckedAt || new Date().toISOString();
+		return {
+			operator: day.operator || file.source || "Regional operator",
+			mode: outageMode(file),
+			date: day.date || kyivDate(),
+			queues,
+			source_url: /^https:\/\//.test(file.sourceUrl || "")
+				? file.sourceUrl
+				: "https://thekyivfrontline.com/ukraine?view=power",
+			updated_at: Number.isFinite(Date.parse(updated))
+				? new Date(updated).toISOString()
+				: new Date().toISOString(),
+		};
+	};
+	async function mergeOutages(base) {
+		let index;
+		try {
+			index = await readJSON("/data/power-outages.json", 12000);
+		} catch {
+			return base;
+		}
+		const listed = Array.isArray(index?.regions) ? index.regions : [];
+		const missing = Object.entries(OUTAGE_SLUG).filter(([slug]) => {
+			if (base?.regions[slug]) return false;
+			const hit = listed.find((r) => r.slug === OUTAGE_SLUG[slug]);
+			return hit && !hit.noData;
+		});
+		if (!missing.length) return base;
+		const extra = await Promise.all(
+			missing.map(async ([slug, outage]) => {
+				try {
+					const file = await readJSON("/data/power-outages/" + outage + ".json", 12000);
+					const row = rowFromOutage(file);
+					return row ? [slug, row] : null;
+				} catch {
+					return null;
+				}
+			}),
+		);
+		const regions = { ...(base?.regions || {}) };
+		for (const pair of extra) if (pair) regions[pair[0]] = pair[1];
+		if (!Object.keys(regions).length) return base;
+		const stamp =
+			base?.updated_at ||
+			(Number.isFinite(Date.parse(index.updatedAt))
+				? new Date(index.updatedAt).toISOString()
+				: new Date().toISOString());
+		return {
+			updated_at: stamp,
+			national_status: base?.national_status || "scheduled_outages",
+			national_note_en: base?.national_note_en || "Regional outage schedules.",
+			national_note_ua: base?.national_note_ua || "Регіональні графіки відключень.",
+			regions,
+		};
+	}
 	async function refresh() {
 		if (loading || document.hidden || window.prebuilding) return;
 		loading = true;
 		const rates = refreshRates();
-		const results = await Promise.all(
-			["threats", "power", "ukraine-pulse"].map(async (k) => {
+		const threatBase =
+			payload.config.regionalAlertsOnly && payload.config.radarApiBase
+				? payload.config.radarApiBase
+				: "";
+		const results = await Promise.all([
+			(async () => {
 				try {
-					const base = payload.config.regionalAlertsOnly && k !== 'ukraine-pulse' ? payload.config.radarApiBase : ''
-     const r = await fetch(base+"/data/" + k + ".json", {
-						cache: "no-cache",
-						signal: AbortSignal.timeout(9000),
-					});
-					if (!r.ok) return;
-					const x = await r.json();
-					if (x?.regions && !x.demo && Number.isFinite(Date.parse(x.updated_at))) return x;
+					const x = await readJSON(threatBase + "/data/threats.json", 9000);
+					if (x?.regions && !x.demo && Number.isFinite(Date.parse(x.updated_at)))
+						return x;
 				} catch {}
-			}),
-		);
+			})(),
+			loadPower(),
+			(async () => {
+				try {
+					const x = await readJSON("/data/ukraine-pulse.json", 9000);
+					if (x?.regions && !x.demo && Number.isFinite(Date.parse(x.updated_at)))
+						return x;
+				} catch {}
+			})(),
+		]);
 		t = results[0] || null;
 		p = results[1] || p;
- if(p){
-  const date=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Kyiv"})
-  p.regions=Object.fromEntries(Object.entries(p.regions).filter(([slug,r])=>Object.hasOwn(uaRegions,slug)&&r.date===date&&Object.keys(r.queues||{}).every(q=>/^\d{1,3}\.[12]$/.test(q)&&[24,48].includes(r.queues[q].length))))
-  if(!Object.keys(p.regions).length)p=null
- }
+		if (p) p = sanitizePower(p) || p;
 		u = results[2] || u;
 		loading = false;
 		update();
@@ -438,6 +860,7 @@ window.hub = (() => {
 		current = s || "";
 		const nav = document.querySelector("nav"),
 			bar = nav.querySelector("div");
+		ensureTicker();
 		document.getElementById("uaPanel")?.remove();
 		bar.insertAdjacentHTML(
 			"afterbegin",
@@ -445,7 +868,7 @@ window.hub = (() => {
 				label() +
 				" ▾</button>",
 		);
-		nav.insertAdjacentHTML(
+		(document.getElementById("fxTicker") || nav).insertAdjacentHTML(
 			"afterend",
 			'<section class="hub" id="uaPanel" hidden></section>',
 		);
@@ -537,23 +960,21 @@ window.hub = (() => {
 			update();
 			return;
 		}
-		if (document.body.classList.contains("radar-page")) refresh();
+		update();
+		refresh();
 		if (!timer) {
 			timer = setInterval(() => {
-				if (
-					document.getElementById("hubPage") ||
-					document.body.classList.contains("radar-page") ||
-					!document.getElementById("uaPanel")?.hidden
-				)
-					refresh();
+				if (!document.hidden) refresh();
 			}, 60000);
 			document.addEventListener("visibilitychange", () => {
 				if (!document.hidden) refresh();
 			});
-		}
-		if (document.getElementById("hubPage")) {
-			update();
-			refresh();
+			addEventListener("resize", () => {
+				const host = document.getElementById("fxTicker");
+				if (!host?.dataset.sig) return;
+				host.innerHTML = host.dataset.sig;
+				fillTicker(host);
+			});
 		}
 	}
 	function close(e) {

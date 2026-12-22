@@ -15,9 +15,11 @@
     "build": "node scripts/build-pages.mjs",
     "typecheck": "tsc --noEmit --strict --skipLibCheck --target esnext --module nodenext services/ukraine-worker/contracts.mts",
     "lint": "biome lint --diagnostic-level=warn hub.js power.js services/ukraine-worker/*.mjs worker/threat-scan.js services/radar/*.mjs services/ukraine-worker/contracts.mts && node --check app.js",
-    "test": "node tests/site-worker.mjs",
-    "test:hub": "node tests/hub.mjs",
+    "test": "node tests/site-worker.mjs && node tests/feeds.mjs && node tests/adsense.mjs",
+    "test:hub": "node tests/hub.mjs && node tests/region-ui.mjs",
     "test:site-worker": "node tests/site-worker.mjs",
+    "test:feeds": "node tests/feeds.mjs",
+    "test:adsense": "node tests/adsense.mjs",
     "worker": "node --use-system-ca --use-env-proxy services/ukraine-worker/worker.mjs",
     "test:threats": "node tests/threat-parser.mjs && node tests/threat-scan.mjs"
   }

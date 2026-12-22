@@ -20,16 +20,22 @@ const assets = [
 	"language.js",
 	"stories.js",
 	"fonts.css",
+	"fonts",
 	"editorial.css",
 	"bbc.css",
+	"polish.css",
 	"rss.xml",
 	"rss-tr.xml",
 	"rss-uk.xml",
+	"uk/rss.xml",
 	"robots.txt",
+	"ads.txt",
 	"sitemap.xml",
+	"news-sitemap.xml",
 ];
 function stageSite() {
 	fs.mkdirSync(out, { recursive: true });
+	fs.mkdirSync(out + "/uk", { recursive: true });
 	for (const f of assets) fs.cpSync(f, out + "/" + f, { recursive: true });
 	if (process.env.RADAR_API_BASE) {
 		const cfgPath = out + "/data/site-config.json";
@@ -41,7 +47,10 @@ function stageSite() {
 		fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
 	}
 	// The Black Sea desk was replaced by Technology; send old links to the war desk.
-	fs.writeFileSync(out + "/_redirects", "/section/black-sea /section/war-in-ukraine 301\n");
+	fs.writeFileSync(
+		out + "/_redirects",
+		"/section/black-sea /section/war-in-ukraine 301\n/power /ukraine?view=power 302\n",
+	);
 	for (const key of ["power", "threats", "ukraine-pulse"])
 		if (read(key)?.demo) throw Error("Test data cannot be published");
 	for (const file of ["alerts-demo.json", "threats-demo.json"])
@@ -142,13 +151,26 @@ try {
       const clone = document.documentElement.cloneNode(true);
       clone.removeAttribute("data-ready");
       clone.querySelectorAll('script[src*="googletagmanager.com"]').forEach((s) => s.remove());
+      clone.querySelectorAll("aside.tkf-consent, aside[style*='Audience'], .tkf-consent, .tkf-consent-pref").forEach((n) => n.remove());
+      clone.querySelectorAll("aside").forEach((n) => {
+        if (/Audience measurement|analytics cookies/i.test(n.textContent || "")) n.remove();
+      });
+      clone.body?.classList.remove("consent-open");
       const base = document.createElement("base");
       base.href = "/";
       clone.querySelector("head").prepend(base);
       return "<!doctype html>" + clone.outerHTML;
     }, path);
     fs.mkdirSync(out + path, { recursive: true });
-    fs.writeFileSync(out + path + "/index.html", html);
+    fs.writeFileSync(
+      out + path + "/index.html",
+      html
+        .replace(
+          /(href="(?:vendor\/maplibre-gl\.css|radar\.css|hub\.css|power\.css|polish\.css)"[^>]*media=")all(")/g,
+          "$1print$2",
+        )
+        .replace(/<link[^>]*data-fonts="1"[^>]*>/g, ""),
+    );
   }
   fs.copyFileSync(out+"/radar/index.html",out+"/radar.html");
   if (errors.length) throw Error(errors.join(","));

@@ -54,15 +54,17 @@ window.powerUI = (() => {
 			"Збережених регіонів ще немає. Відкрийте регіон і натисніть ☆.",
 			"Henüz kayıtlı bölge yok. Bir bölge açıp ☆ Kaydet’e basın.",
 		],
-		save: ["☆ Save", "☆ Зберегти", "☆ Kaydet"],
-		isSaved: ["★ Saved", "★ Збережено", "★ Kaydedildi"],
+		save: ["Save", "Зберегти", "Kaydet"],
+		isSaved: ["Saved", "Збережено", "Kaydedildi"],
 		share: ["Share", "Поділитись", "Paylaş"],
 		copied: [
 			"Link copied",
 			"Посилання скопійовано",
 			"Bağlantı kopyalandı",
 		],
-		cal: ["Add to calendar", "Додати в календар", "Takvime ekle"],
+		cal: ["Calendar", "Календар", "Takvim"],
+		monitor: ["Power monitor", "Монітор світла", "Elektrik monitörü"],
+		rightNow: ["right now", "зараз", "şu an"],
 		official: ["Official source ↗", "Офіційне джерело ↗", "Resmî kaynak ↗"],
 		group: [
 			"Your outage group",
@@ -146,6 +148,21 @@ window.powerUI = (() => {
 			"Group schedules are not published. Check the operator.",
 			"Графіки за групами не опубліковано. Перевірте в оператора.",
 			"Grup takvimleri yayımlanmadı. Dağıtım şirketine bakın.",
+		],
+		occupied: [
+			"No distribution-system operator publishes a civilian outage schedule for this occupied or frontline territory.",
+			"Для цієї окупованої або прифронтової території оператор системи розподілу не публікує цивільний графік відключень.",
+			"Bu işgal altındaki veya cephe bölgesinde dağıtım şirketi sivil kesinti takvimi yayımlamıyor.",
+		],
+		usesOblast: [
+			"City schedule follows the oblast operator.",
+			"Графік міста відповідає обласному оператору.",
+			"Şehir takvimi oblast operatörünü izler.",
+		],
+		unpublished: [
+			"The regional operator has not published a group schedule.",
+			"Обласний оператор не опублікував графік за групами.",
+			"Bölgesel operatör grup takvimi yayımlamadı.",
 		],
 		updated: ["Updated", "Оновлено", "Güncelleme"],
 		allRegions: ["All regions", "Усі регіони", "Tüm bölgeler"],
@@ -250,12 +267,83 @@ window.powerUI = (() => {
 			totalPoss: sum(poss),
 		};
 	};
-	const rowFor = (s, date) => {
-		const row = ctx.data()?.regions[s];
-		return row && row.date === date ? row : null;
+	const CITY_FEED = {
+		kyiv: "kyiv",
+		dnipro: "dnipro",
+		lviv: "lviv-oblast",
+		lutsk: "volyn-oblast",
+		uzhhorod: "zakarpattia-oblast",
+		odesa: "odesa-oblast",
+		kharkiv: "kharkiv-oblast",
+		zaporizhzhia: "zaporizhzhia-oblast",
+		"ivano-frankivsk": "ivano-frankivsk-oblast",
+		vinnytsia: "vinnytsia-oblast",
+		poltava: "poltava-oblast",
+		mykolaiv: "mykolaiv-oblast",
+		sumy: "sumy-oblast",
+		chernihiv: "chernihiv-oblast",
+		cherkasy: "cherkasy-oblast",
+		chernivtsi: "chernivtsi-oblast",
+		donetsk: "donetsk-oblast",
+		kherson: "kherson-oblast",
+		khmelnytskyi: "khmelnytskyi-oblast",
+		kropyvnytskyi: "kirovohrad-oblast",
+		luhansk: "luhansk-oblast",
+		rivne: "rivne-oblast",
+		ternopil: "ternopil-oblast",
+		zhytomyr: "zhytomyr-oblast",
+		mariupol: "donetsk-oblast",
+		"kryvyi-rih": "dnipropetrovsk-oblast",
+		kramatorsk: "donetsk-oblast",
+		simferopol: "autonomous-republic-of-crimea",
+		sevastopol: "autonomous-republic-of-crimea",
+	};
+	const ALIAS = {
+		kyiv: ["kiev", "kyiv city"],
+		lviv: ["lvov", "lwow"],
+		odesa: ["odessa"],
+		kharkiv: ["kharkov"],
+		dnipro: ["dnipropetrovsk", "dnepr"],
+		zaporizhzhia: ["zaporizhia", "zaporozhye"],
+		"kryvyi-rih": ["krivoy rog", "kryvyi rig"],
+		"ivano-frankivsk": ["ivano frankivsk"],
+		kropyvnytskyi: ["kirovohrad", "kirovograd"],
+		uzhhorod: ["uzhgorod"],
+		lutsk: ["luck"],
+		"autonomous-republic-of-crimea": ["crimea", "krym"],
+	};
+	const OCCUPIED = new Set([
+		"donetsk",
+		"donetsk-oblast",
+		"mariupol",
+		"kramatorsk",
+		"luhansk",
+		"luhansk-oblast",
+		"kherson",
+		"kherson-oblast",
+		"autonomous-republic-of-crimea",
+		"sevastopol",
+		"simferopol",
+	]);
+	const feedKey = (s) => CITY_FEED[s] || s;
+	const published = (s) => {
+		const regions = ctx.data()?.regions || {};
+		return regions[s] || regions[feedKey(s)] || null;
+	};
+	const activeRow = (s) => {
+		const row = published(s);
+		if (!row) return null;
+		const d = today();
+		if (
+			row.date === d ||
+			row.date === addDay(d, -1) ||
+			row.date === addDay(d, 1)
+		)
+			return row;
+		return row;
 	};
 	const statusOf = (s) => {
-		const row = rowFor(s, today());
+		const row = activeRow(s);
 		return row ? row.mode : "none";
 	};
 	const safeGet = (k) => {
@@ -280,11 +368,21 @@ window.powerUI = (() => {
 	};
 	const areas = () => [
 		"kyiv",
-        ...(ctx.data()?.regions?.dnipro ? ["dnipro"] : []),
+		"dnipro",
 		...ctx.keys.filter((k) => k.endsWith("-oblast")),
 		"autonomous-republic-of-crimea",
 		"sevastopol",
 	];
+	const cities = () =>
+		ctx.keys.filter(
+			(k) =>
+				!k.endsWith("-oblast") &&
+				k !== "kyiv" &&
+				k !== "dnipro" &&
+				k !== "autonomous-republic-of-crimea" &&
+				k !== "sevastopol",
+		);
+	const picker = () => [...areas(), ...cities()];
 	const sortedQueues = (row) =>
 		Object.keys(row.queues).sort((a, b) => parseFloat(a) - parseFloat(b));
 	const pickGroup = (s, row) => {
@@ -365,7 +463,13 @@ window.powerUI = (() => {
 	const matches = (k) => {
 		const q = ui.q.trim().toLowerCase();
 		if (!q) return true;
-		return uaRegions[k].some((n) => n.toLowerCase().includes(q));
+		const names = [
+			...(uaRegions[k] || []),
+			...(ALIAS[k] || []),
+			feedKey(k),
+			ctx.name(feedKey(k)),
+		];
+		return names.some((n) => String(n).toLowerCase().includes(q));
 	};
 	const mapHTML = () => {
 		if (geoFailed) return '<p class="pm-load">' + t("mapFail") + "</p>";
@@ -453,7 +557,7 @@ window.powerUI = (() => {
 	const listHTML = () => {
 		const saved = savedList();
 		const q = ui.q.trim();
-		let keys = q ? ctx.keys : areas();
+		let keys = q ? picker() : areas();
 		keys = keys.filter(matches);
 		if (ui.saved) keys = keys.filter((k) => saved.includes(k));
 		if (!keys.length)
@@ -467,7 +571,7 @@ window.powerUI = (() => {
 			keys
 				.map((k) => {
 					const st = statusOf(k);
-					const row = ctx.data()?.regions[k];
+					const row = published(k);
 					const q2 = row ? pickGroupSilent(k, row) : "";
 					return (
 						'<li><a href="' +
@@ -500,7 +604,7 @@ window.powerUI = (() => {
 		const data = ctx.data();
 		const last = safeGet("kf-power-region");
 		const sel = last in uaRegions ? last : "";
-		const opt = areas()
+		const opt = picker()
 			.map(
 				(k) =>
 					'<option value="' +
@@ -513,9 +617,9 @@ window.powerUI = (() => {
 			)
 			.join("");
 		const recent = Object.entries(data?.regions || {})
-			.filter(([k, r]) => k in uaRegions && r.date === today())
+			.filter(([k, r]) => k in uaRegions && r?.updated_at)
 			.sort((a, b) => b[1].updated_at.localeCompare(a[1].updated_at))
-			.slice(0, 4);
+			.slice(0, 8);
 		return (
 			'<aside class="pm-side"><h3>' +
 			t("myRegion") +
@@ -649,7 +753,7 @@ window.powerUI = (() => {
 			go2 = root.querySelector("#pmGo");
 		if (!regionSel) return;
 		const s = regionSel.value;
-		const row = s && ctx.data()?.regions[s];
+		const row = s && published(s);
 		const opts = row ? sortedQueues(row) : [];
 		const want = safeGet("kf-queue-" + s);
 		groupSel.disabled = !opts.length;
@@ -679,7 +783,7 @@ window.powerUI = (() => {
 			return;
 		}
 		const k = path.dataset.k;
-		const row = ctx.data()?.regions[k];
+		const row = published(k);
 		const st = statusOf(k);
 		tip.innerHTML =
 			"<b>" +
@@ -703,13 +807,13 @@ window.powerUI = (() => {
 				seen = sessionStorage.getItem("kf-power-opened") === "1";
 			} catch {}
 			const last = safeGet("kf-power-region");
-			if (!seen && last in uaRegions && ctx.data()?.regions[last]) {
+			if (!seen && last in uaRegions && published(last)) {
 				try {
 					sessionStorage.setItem("kf-power-opened", "1");
 				} catch {}
 				go(
 					location.origin +
-						regionUrl(last, pickGroupSilent(last, ctx.data().regions[last])),
+						regionUrl(last, pickGroupSilent(last, published(last))),
 				);
 				return;
 			}
@@ -717,11 +821,15 @@ window.powerUI = (() => {
 		root.addEventListener("input", (e) => {
 			if (e.target.id !== "pmSearch") return;
 			ui.q = e.target.value;
+			if (ui.q.trim()) {
+				ui.view = "list";
+				ui.saved = false;
+			}
 			drawBody();
 		});
 		root.addEventListener("keydown", (e) => {
 			if (e.target.id === "pmSearch" && e.key === "Enter") {
-				const first = (ui.q.trim() ? ctx.keys : areas()).find(matches);
+				const first = (ui.q.trim() ? picker() : areas()).find(matches);
 				if (first) go(location.origin + regionUrl(first));
 			}
 			const reg = e.target.closest?.("path[data-k]");
@@ -795,13 +903,15 @@ window.powerUI = (() => {
 					: lang === "tr"
 						? "Elektrik " + fmt(endMin) + "’de gelecek"
 						: "Power returns at " + fmt(endMin)
-				: endMin >= 1440
-					? t("allDay")
-					: lang === "uk"
+				: endMin < 1440
+					? lang === "uk"
 						? "до " + fmt(endMin)
 						: lang === "tr"
 							? fmt(endMin) + " saatine kadar"
-							: "until " + fmt(endMin);
+							: "until " + fmt(endMin)
+					: m.totalOff || m.totalPoss
+						? t("rightNow")
+						: t("allDay");
 		const nextBlock = m.off.find((x) => x.s > now);
 		const wait = nextBlock ? nextBlock.s - now : 0;
 		return (
@@ -936,8 +1046,11 @@ window.powerUI = (() => {
 	const regionBody = () => {
 		const { s, row0 } = cur;
 		const date = addDay(today(), ui.day);
-		const row = row0 && row0.date === date ? row0 : null;
-		cur.date = date;
+		const exact = row0 && row0.date === date ? row0 : null;
+		const row =
+			exact ||
+			(ui.day === 0 && row0 && row0.date === addDay(today(), -1) ? row0 : null);
+		cur.date = row ? row.date : date;
 		cur.row = row;
 		const tabs =
 			'<div class="pm-tabs" role="tablist">' +
@@ -959,10 +1072,13 @@ window.powerUI = (() => {
 				row0 && ui.day === 0
 					? "<p>" + t("lastFor") + " " + day(row0.date + "T12:00:00Z") + ".</p>"
 					: "";
+			const why = OCCUPIED.has(s)
+				? t("occupied")
+				: t(ui.day ? "notPub" : row0 ? "notToday" : "unpublished");
 			return (
 				tabs +
 				'<div class="pm-empty"><b>' +
-				t(ui.day ? "notPub" : row0 ? "notToday" : "notPub") +
+				why +
 				"</b>" +
 				stale +
 				"</div>"
@@ -970,11 +1086,18 @@ window.powerUI = (() => {
 		}
 		const opts = sortedQueues(row);
 		const banner =
-			row.mode === "emergency"
+			(row.date !== today() && ui.day === 0
+				? '<p class="pm-banner">' +
+					t("lastFor") +
+					" " +
+					day(row.date + "T12:00:00Z") +
+					".</p>"
+				: "") +
+			(row.mode === "emergency"
 				? '<p class="pm-banner is-emergency">' + t("emergency") + "</p>"
 				: row.mode === "normal"
 					? '<p class="pm-banner is-normal">' + t("normal") + "</p>"
-					: "";
+					: "");
 		if (!opts.length)
 			return (
 				tabs +
@@ -1017,26 +1140,20 @@ window.powerUI = (() => {
 			'">' +
 			barHTML(m.list) +
 			"</div>" +
-			(isToday
-				? '<b class="pm-now" id="pmNow" style="left:' +
-					(now / 1440) * 100 +
-					'%"><span>' +
-					t("now") +
-					" " +
-					fmt(now) +
-					"</span></b>"
-				: "") +
+			(isToday ? nowMark(now) : "") +
 			'<div class="pm-ticks">' +
 			tickLabels() +
 			'</div></div><p class="pm-read" id="pmRead" aria-live="polite">' +
 			t("hint") +
 			"</p>" +
-			(row.mode === "scheduled" ? bestHTML(m, isToday) : "") +
+			'<div class="pm-detail">' +
+			(row.mode === "scheduled" ? bestHTML(m, isToday) : "<div></div>") +
 			'<div class="pm-ints' +
 			void_ +
 			'">' +
 			intervalsHTML(m, isToday) +
-			'</div><button type="button" class="pm-cmpbtn" id="pmCmp" aria-expanded="' +
+			"</div></div>" +
+			'<button type="button" class="pm-cmpbtn" id="pmCmp" aria-expanded="' +
 			ui.compare +
 			'">' +
 			(ui.compare ? t("hideCompare") : t("compare")) +
@@ -1081,7 +1198,7 @@ window.powerUI = (() => {
 
 	function region(s, c) {
 		ctx = c;
-		const row0 = c.data()?.regions[s] || null;
+		const row0 = published(s);
 		cur = { s, row0, q: null, date: today(), row: null };
 		ui.day = 0;
 		safeSet("kf-power-region", s);
@@ -1089,30 +1206,28 @@ window.powerUI = (() => {
 			sessionStorage.setItem("kf-power-opened", "1");
 		} catch {}
 		const saved = savedList().includes(s);
+		const mode = statusOf(s);
 		return (
-			'<section class="pm pm-region" data-pm="region"><p class="pm-crumb"><a href="' +
-			c.path("", "power") +
+			'<section class="pm pm-region" data-pm="region"><div class="pm-rhead"><div class="pm-kicker-row"><p class="pm-kicker">' +
+			t("monitor") +
+			'</p><span class="pm-badge s-' +
+			mode +
 			'">' +
-			t("allRegions") +
-			" ↗</a> · " +
-			t("crumb").replace(/^.* \/ /, "") +
-			'</p><div class="pm-rhead"><div><h2>' +
+			t(STATUS[mode]) +
+			'</span></div><h2 class="sr">' +
 			esc(c.name(s)) +
-			'</h2><p class="pm-op">' +
-			(row0
-				? '<a href="' +
-					safe(row0.source_url) +
-					'" rel="noopener">' +
-					esc(row0.operator) +
-					" · " +
-					t("official") +
-					'</a> <span class="pm-badge s-' +
-					statusOf(s) +
-					'">' +
-					t(STATUS[statusOf(s)]) +
-					"</span>"
-				: '<span class="pm-badge s-none">' + t("lNone") + "</span>") +
-			'</p></div><div class="pm-actions"><button type="button" id="pmStar" aria-pressed="' +
+			"</h2>" +
+			(feedKey(s) !== s
+				? '<p class="pm-op"><span class="pm-follow">' +
+					t("usesOblast") +
+					"</span></p>"
+				: OCCUPIED.has(s)
+					? '<p class="pm-op"><span class="pm-follow">' +
+						t("occupied") +
+						"</span></p>"
+					: "") +
+			'<div class="pm-actions"><button type="button" id="pmStar" aria-pressed="' +
+
 			saved +
 			'">' +
 			(saved ? t("isSaved") : t("save")) +
@@ -1127,6 +1242,21 @@ window.powerUI = (() => {
 			"</section>"
 		);
 	}
+	const nowMark = (m) => {
+		const pct = (m / 1440) * 100;
+		const edge = pct >= 90 ? " is-end" : pct <= 10 ? " is-start" : "";
+		return (
+			'<b class="pm-now' +
+			edge +
+			'" id="pmNow" style="left:' +
+			pct +
+			'%"><span>' +
+			t("now") +
+			" " +
+			fmt(m) +
+			"</span></b>"
+		);
+	};
 	function drawRegion() {
 		const box = document.getElementById("pmRegionBody");
 		if (box) box.innerHTML = regionBody();
@@ -1281,7 +1411,10 @@ window.powerUI = (() => {
 		const now = document.getElementById("pmNow");
 		if (now) {
 			const m = kyivMinutes();
-			now.style.left = (m / 1440) * 100 + "%";
+			const pct = (m / 1440) * 100;
+			now.style.left = pct + "%";
+			now.classList.toggle("is-end", pct >= 90);
+			now.classList.toggle("is-start", pct <= 10);
 			now.firstChild.textContent = t("now") + " " + fmt(m);
 		}
 	}
