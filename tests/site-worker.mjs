@@ -23,6 +23,14 @@ const assets = {
       return new Response("<rss>static</rss>", {
         headers: { "content-type": "application/rss+xml" },
       });
+    if (path === "/uk/rss.xml")
+      return new Response("<rss>static-uk</rss>", {
+        headers: { "content-type": "application/rss+xml" },
+      });
+    if (path === "/news-sitemap.xml")
+      return new Response("<urlset>static-news</urlset>", {
+        headers: { "content-type": "application/xml" },
+      });
     if (path === "/media/photo-15.webp")
       return new Response("static-photo", {
         headers: { "content-type": "image/webp" },
@@ -64,7 +72,44 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.origin !== ORIGIN) return new Response("unexpected origin", { status: 599 });
   const path = url.pathname;
   if (path === "/data/stories.json")
-    return Response.json([{ id: "brief-2-1" }]);
+    return Response.json([
+      {
+        id: "brief-2-1",
+        publishedAt: new Date().toISOString(),
+        desk: "Kyiv",
+        image: "media/photo-3.webp",
+        translations: {
+          en: {
+            title: "Live English title",
+            deck: "Live English deck.",
+            body: ["Live English body."],
+          },
+          uk: {
+            title: "Живий український заголовок",
+            deck: "Живий український лід.",
+            body: ["Живий український текст."],
+          },
+        },
+      },
+      {
+        id: "brief-old",
+        publishedAt: "2026-12-01T00:00:00Z",
+        desk: "Defense",
+        image: "media/photo-9.webp",
+        translations: {
+          en: {
+            title: "Old English title",
+            deck: "Old English deck.",
+            body: ["Old English body."],
+          },
+          uk: {
+            title: "Старий український заголовок",
+            deck: "Старий український лід.",
+            body: ["Старий український текст."],
+          },
+        },
+      },
+    ]);
   if (path === "/data/story.json") {
     const id = url.searchParams.get("id") || url.searchParams.get("slug") || "";
     if (!id || id === "bad")
@@ -125,6 +170,31 @@ assert.equal((await (await hit("/data/ukraine-pulse.json")).json()).updated_at, 
 assert.equal((await (await hit("/data/power-outages.json")).json()).updatedAt, "live-outages");
 assert.equal((await (await hit("/data/power-outages/kyiv.json")).json()).region, "kyiv");
 assert.equal(await (await hit("/rss.xml")).text(), "<rss>live</rss>");
+const ukRss = await hit("/uk/rss.xml");
+assert.equal(ukRss.status, 200);
+assert.match(ukRss.headers.get("content-type"), /application\/rss\+xml/);
+const ukRssText = await ukRss.text();
+assert.match(ukRssText, /<rss version="2.0" xmlns:media="https:\/\/search\.yahoo\.com\/mrss\/"/);
+assert.match(ukRssText, /<language>uk<\/language>/);
+assert.match(ukRssText, /Живий український заголовок/);
+assert.match(ukRssText, /<category>Київ<\/category>/);
+assert.match(ukRssText, /<guid isPermaLink="true">/);
+const newsSitemap = await hit("/news-sitemap.xml");
+assert.equal(newsSitemap.status, 200);
+const newsSitemapText = await newsSitemap.text();
+assert.match(
+  newsSitemapText,
+  /xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/,
+);
+assert.match(
+  newsSitemapText,
+  /xmlns:news="http:\/\/www\.google\.com\/schemas\/sitemap-news\/0\.9"/,
+);
+assert.match(newsSitemapText, /brief-2-1/);
+assert.equal(newsSitemapText.includes("brief-old"), false);
+assert.match(newsSitemapText, /<news:name>The Kyiv Frontline<\/news:name>/);
+assert.match(newsSitemapText, /<news:language>en<\/news:language>/);
+assert.match(newsSitemapText, /Live English title/);
 
 const storiesCall = originCalls.find((c) => c.href === ORIGIN + "/data/stories.json");
 assert.ok(storiesCall);
@@ -171,6 +241,11 @@ assert.equal((await fallback.json())[0].id, "static-fallback");
 assert.equal((await (await hit("/data/losses.json")).json()).totals.Personnel, 1);
 assert.equal((await (await hit("/data/ukraine-pulse.json")).json()).updated_at, "static-pulse");
 assert.equal(await (await hit("/rss.xml")).text(), "<rss>static</rss>");
+assert.equal(await (await hit("/uk/rss.xml")).text(), "<rss>static-uk</rss>");
+assert.equal(
+  await (await hit("/news-sitemap.xml")).text(),
+  "<urlset>static-news</urlset>",
+);
 assert.equal((await hit("/data/sport.json")).status, 502);
 assert.equal((await hit("/data/power-outages.json")).status, 502);
 
