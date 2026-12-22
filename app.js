@@ -334,11 +334,16 @@ function populateMenu() {
     if (e.target.closest("button,a")) menu.close();
   };
 }
+function hasPhoto(s) {
+  const img = typeof s === "string" ? s : s?.image || s?.img || "";
+  if (!img || typeof img !== "string") return false;
+  if (/fallback\.webp$/i.test(img) || /^media\/photo-[^/?#]+\.webp(?:[?#].*)?$/i.test(img))
+    return false;
+  return /^(https:\/\/|media\/)/.test(img);
+}
 function pic(s, lazy = true) {
-  if (!s) return "";
-  const src = esc(
-    /^(https:\/\/|media\/)/.test(s.image) ? s.image : "media/fallback.webp",
-  );
+  if (!s || !hasPhoto(s)) return "";
+  const src = esc(s.image);
   return (
     '<img decoding="async" ' +
     (lazy ? 'loading="lazy"' : 'fetchpriority="high"') +
@@ -350,7 +355,7 @@ function pic(s, lazy = true) {
     esc(s.alt) +
     '" src="' +
     src +
-    '" onerror="this.onerror=null;this.src=&quot;media/fallback.webp&quot;">'
+    '" onerror="this.remove()">'
   );
 }
 function tag(s) {
@@ -423,21 +428,27 @@ const rows = (list) =>
         "</div>",
     )
     .join("");
-const card = (s, photo = true) =>
-  !s
-    ? ""
-    : '<div class="brief"><a href="' +
-      href(s) +
-      '">' +
-      (photo ? pic(s) : "") +
-      tag(s) +
-      "<h3>" +
-      s.title +
-      "</h3>" +
-      stamp(s) +
-      "</a>" +
-      shareBar(s) +
-      "</div>";
+const card = (s, photo = true) => {
+  if (!s) return "";
+  const show = photo && hasPhoto(s);
+  return (
+    '<div class="brief' +
+    (show ? "" : " no-photo") +
+    '"><a href="' +
+    href(s) +
+    '">' +
+    (show ? pic(s) : "") +
+    tag(s) +
+    "<h3>" +
+    s.title +
+    "</h3>" +
+    (!show && s.deck ? "<p>" + s.deck + "</p>" : "") +
+    stamp(s) +
+    "</a>" +
+    shareBar(s) +
+    "</div>"
+  );
+};
 const bar = (name, target, label = "View all") =>
   '<div class="bar"><h2>' +
   name +
@@ -449,7 +460,9 @@ const bar = (name, target, label = "View all") =>
 const spread = (s) =>
   !s
     ? ""
-    : '<article class="spread"><a href="' +
+    : '<article class="spread' +
+      (hasPhoto(s) ? "" : " no-photo") +
+      '"><a href="' +
       href(s) +
       '">' +
       pic(s) +
@@ -473,7 +486,9 @@ function home() {
     [1, 2].map((n) => card(slot(side + n)[0])).join("") +
     "</div>";
   return (
-    '<div class="lead"><article class="feature"><a href="' +
+    '<div class="lead"><article class="feature' +
+    (hasPhoto(lead) ? "" : " no-photo") +
+    '"><a href="' +
     href(lead) +
     '">' +
     pic(lead, false) +
@@ -587,7 +602,7 @@ function article(s) {
     '<div class="actions"><button id="save"></button><button id="size" aria-pressed="false">Larger text</button>' +
     shareBar(s, true) +
     "</div>" +
-    pic(s,false) +
+    (hasPhoto(s) ? pic(s, false) : "") +
     '<div class="copy">' +
     s.body
       .map((x) =>
@@ -654,7 +669,9 @@ function archive(c, topic) {
   const when = (s) =>
     dateKey(s.publishedAt) === dateKey(edition) ? s.time : day(s.publishedAt);
   const compact = (s) =>
-    '<div class="sf-mini news"><a href="' +
+    '<div class="sf-mini news' +
+    (hasPhoto(s) ? "" : " no-photo") +
+    '"><a href="' +
     href(s) +
     '"><span><small>' +
     esc(s.topic) +
@@ -668,7 +685,9 @@ function archive(c, topic) {
     shareBar(s) +
     "</div>";
   const tile = (s) =>
-    '<article class="sf-tile news"><a href="' +
+    '<article class="sf-tile news' +
+    (hasPhoto(s) ? "" : " no-photo") +
+    '"><a href="' +
     href(s) +
     '">' +
     pic(s) +
@@ -697,7 +716,9 @@ function archive(c, topic) {
     "</div>";
   return (
     chips +
-    '<section class="sf-top"><article class="sf-lead news"><a href="' +
+    '<section class="sf-top"><article class="sf-lead news' +
+    (hasPhoto(lead) ? "" : " no-photo") +
+    '"><a href="' +
     href(lead) +
     '">' +
     pic(lead, false) +
@@ -1609,8 +1630,10 @@ function references(s){ const e=esc;
  const links=s.contextLinks?.length?'<aside style="padding:14px 0;margin-top:1.4em;border-top:2px solid #0d776d"><b>Related coverage</b>'+s.contextLinks.map(x=>'<a style="display:block;line-height:1.45;margin-top:10px;color:#06685f;text-decoration:underline" href="/article/'+e(x.id)+'">'+e(x.title)+' ↗</a>').join('')+'</aside>':'';
  const sourceUrl=e(s.originalURL||s.source?.url||'');
  const photoUrl=e(s.photo||s.imageCredit?.url||'');
- const credits='<p class="byline">'+tr("Reported by")+' <a href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">'+(s.publisher||e(s.source?.name||''))+'</a> · '+day(s.publishedAt)+'</p><p class="credit photo-note">'+tr("Photo by")+' <a href="'+photoUrl+'" target="_blank" rel="noopener noreferrer">'+(s.author||e(s.imageCredit?.name||''))+'</a> · '+esc(tr("Illustrative photo · Click to enlarge"))+'</p>';
- return links+'<details class="tkfrefs"><summary>'+esc(tr("References"))+'</summary>'+credits+Array.from(groups,([name,rows])=>'<p><b>'+e(name)+'</b> '+(rows[0].tg?'<a target="_blank" rel="noopener" href="https://t.me/'+e(rows[0].tg)+'">Telegram ↗</a>':'')+'<br>'+rows.map((x,i)=>'<a style="text-decoration:underline;margin-right:12px" target="_blank" rel="noopener noreferrer" href="'+e(x.url)+'">'+(i+1)+' · '+e(x.label||'Original report')+' ↗</a>').join(' ')+'</p>').join('')+(s.chart?'<p>Chart by The Kyiv Frontline · Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> / Unsplash</p>':'<p>Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> · Unsplash</p>')+'</details>'
+ const photoCredit=hasPhoto(s)?'<p class="credit photo-note">'+tr("Photo by")+' <a href="'+photoUrl+'" target="_blank" rel="noopener noreferrer">'+(s.author||e(s.imageCredit?.name||''))+'</a> · '+esc(tr("Illustrative photo · Click to enlarge"))+'</p>':'';
+ const credits='<p class="byline">'+tr("Reported by")+' <a href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">'+(s.publisher||e(s.source?.name||''))+'</a> · '+day(s.publishedAt)+'</p>'+photoCredit;
+ const photoNote=hasPhoto(s)?(s.chart?'<p>Chart by The Kyiv Frontline · Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> / Unsplash</p>':'<p>Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> · Unsplash</p>'):'';
+ return links+'<details class="tkfrefs"><summary>'+esc(tr("References"))+'</summary>'+credits+Array.from(groups,([name,rows])=>'<p><b>'+e(name)+'</b> '+(rows[0].tg?'<a target="_blank" rel="noopener" href="https://t.me/'+e(rows[0].tg)+'">Telegram ↗</a>':'')+'<br>'+rows.map((x,i)=>'<a style="text-decoration:underline;margin-right:12px" target="_blank" rel="noopener noreferrer" href="'+e(x.url)+'">'+(i+1)+' · '+e(x.label||'Original report')+' ↗</a>').join(' ')+'</p>').join('')+photoNote+'</details>'
 }
 function photoDialog(img){
  const modal=document.createElement('dialog'),full=document.createElement('img'),bar=document.createElement('div'),close=document.createElement('button');

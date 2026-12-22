@@ -256,6 +256,19 @@ main > .news > a, .latest-wire .news > a, .page .news > a{
 .related-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .share-copied{margin-left:6px;font:600 12px Inter,Arial,sans-serif;color:#141414}
 
+/* Photo-free typographic cards */
+.no-photo h1,.no-photo h3,.no-photo b,.feature.no-photo h1,.sf-lead.no-photo b,.sp-card.no-photo b{
+  font-family:Georgia,"Times New Roman",serif!important;letter-spacing:-.02em!important;
+}
+.brief.no-photo h3,.sf-tile.no-photo b,.sp-card.no-photo b{font-size:22px!important;line-height:1.2!important}
+.feature.no-photo h1,.sf-lead.no-photo b,.sp-lead.no-photo b{font-size:clamp(28px,3vw,40px)!important;line-height:1.12!important}
+.brief.no-photo p,.feature.no-photo>a>div>p,.sf-lead.no-photo em,.sp-card.no-photo p{
+  margin:8px 0 0;color:#3f3f42;font:400 15px/1.45 Inter,Arial,sans-serif;
+}
+.brief.no-photo,.spread.no-photo,.sf-tile.no-photo,.sf-mini.no-photo,.sp-card.no-photo{padding-top:4px}
+.sf-mini.no-photo{grid-template-columns:1fr auto}
+.page article.no-photo .copy,.page article:not(:has(img)) .copy{margin-top:8px}
+
 /* Hairlines and image rhythm */
 .brief,.spread,.sf-tile,.related .brief{border-top:1px solid #e6e8ea;padding-top:12px}
 .brief img,.feature img,.spread img,.sf-tile img,.related img{

@@ -309,11 +309,11 @@ function sectionPage(name) {
   const thumb = (x, i) =>
     x.ph
       ? '<div class="sp-ph sp-ph-grey"><span>' + esc(name) + "</span></div>"
-      : x.img
+      : hasPhoto(x.img)
         ? '<img src="' +
           esc(x.img) +
-          '" alt="" loading="lazy" onerror="this.onerror=null;this.src=&quot;media/fallback.webp&quot;">'
-        : '<img src="media/fallback.webp" alt="">';
+          '" alt="" loading="lazy" onerror="this.remove()">'
+        : "";
   const meta = (x) =>
     x.ph
       ? "<small><span>" + esc(name) + "</span></small>"
@@ -323,6 +323,7 @@ function sectionPage(name) {
       ? '<div class="sp-card sp-soon ' + (cls || "") + '">'
       : '<article class="sp-card ' +
         (cls || "") +
+        (hasPhoto(x.img) ? "" : " no-photo") +
         '"><a href="' +
         x.url +
         '"' +
@@ -380,10 +381,7 @@ function sectionPage(name) {
       title: latinTitle({ title: s.rawTitle, title_en: s.translations?.en?.title, title_tr: s.translations?.tr?.title, title_uk: s.translations?.uk?.title }) || s.rawTitle || "",
       deck: s.original?.deck || s.deck || "",
       url: href(s),
-      img:
-        typeof s.image === "string" && /^(https:\/\/|media\/)/.test(s.image)
-          ? s.image
-          : null,
+      img: hasPhoto(s.image) ? s.image : null,
       tag: s.topic || name,
       when: fmt(s.publishedAt),
     }))
