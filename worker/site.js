@@ -55,6 +55,11 @@ const NEWS_FEEDS = {
   },
 };
 
+const STATIC_CACHE = "public, max-age=2592000";
+const MEDIA_CACHE = "public, max-age=31536000, immutable";
+const FEED_CACHE = "public, max-age=60, s-maxage=60";
+const HTML_CACHE = "public, max-age=0, must-revalidate";
+
 function feedPath(path) {
   return (
     FEED_EXACT.has(path) ||
@@ -71,16 +76,46 @@ function powerFeedPath(path) {
   return path === "/data/power.json" || path === "/api/power";
 }
 
-function withPowerCache(response) {
+function withHeaders(response, values) {
   const headers = new Headers(response.headers);
-  headers.set(
-    "cache-control",
-    response.ok ? "public, max-age=60, s-maxage=60" : "no-store",
-  );
+  for (const [key, value] of Object.entries(values)) headers.set(key, value);
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
+  });
+}
+
+function withPowerCache(response) {
+  return withHeaders(response, {
+    "cache-control": response.ok ? FEED_CACHE : "no-store",
+  });
+}
+
+function withFeedCache(response, path) {
+  if (powerFeedPath(path)) return withPowerCache(response);
+  if (!response.ok) return response;
+  return withHeaders(response, { "cache-control": FEED_CACHE });
+}
+
+function cacheControlFor(path, response) {
+  const type = response.headers.get("content-type") || "";
+  if (feedPath(path) || path.startsWith("/data/"))
+    return response.ok ? FEED_CACHE : "no-store";
+  if (path.startsWith("/media/")) return MEDIA_CACHE;
+  if (type.includes("text/html") || spaPath(path) || path === "/" || path.endsWith(".html"))
+    return HTML_CACHE;
+  if (
+    /\.(?:css|js|mjs|woff2?|ttf|otf|webp|png|jpe?g|gif|svg|ico|avif)$/i.test(path)
+  )
+    return STATIC_CACHE;
+  return STATIC_CACHE;
+}
+
+function withAssetCache(response, path) {
+  if (response.status === 404) return response;
+  return withHeaders(response, {
+    "cache-control": cacheControlFor(path, response),
   });
 }
 
@@ -163,7 +198,10 @@ async function fromFeed(req, env, ctx, cacheTtl) {
       signal: AbortSignal.timeout(8000),
       cf: { cacheTtl, cacheEverything: true },
     });
-    const served = powerFeedPath(url.pathname) ? withPowerCache(live) : live;
+    const served =
+      feedPath(url.pathname) || powerFeedPath(url.pathname)
+        ? withFeedCache(live, url.pathname)
+        : live;
     if (served.ok) {
       if (req.method === "GET") await putCache(cacheKey, served, ctx);
       return served;
@@ -174,14 +212,16 @@ async function fromFeed(req, env, ctx, cacheTtl) {
   } catch {
     const cached = await matchCache(cacheKey);
     if (!cached) return null;
-    return powerFeedPath(url.pathname) ? withPowerCache(cached) : cached;
+    return feedPath(url.pathname) || powerFeedPath(url.pathname)
+      ? withFeedCache(cached, url.pathname)
+      : cached;
   }
 }
 
 async function staticFallback(req, env, path) {
   if (!STATIC_FALLBACK.has(path) || !env.ASSETS) return null;
   const fallback = await env.ASSETS.fetch(req);
-  if (fallback.ok) return fallback;
+  if (fallback.ok) return withFeedCache(fallback, path);
   return null;
 }
 
@@ -189,7 +229,7 @@ function xmlResponse(body, type) {
   return new Response(body, {
     headers: {
       "content-type": type,
-      "cache-control": "public, max-age=60",
+      "cache-control": FEED_CACHE,
     },
   });
 }
@@ -216,6 +256,174 @@ async function liveNewsFeed(req, env, ctx, path) {
   return xmlResponse(feed.render(stories), feed.type);
 }
 
+function escapeHtml(value) {
+  return String(value || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function storyList(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.stories)) return payload.stories;
+  return [];
+}
+
+function isDaily(story) {
+  return (
+    /^ukraine-daily-/.test(story.id || "") ||
+    /^Ukraine news review\b/i.test(story.translations?.en?.title || "")
+  );
+}
+
+function hasPhoto(story) {
+  return /^(https?:|media\/)/.test(story.image || "");
+}
+
+function pickLead(stories) {
+  const latest = stories
+    .filter(
+      (story) =>
+        story &&
+        typeof story.id === "string" &&
+        !isDaily(story) &&
+        story.translations?.en?.title,
+    )
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  return (
+    latest.find((story) => story.slot === "hero") ||
+    latest.find(
+      (story) =>
+        story.desk !== "Sport" &&
+        story.topic !== "Sport" &&
+        hasPhoto(story),
+    ) ||
+    latest[0] ||
+    null
+  );
+}
+
+function imageHref(story) {
+  const image = String(story?.image || "");
+  if (/^https:\/\//.test(image)) return image;
+  if (image.startsWith("media/")) return "/" + image;
+  if (image.startsWith("/media/")) return image;
+  return "";
+}
+
+function lcpStory(path, stories) {
+  const article = path.match(/^\/article\/([a-z0-9-]+)\/?$/);
+  if (article) {
+    const id = article[1];
+    return (
+      stories.find((story) => story.id === id || String(story.legacyId) === id) ||
+      null
+    );
+  }
+  if ((path.replace(/\/+$/, "") || "/") === "/") return pickLead(stories);
+  return null;
+}
+
+async function loadStories(req, env, ctx) {
+  const feedReq = new Request(new URL("/data/stories.json", req.url));
+  const live = await fromFeed(feedReq, env, ctx, 60);
+  const response =
+    live?.ok ? live : await staticFallback(feedReq, env, "/data/stories.json");
+  if (!response?.ok) return [];
+  try {
+    return storyList(await response.json());
+  } catch {
+    return [];
+  }
+}
+
+function heroMarkup(story) {
+  const src = imageHref(story).replace(/^\//, "");
+  const title = escapeHtml(story.translations?.en?.title || "");
+  const deck = escapeHtml(story.translations?.en?.deck || "");
+  const topic = escapeHtml(story.translations?.en?.topic || story.topic || "");
+  const kind = escapeHtml(story.kind === "Report" ? "News" : story.kind || "News");
+  const alt = escapeHtml(story.translations?.en?.alt || story.alt || title);
+  const width = Number(story.width) || 960;
+  const height = Number(story.height) || 540;
+  return (
+    '<div class="lead"><a class="feature" href="/article/' +
+    encodeURIComponent(story.id) +
+    '"><img decoding="async" fetchpriority="high" width="' +
+    width +
+    '" height="' +
+    height +
+    '" sizes="(max-width:760px) 92vw, 800px" alt="' +
+    alt +
+    '" src="' +
+    escapeHtml(src) +
+    '"><div><span class="tag">' +
+    topic +
+    " · " +
+    kind +
+    "</span><h1>" +
+    title +
+    "</h1><p>" +
+    deck +
+    "</p></div></a></div>"
+  );
+}
+
+async function enhanceHtml(req, env, ctx, response, path, storiesPromise) {
+  if (req.method !== "GET" || !response.ok) return response;
+  const type = response.headers.get("content-type") || "";
+  if (type && !type.includes("text/html")) return response;
+  const html = await response.text();
+  if (!/<html[\s>]/i.test(html)) {
+    return new Response(html, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
+  }
+  const stories = await (storiesPromise || loadStories(req, env, ctx));
+  const story = lcpStory(path, stories);
+  const href = imageHref(story);
+  let next = html;
+  if (href && !next.includes('rel="preload" as="image"')) {
+    const preload =
+      '<link rel="preload" as="image" href="' +
+      escapeHtml(href) +
+      '" fetchpriority="high">';
+    next = next.includes("</title>")
+      ? next.replace("</title>", "</title>" + preload)
+      : preload + next;
+  }
+  if (
+    (path.replace(/\/+$/, "") || "/") === "/" &&
+    story &&
+    href &&
+    /<main[^>]*tabindex="-1"[^>]*>[\s\S]*<\/main>/.test(next)
+  ) {
+    next = next.replace(
+      /<main[^>]*tabindex="-1"[^>]*>[\s\S]*<\/main>/,
+      '<main id="main" tabindex="-1">' + heroMarkup(story) + "</main>",
+    );
+  }
+  return new Response(next, {
+    status: 200,
+    headers: response.headers,
+  });
+}
+
+async function serveHtml(req, env, ctx, response, path, storiesPromise) {
+  const enhanced = await enhanceHtml(
+    req,
+    env,
+    ctx,
+    response,
+    path,
+    storiesPromise,
+  );
+  return withAssetCache(enhanced, path);
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -240,23 +448,42 @@ export default {
     }
     if (path.startsWith("/media/")) {
       const asset = await env.ASSETS.fetch(req);
-      if (asset.status !== 404) return asset;
+      if (asset.status !== 404) return withAssetCache(asset, path);
       const live = await fromFeed(req, env, ctx, 86400);
-      if (live?.ok) return live;
+      if (live?.ok) return withAssetCache(live, path);
       if (live) return live;
       return asset;
     }
+    const wantsHtml =
+      req.method === "GET" &&
+      (path === "/" ||
+        path.endsWith(".html") ||
+        spaPath(path) ||
+        !path.includes("."));
+    const storiesPromise = wantsHtml ? loadStories(req, env, ctx) : null;
     const asset = await env.ASSETS.fetch(req);
-    if (asset.status !== 404) return asset;
+    if (asset.status !== 404) {
+      const type = asset.headers.get("content-type") || "";
+      if (type.includes("text/html") || path === "/" || path.endsWith(".html"))
+        return serveHtml(req, env, ctx, asset, path, storiesPromise);
+      return withAssetCache(asset, path);
+    }
     if (req.method !== "GET" && req.method !== "HEAD")
       return new Response("Method not allowed", { status: 405 });
     if (spaPath(path)) {
       const page = await env.ASSETS.fetch(new Request(new URL("/index.html", url)));
       if (page.ok)
-        return new Response(page.body, {
-          status: 200,
-          headers: page.headers,
-        });
+        return serveHtml(
+          req,
+          env,
+          ctx,
+          new Response(page.body, {
+            status: 200,
+            headers: page.headers,
+          }),
+          path,
+          storiesPromise,
+        );
     }
     if (path.includes(".")) return asset;
     return notFound();

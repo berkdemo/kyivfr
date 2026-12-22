@@ -14,7 +14,7 @@ function advert(key) {
       (box ? 300 : 728) +
       '" height="' +
       (box ? 250 : 90) +
-      '" alt="' +
+      '" decoding="async" alt="' +
       esc(s.alt || tr("Advertisement")) +
       '" src="' +
       esc(s.image) +
@@ -158,7 +158,20 @@ function enhance(s) {
   mountAds();
   const root = main.querySelector(".radar");
   if (root) {
-    const start = () => startRadar(root, payload.config.radarApiBase);
+    const start = () => {
+      let dispose = () => {};
+      let cancelled = false;
+      loadMapLibre()
+        .then(() => {
+          if (!cancelled)
+            dispose = startRadar(root, payload.config.radarApiBase) || dispose;
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+        dispose();
+      };
+    };
     if (root.classList.contains("expanded") || !window.IntersectionObserver)
       disposeMap = start();
     else {
@@ -312,7 +325,7 @@ function sectionPage(name) {
       : hasPhoto(x.img)
         ? '<img src="' +
           esc(x.img) +
-          '" alt="" loading="lazy" onerror="this.remove()">'
+          '" alt="" width="960" height="540" decoding="async" loading="lazy" onerror="this.remove()">'
         : "";
   const meta = (x) =>
     x.ph

@@ -348,10 +348,12 @@ function pic(s, lazy = true) {
     '<img decoding="async" ' +
     (lazy ? 'loading="lazy"' : 'fetchpriority="high"') +
     ' width="' +
-    (Number(s.width) || 1200) +
+    (Number(s.width) || 960) +
     '" height="' +
-    (Number(s.height) || 720) +
-    '"  alt="' +
+    (Number(s.height) || 540) +
+    '" sizes="' +
+    (lazy ? "(max-width:760px) 92vw, 400px" : "(max-width:760px) 92vw, 800px") +
+    '" alt="' +
     esc(s.alt) +
     '" src="' +
     src +
@@ -1332,12 +1334,20 @@ function render(reset = true) {
       "These estimates have not been independently verified.",
     );
   if(document.querySelector(".loss")&&typeof losses==="function")losses(payload.losses);
+  const lcp = main.querySelector('img[fetchpriority="high"]');
   main.innerHTML = r && route!=="radar"
     ? '<div class="page">' +
       (story ? "" : "<h1>" + tr(title) + "</h1>") +
       html +
       "</div>"
     : html;
+  const nextLcp = main.querySelector('img[fetchpriority="high"]');
+  if (
+    lcp &&
+    nextLcp &&
+    lcp.getAttribute("src") === nextLcp.getAttribute("src")
+  )
+    nextLcp.replaceWith(lcp);
   hub.mount(r==='power'?'':v);if(story)bindPhoto();
   enhance(story);
   if (story) controls(story);
@@ -1539,6 +1549,12 @@ document.addEventListener("keydown", (e) => {
 });
 async function start() {
   const offline = location.protocol === "file:";
+  const hero = document.querySelector('.feature img[fetchpriority="high"]');
+  if (hero) {
+    try {
+      await hero.decode();
+    } catch {}
+  }
   const [stories, losses, config] = await Promise.all(
     ["stories", "losses", "site-config"].map(async (key) => {
       if (!offline)
@@ -1651,7 +1667,7 @@ dialog.tkf-viewer[open]{position:fixed!important;inset:0!important;margin:auto!i
 `;document.head.append(viewStyle);
 function chartFigure(s){
  if(!s.chartUrl)return '';
- return '<figure style="display:block;margin:24px 0;width:100%"><img class="tkf-photo" style="width:100%;height:auto;object-fit:contain" src="'+s.chartUrl+'" alt="'+s.chartAlt.replaceAll('"','&quot;')+'"><figcaption style="font:14px/1.5 system-ui;margin:8px 0">Five most frequent topics across '+s.chart.n+' headlines. Each link counts once. Other topics are omitted.</figcaption></figure>'
+ return '<figure style="display:block;margin:24px 0;width:100%"><img class="tkf-photo" decoding="async" loading="lazy" width="960" height="540" style="width:100%;height:auto;object-fit:contain" src="'+s.chartUrl+'" alt="'+s.chartAlt.replaceAll('"','&quot;')+'"><figcaption style="font:14px/1.5 system-ui;margin:8px 0">Five most frequent topics across '+s.chart.n+' headlines. Each link counts once. Other topics are omitted.</figcaption></figure>'
 }
 function bindPhoto(){
  for(const img of main.querySelectorAll('article img')){img.classList.add('tkf-photo');img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','Enlarge '+img.alt);

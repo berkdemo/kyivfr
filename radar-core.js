@@ -3,6 +3,26 @@ const statusText={full:'Air raid alert',partial:'Partial alert',safe:'No active 
 const eventText={air_raid:'Air raid alert',artillery_shelling:'Artillery threat',urban_fights:'Urban combat',chemical:'Chemical threat',nuclear:'Nuclear threat',shahed:'Strike UAV',cruise_missile:'Cruise missile',ballistic:'Ballistic missile',kab:'Guided bomb',recon_uav:'Recon UAV'}
 const radarIcons={shahed:'M12 1L23 20L12 16L1 20Z',cruise_missile:'M12 1L15 10L23 15V18L14 15L16 23L12 21L8 23L10 15L1 18V15L9 10Z',ballistic:'M12 1Q17 5 15 15L20 22L12 19L4 22L9 15Q7 5 12 1',kab:'M12 1Q20 7 14 16L18 22H6L10 16Q4 7 12 1',recon_uav:'M12 1L14 8L23 10V14L14 13V18L18 20V22H6V20L10 18V13L1 14V10L10 8Z'}
 const radarCache=new Map()
+function loadMapLibre(){
+ if(globalThis.maplibregl)return Promise.resolve(globalThis.maplibregl)
+ if(globalThis.__maplibreLoading)return globalThis.__maplibreLoading
+ const prefix=location.protocol==="file:"?"":"/"
+ const cssHref=prefix+"vendor/maplibre-gl.css"
+ if(!document.querySelector('link[href="'+cssHref+'"],link[href="vendor/maplibre-gl.css"]')){
+  const link=document.createElement("link")
+  link.rel="stylesheet"
+  link.href=cssHref
+  document.head.append(link)
+ }
+ globalThis.__maplibreLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement("script")
+  script.src=prefix+"vendor/maplibre-gl.js"
+  script.onload=()=>resolve(globalThis.maplibregl)
+  script.onerror=reject
+  document.head.append(script)
+ })
+ return globalThis.__maplibreLoading
+}
 async function radarFile(path){
  if(!radarCache.has(path))radarCache.set(path,fetch(path).then(r=>{if(!r.ok)throw Error(path);return r.json()}).catch(e=>{radarCache.delete(path);throw e}))
  return radarCache.get(path)
@@ -1029,6 +1049,6 @@ function startRadar(root, base) {
 		clearInterval(second);
 		clearInterval(poller);
 		close();
-		map.remove();
+		map?.remove();
 	};
 }

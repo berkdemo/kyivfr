@@ -10,9 +10,12 @@ const assets = {
       "https://thekyivfrontline.com",
     ).pathname;
     if (path === "/" || path === "/index.html" || path === "/latest")
-      return new Response("<html>home</html>", {
-        headers: { "content-type": "text/html" },
-      });
+      return new Response(
+        '<html><head><title>The Kyiv Frontline</title></head><body><main tabindex="-1"></main></body></html>',
+        {
+          headers: { "content-type": "text/html" },
+        },
+      );
     if (path === "/data/losses.json")
       return Response.json({ date: "2026-12-18", totals: { Personnel: 1 } });
     if (path === "/data/stories.json")
@@ -36,6 +39,14 @@ const assets = {
     if (path === "/media/photo-15.webp")
       return new Response("static-photo", {
         headers: { "content-type": "image/webp" },
+      });
+    if (path === "/app.js")
+      return new Response("console.log(1)", {
+        headers: { "content-type": "text/javascript" },
+      });
+    if (path === "/fonts/inter-400.woff2")
+      return new Response("font", {
+        headers: { "content-type": "font/woff2" },
       });
     return new Response("missing", { status: 404 });
   },
@@ -77,13 +88,19 @@ globalThis.fetch = async (input, init = {}) => {
     return Response.json([
       {
         id: "brief-2-1",
-        publishedAt: new Date().toISOString(),
+        slot: "hero",
         desk: "Kyiv",
-        image: "media/photo-3.webp",
+        topic: "Defense",
+        kind: "Brief",
+        image: "media/hero.webp",
+        alt: "Hero photo",
+        publishedAt: new Date().toISOString(),
         translations: {
           en: {
-            title: "Live English title",
-            deck: "Live English deck.",
+            title: "Hero headline",
+            deck: "Hero deck",
+            alt: "Hero photo",
+            topic: "Defense",
             body: ["Live English body."],
           },
           uk: {
@@ -212,7 +229,7 @@ assert.match(newsSitemapText, /brief-2-1/);
 assert.equal(newsSitemapText.includes("brief-old"), false);
 assert.match(newsSitemapText, /<news:name>The Kyiv Frontline<\/news:name>/);
 assert.match(newsSitemapText, /<news:language>en<\/news:language>/);
-assert.match(newsSitemapText, /Live English title/);
+assert.match(newsSitemapText, /Hero headline/);
 
 const storiesCall = originCalls.find((c) => c.href === ORIGIN + "/data/stories.json");
 assert.ok(storiesCall);
@@ -250,7 +267,32 @@ assert.equal(mediaCall.cacheTtl, 86400);
 assert.equal(mediaCall.cacheEverything, true);
 
 assert.equal((await hit("/article/brief-2-1")).status, 200);
-assert.equal(await (await hit("/article/brief-2-1")).text(), "<html>home</html>");
+assert.match(await (await hit("/article/brief-2-1")).text(), /<main tabindex="-1"><\/main>/);
+const homeHtml = await (await hit("/")).text();
+assert.match(homeHtml, /rel="preload" as="image" href="\/media\/hero.webp"/);
+assert.match(homeHtml, /fetchpriority="high"/);
+assert.match(homeHtml, /Hero headline/);
+assert.match(homeHtml, /src="media\/hero.webp"/);
+assert.equal(
+  (await hit("/app.js")).headers.get("cache-control"),
+  "public, max-age=2592000",
+);
+assert.equal(
+  (await hit("/fonts/inter-400.woff2")).headers.get("cache-control"),
+  "public, max-age=2592000",
+);
+assert.equal(
+  (await hit("/media/photo-15.webp")).headers.get("cache-control"),
+  "public, max-age=31536000, immutable",
+);
+assert.equal(
+  (await hit("/")).headers.get("cache-control"),
+  "public, max-age=0, must-revalidate",
+);
+assert.equal(
+  (await hit("/data/stories.json")).headers.get("cache-control"),
+  "public, max-age=60, s-maxage=60",
+);
 assert.equal((await hit("/article/ukraine-daily-2026-12-18")).status, 404);
 assert.equal((await hit("/editions/2026-12-18")).status, 404);
 assert.equal((await hit("/archive")).status, 200);
