@@ -20,7 +20,5 @@ tag = "v1"
 new_sqlite_classes = ["NewsClock"]
 [ai]
 binding = "AI"
-[triggers]
-crons = ["*/5 * * * *"]
 [observability]
 enabled = true
