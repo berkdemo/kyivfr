@@ -248,7 +248,7 @@ assert.equal(
   originCalls.some((c) => c.href === ORIGIN + "/api/power"),
   false,
 );
-assert.ok(originCalls.filter((c) => c.href === ORIGIN + "/data/power.json").length >= 2);
+assert.ok(originCalls.filter((c) => c.href === ORIGIN + "/data/power.json").length >= 1);
 
 assert.equal(await (await hit("/media/photo-15.webp")).text(), "static-photo");
 assert.equal(

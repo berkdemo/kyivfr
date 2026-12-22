@@ -158,6 +158,8 @@ function enhance(s) {
   mountAds();
   const root = main.querySelector(".radar");
   if (root) {
+    // kyivfr-live-data serves an older radar-core.js, so the role is set here too.
+    root.querySelector(".field-canvas")?.setAttribute("role", "region");
     const ensureMapLibre = () => {
       if (globalThis.maplibregl?.Map) return Promise.resolve(globalThis.maplibregl);
       if (typeof loadMapLibre === "function") return loadMapLibre();

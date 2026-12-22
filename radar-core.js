@@ -66,7 +66,7 @@ function radarShell(full=false) {
 			tr("Full screen radar") +
 			" ↗</a></div>";
 	return heading + `<section class="radar ${full ? "expanded" : "embedded"} fieldmap" aria-label="${tr("Live Radar")}">
- <div class="field-canvas" aria-label="${tr("Map of Ukraine")}"></div>
+ <div class="field-canvas" role="region" aria-label="${tr("Map of Ukraine")}"></div>
  <div class="tools"><div class="stylepick"><button type="button" data-styles aria-expanded="false" aria-controls="styleMenu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>${l("Map Style", "Harita stili", "Стиль карти")}</span><b></b><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
  <div id="styleMenu" class="stylemenu" hidden role="listbox"><button type="button" role="option" data-basemap="dark">${dark}</button><button type="button" role="option" data-basemap="satellite">${tr("Satellite")}</button><button type="button" role="option" data-basemap="scheme">${scheme}</button></div>
  <select aria-label="${tr("Map style")}"><option value="dark">${dark}</option><option value="satellite">${tr("Satellite")}</option><option value="scheme">${scheme}</option></select></div>

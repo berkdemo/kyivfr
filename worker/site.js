@@ -3,6 +3,7 @@ import {
   storiesFromPayload,
   ukrainianRss,
 } from "../scripts/news-feeds.mjs";
+import { correctPower } from "./outage-overlay.js";
 
 const SPA = new Set([
   "",
@@ -225,6 +226,26 @@ async function staticFallback(req, env, path) {
   return null;
 }
 
+// Correcting the schedules reads about 20 files, so the result is kept for 5 minutes.
+async function correctedPower(req, env, ctx) {
+  const key = new Request(new URL("/data/power.json?corrected=1", req.url));
+  const kept = await matchCache(key);
+  if (kept) return withPowerCache(kept);
+  const live = await fromFeed(req, env, ctx, 60);
+  if (!live?.ok || req.method !== "GET") return live;
+  const text = await live.text();
+  let body = text;
+  try {
+    body = JSON.stringify(await correctPower(JSON.parse(text)));
+  } catch {}
+  const headers = {
+    "content-type": "application/json",
+    "cache-control": "public, max-age=300",
+  };
+  await putCache(key, new Response(body, { headers }), ctx);
+  return withPowerCache(new Response(body, { headers }));
+}
+
 function xmlResponse(body, type) {
   return new Response(body, {
     headers: {
@@ -439,7 +460,9 @@ export default {
       return feedUnavailable();
     }
     if (feedPath(path)) {
-      const live = await fromFeed(req, env, ctx, 60);
+      const live = powerFeedPath(path)
+        ? await correctedPower(req, env, ctx)
+        : await fromFeed(req, env, ctx, 60);
       if (live?.ok) return live;
       const fallback = await staticFallback(req, env, path);
       if (fallback) return fallback;
