@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
+import { newsSitemap, robotsTxt, ukrainianRss } from "./news-feeds.mjs";
 export const read = (name) =>
   JSON.parse(fs.readFileSync("data/" + name + ".json"));
 const desks = [
@@ -211,10 +212,22 @@ export function update(input) {
         .join("\n") +
       "</urlset>",
   );
+  fs.mkdirSync("uk", { recursive: true });
   write(
-    "robots.txt",
-    "User-agent: *\nAllow: /\nSitemap: " + base + "/sitemap.xml\n",
+    "uk/rss.xml",
+    ukrainianRss(list, {
+      site: base,
+      imageLength: (image) =>
+        typeof image === "string" && image.startsWith("media/") && fs.existsSync(image)
+          ? fs.statSync(image).size
+          : 0,
+    }),
   );
+  write(
+    "news-sitemap.xml",
+    newsSitemap(list, { site: base, allowStaleFallback: true }),
+  );
+  write("robots.txt", robotsTxt(base));
   return list;
 }
 if (import.meta.main) console.log(update(process.argv[2]).length, "articles");

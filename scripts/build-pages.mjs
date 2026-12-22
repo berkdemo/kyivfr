@@ -25,11 +25,14 @@ const assets = [
 	"rss.xml",
 	"rss-tr.xml",
 	"rss-uk.xml",
+	"uk/rss.xml",
 	"robots.txt",
 	"sitemap.xml",
+	"news-sitemap.xml",
 ];
 function stageSite() {
 	fs.mkdirSync(out, { recursive: true });
+	fs.mkdirSync(out + "/uk", { recursive: true });
 	for (const f of assets) fs.cpSync(f, out + "/" + f, { recursive: true });
 	if (process.env.RADAR_API_BASE) {
 		const cfgPath = out + "/data/site-config.json";
