@@ -19,6 +19,8 @@ const assets = {
       return Response.json([{ id: "static-fallback" }]);
     if (path === "/data/ukraine-pulse.json")
       return Response.json({ updated_at: "static-pulse" });
+    if (path === "/data/power.json")
+      return Response.json({ updated_at: "static-power", regions: { kyiv: {} } });
     if (path === "/rss.xml")
       return new Response("<rss>static</rss>", {
         headers: { "content-type": "application/rss+xml" },
@@ -85,6 +87,14 @@ globalThis.fetch = async (input, init = {}) => {
     return Response.json({ updatedAt: "live-outages", regions: {} });
   if (path === "/data/power-outages/kyiv.json")
     return Response.json({ region: "kyiv", groups: [] });
+  if (path === "/data/power.json")
+    return Response.json(
+      {
+        updated_at: "live-power",
+        regions: { kyiv: {}, "kyiv-oblast": {}, dnipro: {} },
+      },
+      { headers: { "cache-control": "no-cache" } },
+    );
   if (path === "/rss.xml")
     return new Response("<rss>live</rss>", {
       headers: { "content-type": "application/rss+xml" },
@@ -124,6 +134,14 @@ assert.equal((await (await hit("/data/losses.json")).json()).totals.Personnel, 9
 assert.equal((await (await hit("/data/ukraine-pulse.json")).json()).updated_at, "live-pulse");
 assert.equal((await (await hit("/data/power-outages.json")).json()).updatedAt, "live-outages");
 assert.equal((await (await hit("/data/power-outages/kyiv.json")).json()).region, "kyiv");
+const livePower = await hit("/data/power.json");
+assert.equal(livePower.status, 200);
+assert.equal((await livePower.json()).updated_at, "live-power");
+assert.equal(livePower.headers.get("cache-control"), "public, max-age=60, s-maxage=60");
+const apiPower = await hit("/api/power");
+assert.equal(apiPower.status, 200);
+assert.equal((await apiPower.json()).updated_at, "live-power");
+assert.equal(apiPower.headers.get("cache-control"), "public, max-age=60, s-maxage=60");
 assert.equal(await (await hit("/rss.xml")).text(), "<rss>live</rss>");
 
 const storiesCall = originCalls.find((c) => c.href === ORIGIN + "/data/stories.json");
@@ -134,6 +152,16 @@ assert.equal(storiesCall.cacheEverything, true);
 assert.ok(
   originCalls.some((c) => c.href === ORIGIN + "/data/story.json?id=brief-2-1"),
 );
+const powerCall = originCalls.find((c) => c.href === ORIGIN + "/data/power.json");
+assert.ok(powerCall);
+assert.equal(powerCall.timeout, true);
+assert.equal(powerCall.cacheTtl, 60);
+assert.equal(powerCall.cacheEverything, true);
+assert.equal(
+  originCalls.some((c) => c.href === ORIGIN + "/api/power"),
+  false,
+);
+assert.ok(originCalls.filter((c) => c.href === ORIGIN + "/data/power.json").length >= 2);
 
 assert.equal(await (await hit("/media/photo-15.webp")).text(), "static-photo");
 assert.equal(
@@ -173,6 +201,9 @@ assert.equal((await (await hit("/data/ukraine-pulse.json")).json()).updated_at, 
 assert.equal(await (await hit("/rss.xml")).text(), "<rss>static</rss>");
 assert.equal((await hit("/data/sport.json")).status, 502);
 assert.equal((await hit("/data/power-outages.json")).status, 502);
+assert.equal((await hit("/data/power.json")).status, 502);
+assert.equal((await hit("/api/power")).status, 502);
+assert.equal((await hit("/data/power.json")).headers.get("cache-control"), "no-store");
 
 originMode = "throw";
 cacheStore.clear();
@@ -180,6 +211,8 @@ const thrown = await hit("/data/stories.json");
 assert.equal(thrown.status, 200);
 assert.equal((await thrown.json())[0].id, "static-fallback");
 assert.equal((await hit("/data/sport.json")).status, 503);
+assert.equal((await hit("/data/power.json")).status, 503);
+assert.equal((await hit("/api/power")).status, 503);
 assert.equal(await (await hit("/media/photo-15.webp")).text(), "static-photo");
 assert.equal((await hit("/media/1b7728f753678df73c5e.jpg")).status, 404);
 

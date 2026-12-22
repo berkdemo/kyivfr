@@ -24,6 +24,7 @@ const FEED_EXACT = new Set([
   "/data/losses.json",
   "/data/ukraine-pulse.json",
   "/data/power-outages.json",
+  "/data/power.json",
   "/rss.xml",
 ]);
 
@@ -35,7 +36,32 @@ const STATIC_FALLBACK = new Set([
 ]);
 
 function feedPath(path) {
-  return FEED_EXACT.has(path) || path.startsWith("/data/power-outages/");
+  return (
+    FEED_EXACT.has(path) ||
+    path === "/api/power" ||
+    path.startsWith("/data/power-outages/")
+  );
+}
+
+function feedOriginPath(path) {
+  return path === "/api/power" ? "/data/power.json" : path;
+}
+
+function powerFeedPath(path) {
+  return path === "/data/power.json" || path === "/api/power";
+}
+
+function withPowerCache(response) {
+  const headers = new Headers(response.headers);
+  headers.set(
+    "cache-control",
+    response.ok ? "public, max-age=60, s-maxage=60" : "no-store",
+  );
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 function gonePath(path) {
@@ -106,7 +132,9 @@ async function fromFeed(req, env, ctx, cacheTtl) {
   const origin = String(env.FEED_ORIGIN || "").replace(/\/+$/, "");
   if (!origin) return null;
   const url = new URL(req.url);
-  const target = origin + url.pathname + url.search;
+  const originPath = feedOriginPath(url.pathname);
+  const target =
+    origin + originPath + (originPath === url.pathname ? url.search : "");
   const cacheKey = new Request(target, { method: "GET" });
   try {
     const live = await fetch(target, {
@@ -115,15 +143,18 @@ async function fromFeed(req, env, ctx, cacheTtl) {
       signal: AbortSignal.timeout(8000),
       cf: { cacheTtl, cacheEverything: true },
     });
-    if (live.ok) {
-      if (req.method === "GET") await putCache(cacheKey, live, ctx);
-      return live;
+    const served = powerFeedPath(url.pathname) ? withPowerCache(live) : live;
+    if (served.ok) {
+      if (req.method === "GET") await putCache(cacheKey, served, ctx);
+      return served;
     }
     const cached = await matchCache(cacheKey);
     if (cached) return cached;
-    return live;
+    return served;
   } catch {
-    return (await matchCache(cacheKey)) || null;
+    const cached = await matchCache(cacheKey);
+    if (!cached) return null;
+    return powerFeedPath(url.pathname) ? withPowerCache(cached) : cached;
   }
 }
 
