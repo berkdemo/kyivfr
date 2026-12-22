@@ -54,15 +54,17 @@ window.powerUI = (() => {
 			"Збережених регіонів ще немає. Відкрийте регіон і натисніть ☆.",
 			"Henüz kayıtlı bölge yok. Bir bölge açıp ☆ Kaydet’e basın.",
 		],
-		save: ["☆ Save", "☆ Зберегти", "☆ Kaydet"],
-		isSaved: ["★ Saved", "★ Збережено", "★ Kaydedildi"],
+		save: ["Save", "Зберегти", "Kaydet"],
+		isSaved: ["Saved", "Збережено", "Kaydedildi"],
 		share: ["Share", "Поділитись", "Paylaş"],
 		copied: [
 			"Link copied",
 			"Посилання скопійовано",
 			"Bağlantı kopyalandı",
 		],
-		cal: ["Add to calendar", "Додати в календар", "Takvime ekle"],
+		cal: ["Calendar", "Календар", "Takvim"],
+		monitor: ["Power monitor", "Монітор світла", "Elektrik monitörü"],
+		rightNow: ["right now", "зараз", "şu an"],
 		official: ["Official source ↗", "Офіційне джерело ↗", "Resmî kaynak ↗"],
 		group: [
 			"Your outage group",
@@ -795,13 +797,15 @@ window.powerUI = (() => {
 					: lang === "tr"
 						? "Elektrik " + fmt(endMin) + "’de gelecek"
 						: "Power returns at " + fmt(endMin)
-				: endMin >= 1440
-					? t("allDay")
-					: lang === "uk"
+				: endMin < 1440
+					? lang === "uk"
 						? "до " + fmt(endMin)
 						: lang === "tr"
 							? fmt(endMin) + " saatine kadar"
-							: "until " + fmt(endMin);
+							: "until " + fmt(endMin)
+					: m.totalOff || m.totalPoss
+						? t("rightNow")
+						: t("allDay");
 		const nextBlock = m.off.find((x) => x.s > now);
 		const wait = nextBlock ? nextBlock.s - now : 0;
 		return (
@@ -1017,26 +1021,20 @@ window.powerUI = (() => {
 			'">' +
 			barHTML(m.list) +
 			"</div>" +
-			(isToday
-				? '<b class="pm-now" id="pmNow" style="left:' +
-					(now / 1440) * 100 +
-					'%"><span>' +
-					t("now") +
-					" " +
-					fmt(now) +
-					"</span></b>"
-				: "") +
+			(isToday ? nowMark(now) : "") +
 			'<div class="pm-ticks">' +
 			tickLabels() +
 			'</div></div><p class="pm-read" id="pmRead" aria-live="polite">' +
 			t("hint") +
 			"</p>" +
-			(row.mode === "scheduled" ? bestHTML(m, isToday) : "") +
+			'<div class="pm-detail">' +
+			(row.mode === "scheduled" ? bestHTML(m, isToday) : "<div></div>") +
 			'<div class="pm-ints' +
 			void_ +
 			'">' +
 			intervalsHTML(m, isToday) +
-			'</div><button type="button" class="pm-cmpbtn" id="pmCmp" aria-expanded="' +
+			"</div></div>" +
+			'<button type="button" class="pm-cmpbtn" id="pmCmp" aria-expanded="' +
 			ui.compare +
 			'">' +
 			(ui.compare ? t("hideCompare") : t("compare")) +
@@ -1089,30 +1087,15 @@ window.powerUI = (() => {
 			sessionStorage.setItem("kf-power-opened", "1");
 		} catch {}
 		const saved = savedList().includes(s);
+		const mode = statusOf(s);
 		return (
-			'<section class="pm pm-region" data-pm="region"><p class="pm-crumb"><a href="' +
-			c.path("", "power") +
+			'<section class="pm pm-region" data-pm="region"><div class="pm-rhead"><div class="pm-kicker-row"><p class="pm-kicker">' +
+			t("monitor") +
+			'</p><span class="pm-badge s-' +
+			mode +
 			'">' +
-			t("allRegions") +
-			" ↗</a> · " +
-			t("crumb").replace(/^.* \/ /, "") +
-			'</p><div class="pm-rhead"><div><h2>' +
-			esc(c.name(s)) +
-			'</h2><p class="pm-op">' +
-			(row0
-				? '<a href="' +
-					safe(row0.source_url) +
-					'" rel="noopener">' +
-					esc(row0.operator) +
-					" · " +
-					t("official") +
-					'</a> <span class="pm-badge s-' +
-					statusOf(s) +
-					'">' +
-					t(STATUS[statusOf(s)]) +
-					"</span>"
-				: '<span class="pm-badge s-none">' + t("lNone") + "</span>") +
-			'</p></div><div class="pm-actions"><button type="button" id="pmStar" aria-pressed="' +
+			t(STATUS[mode]) +
+			'</span></div><div class="pm-actions"><button type="button" id="pmStar" aria-pressed="' +
 			saved +
 			'">' +
 			(saved ? t("isSaved") : t("save")) +
@@ -1127,6 +1110,21 @@ window.powerUI = (() => {
 			"</section>"
 		);
 	}
+	const nowMark = (m) => {
+		const pct = (m / 1440) * 100;
+		const edge = pct >= 90 ? " is-end" : pct <= 10 ? " is-start" : "";
+		return (
+			'<b class="pm-now' +
+			edge +
+			'" id="pmNow" style="left:' +
+			pct +
+			'%"><span>' +
+			t("now") +
+			" " +
+			fmt(m) +
+			"</span></b>"
+		);
+	};
 	function drawRegion() {
 		const box = document.getElementById("pmRegionBody");
 		if (box) box.innerHTML = regionBody();
@@ -1281,7 +1279,10 @@ window.powerUI = (() => {
 		const now = document.getElementById("pmNow");
 		if (now) {
 			const m = kyivMinutes();
-			now.style.left = (m / 1440) * 100 + "%";
+			const pct = (m / 1440) * 100;
+			now.style.left = pct + "%";
+			now.classList.toggle("is-end", pct >= 90);
+			now.classList.toggle("is-start", pct <= 10);
 			now.firstChild.textContent = t("now") + " " + fmt(m);
 		}
 	}

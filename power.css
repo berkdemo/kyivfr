@@ -664,6 +664,216 @@
 	}
 }
 
+/* Region monitor: newsroom instrument */
+.hub .pm.pm-region {
+	--ink: #111827;
+	--bg: #fff;
+	--line: #e2e5ea;
+	--mute: #64748b;
+	--sel: #111827;
+	--on: #047857;
+	--off: #b91c1c;
+	--poss: #64748b;
+	background: #fff;
+	color: #111827;
+	padding: 16px 0 8px;
+	border: 0;
+	border-top: 1px solid #111827;
+	margin: 0 0 8px;
+}
+.pm-region .pm-kicker-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.pm-region .pm-kicker {
+	margin: 0;
+	font: 700 12px/1 Inter, Arial, sans-serif;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: #111827;
+}
+.pm-region .pm-rhead {
+	align-items: center;
+	padding-bottom: 12px;
+	border-bottom: 1px solid var(--line);
+}
+.pm-region .pm-badge {
+	margin: 0;
+	padding: 0;
+	border-radius: 0;
+	background: none !important;
+	color: #111827;
+	font: 700 11px/1 Inter, Arial, sans-serif;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	border-bottom: 1px solid currentColor;
+}
+.pm-region .pm-badge.s-scheduled {
+	color: #92400e;
+}
+.pm-region .pm-badge.s-emergency {
+	color: #b91c1c;
+}
+.pm-region .pm-badge.s-normal {
+	color: #047857;
+}
+.pm-region .pm-actions button,
+.pm-region .pm-tabs button,
+.pm-region .pm-cmpbtn,
+.pm-region .pm-chips button {
+	border-radius: 0;
+	border: 1px solid #cbd5e1;
+	background: #fff;
+	color: #111827;
+	font: 600 12px/1 Inter, Arial, sans-serif;
+	padding: 7px 10px;
+}
+.pm-region .pm-actions button:hover,
+.pm-region .pm-cmpbtn:hover {
+	border-color: #111827;
+}
+.pm-region .pm-chips {
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 0;
+	border: 1px solid #111827;
+}
+.pm-region .pm-chips button {
+	border: 0;
+	border-right: 1px solid #e2e5ea;
+	border-bottom: 1px solid #e2e5ea;
+	padding: 10px 0;
+	font-variant-numeric: tabular-nums;
+}
+.pm-region .pm-chips button:nth-child(6n) {
+	border-right: 0;
+}
+.pm-region .pm-chips button:nth-child(n + 7) {
+	border-bottom: 0;
+}
+.pm-region .pm-chips button:hover {
+	background: #f8fafc;
+}
+.pm-region .pm-chips button[aria-pressed="true"],
+.pm-region .pm-tabs button[aria-selected="true"] {
+	background: #111827;
+	border-color: #111827;
+	color: #fff;
+}
+.pm-region .pm-tiles {
+	margin: 16px 0 4px;
+	border-color: #111827;
+}
+.pm-region .pm-tile b {
+	color: #64748b;
+}
+.pm-region .pm-tile strong {
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
+}
+.pm-region .pm-tabs {
+	margin: 16px 0 22px;
+	gap: 0;
+}
+.pm-region .pm-tabs button + button {
+	border-left: 0;
+}
+.pm-region .pm-bar {
+	height: 28px;
+	border-radius: 0;
+	border: 1px solid #111827;
+}
+.pm-region .pm-bar i {
+	border-right: 1px solid #ffffff40;
+}
+.pm-region .c-on {
+	background: #047857;
+}
+.pm-region .c-off {
+	background: #b91c1c;
+}
+.pm-region .c-possible {
+	background: #64748b;
+}
+.pm-region .pm-now {
+	bottom: 22px;
+}
+.pm-region .pm-now span {
+	border-radius: 0;
+	font-variant-numeric: tabular-nums;
+}
+.pm-region .pm-now.is-end span {
+	left: auto;
+	right: 0;
+	transform: none;
+}
+.pm-region .pm-now.is-start span {
+	left: 0;
+	transform: none;
+}
+.pm-region .pm-detail {
+	display: grid;
+	grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+	gap: 18px 28px;
+	margin-top: 8px;
+	padding-top: 12px;
+	border-top: 1px solid var(--line);
+}
+.pm-region .pm-best {
+	margin: 0;
+	padding: 10px 0;
+	font-variant-numeric: tabular-nums;
+}
+.pm-region .pm-ints h3 {
+	margin-top: 0;
+}
+.pm-region .pm-src {
+	margin-top: 16px;
+	padding-top: 10px;
+	border-top: 1px solid var(--line);
+	color: #64748b;
+	font-size: 12px;
+}
+.pm-region .pm-src a {
+	color: #111827;
+}
+.page:has(.pm) > h1 {
+	display: none;
+}
+@media (max-width: 760px) {
+	.pm-region .pm-chips {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.pm-region .pm-chips button:nth-child(6n) {
+		border-right: 1px solid #e2e5ea;
+	}
+	.pm-region .pm-chips button:nth-child(3n) {
+		border-right: 0;
+	}
+	.pm-region .pm-chips button:nth-child(n + 7) {
+		border-bottom: 1px solid #e2e5ea;
+	}
+	.pm-region .pm-chips button:nth-child(n + 10) {
+		border-bottom: 0;
+	}
+	.pm-region .pm-detail {
+		grid-template-columns: 1fr;
+	}
+	.pm-region .pm-tiles {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.pm-region .pm-tile + .pm-tile {
+		border-left: 1px solid var(--line);
+		border-top: 0;
+	}
+	.pm-region .pm-tile {
+		padding: 10px 8px;
+	}
+	.pm-region .pm-tile strong {
+		font-size: 16px;
+	}
+}
+
 /* The page template wraps the hub in a narrow column with its own H1. The
    monitor has its own title and needs the width for the map. */
 .page:has(.pm) > h1 {
