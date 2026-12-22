@@ -1,3 +1,9 @@
+import {
+  newsSitemap,
+  storiesFromPayload,
+  ukrainianRss,
+} from "../scripts/news-feeds.mjs";
+
 const SPA = new Set([
   "",
   "latest",
@@ -33,7 +39,20 @@ const STATIC_FALLBACK = new Set([
   "/data/losses.json",
   "/data/ukraine-pulse.json",
   "/rss.xml",
+  "/uk/rss.xml",
+  "/news-sitemap.xml",
 ]);
+
+const NEWS_FEEDS = {
+  "/uk/rss.xml": {
+    type: "application/rss+xml;charset=utf-8",
+    render: (stories) => ukrainianRss(stories),
+  },
+  "/news-sitemap.xml": {
+    type: "application/xml;charset=utf-8",
+    render: (stories) => newsSitemap(stories, { allowStaleFallback: false }),
+  },
+};
 
 function feedPath(path) {
   return (
@@ -165,11 +184,51 @@ async function staticFallback(req, env, path) {
   return null;
 }
 
+function xmlResponse(body, type) {
+  return new Response(body, {
+    headers: {
+      "content-type": type,
+      "cache-control": "public, max-age=60",
+    },
+  });
+}
+
+async function liveStories(req, env, ctx) {
+  const storiesReq = new Request(new URL("/data/stories.json", req.url), {
+    method: "GET",
+  });
+  const live = await fromFeed(storiesReq, env, ctx, 60);
+  if (!live?.ok) return null;
+  try {
+    const stories = storiesFromPayload(await live.json());
+    return stories.length ? stories : null;
+  } catch {
+    return null;
+  }
+}
+
+async function liveNewsFeed(req, env, ctx, path) {
+  const feed = NEWS_FEEDS[path];
+  if (!feed) return null;
+  const stories = await liveStories(req, env, ctx);
+  if (!stories) return null;
+  return xmlResponse(feed.render(stories), feed.type);
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname;
     if (gonePath(path)) return notFound();
+    if (NEWS_FEEDS[path]) {
+      if (req.method !== "GET" && req.method !== "HEAD")
+        return new Response("Method not allowed", { status: 405 });
+      const live = await liveNewsFeed(req, env, ctx, path);
+      if (live) return live;
+      const fallback = await staticFallback(req, env, path);
+      if (fallback) return fallback;
+      return feedUnavailable();
+    }
     if (feedPath(path)) {
       const live = await fromFeed(req, env, ctx, 60);
       if (live?.ok) return live;
