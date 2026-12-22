@@ -135,8 +135,17 @@ function newsroom() {
     (rest.length
       ? bar(tr("Latest news"), "/latest") +
         '<div class="latest-wire">' +
-        rows(rest) +
-        "</div>"
+        rows(rest.slice(0, 6)) +
+        "</div>" +
+        (rest.length > 6
+          ? '<details class="wire-more"><summary><span class="wm-open">' +
+            tr("Show more news") +
+            '</span><span class="wm-close">' +
+            tr("Show less") +
+            '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><div class="latest-wire">' +
+            rows(rest.slice(6)) +
+            "</div></details>"
+          : "")
       : "")
   );
 }

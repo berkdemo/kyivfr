@@ -112,6 +112,8 @@ Object.assign(dictionary, {
     "У цьому розділі поки немає матеріалів.",
   ],
   "Most read": ["En çok okunanlar", "Найпопулярніше"],
+  "Show more news": ["Daha fazla haber", "Більше новин"],
+  "Show less": ["Daha az göster", "Згорнути"],
   "Filter by desk": ["Masaya göre filtrele", "Фільтр за розділом"],
   "At a glance": ["Kısaca", "Коротко"],
   "Related coverage": ["İlgili haberler", "Пов’язані матеріали"],

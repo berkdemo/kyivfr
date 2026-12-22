@@ -224,6 +224,22 @@ main > .news > a, .latest-wire .news > a, .page .news > a{
 .mostread b{font:700 15px/1.3 Inter,Arial,sans-serif}
 .mostread small{grid-column:2;color:#545658;font:400 12px Inter,Arial,sans-serif}
 
+/* Rest of the home page news, opened on request */
+.wire-more{margin:20px 0 36px}
+.wire-more summary{
+  list-style:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:18px 16px 12px;border:1px solid #141414;color:#141414;
+  font:700 17px/1.3 Inter,Arial,sans-serif;text-align:center;
+}
+.wire-more summary::-webkit-details-marker{display:none}
+.wire-more summary:hover{background:#141414;color:#fff}
+.wire-more summary:focus-visible{outline:3px solid #9b1c1c;outline-offset:2px}
+.wire-more svg{width:72px;height:72px;margin:-10px 0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wire-more .wm-close,.wire-more[open] .wm-open{display:none}
+.wire-more[open] .wm-close{display:inline}
+.wire-more[open] svg{transform:rotate(180deg)}
+.wire-more[open] summary{margin-bottom:12px}
+
 /* Latest wire filters */
 .wire-filters{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid #e6e8ea;margin:0 0 8px;scrollbar-width:none}
 .wire-filters button{
