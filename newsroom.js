@@ -321,9 +321,9 @@ function sectionPage(name) {
   const open = (x, cls) =>
     x.ph
       ? '<div class="sp-card sp-soon ' + (cls || "") + '">'
-      : '<a class="sp-card ' +
+      : '<article class="sp-card ' +
         (cls || "") +
-        '" href="' +
+        '"><a href="' +
         x.url +
         '"' +
         (x.ext ? ' target="_blank" rel="noopener noreferrer"' : "") +
@@ -337,11 +337,12 @@ function sectionPage(name) {
     "</b>" +
     (x.deck && cls === "sp-lead" ? "<p>" + esc(x.deck) + "</p>" : "") +
     meta(x) +
-    shut(x);
+    shut(x) +
+    (x.ph ? "" : shareBar(x) + "</article>");
   const text = (x) =>
     x.ph
       ? ""
-      : '<a class="sp-text news" href="' +
+      : '<div class="sp-text news"><a href="' +
         x.url +
         '"' +
         (x.ext ? ' target="_blank" rel="noopener noreferrer"' : "") +
@@ -349,7 +350,9 @@ function sectionPage(name) {
         esc(x.title) +
         "</b>" +
         meta(x) +
-        "</a>";
+        "</a>" +
+        shareBar(x) +
+        "</div>";
   const sub =
     '<nav class="sp-sub"><a href="/section/' +
     slug(name) +
@@ -372,6 +375,8 @@ function sectionPage(name) {
     '<div class="sp-body"></div>';
   const own = desk(name)
     .map((s) => ({
+      id: s.id,
+      rawTitle: latinTitle({ title: s.rawTitle, title_en: s.translations?.en?.title, title_tr: s.translations?.tr?.title, title_uk: s.translations?.uk?.title }) || s.rawTitle || "",
       title: latinTitle({ title: s.rawTitle, title_en: s.translations?.en?.title, title_tr: s.translations?.tr?.title, title_uk: s.translations?.uk?.title }) || s.rawTitle || "",
       deck: s.original?.deck || s.deck || "",
       url: href(s),

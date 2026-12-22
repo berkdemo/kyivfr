@@ -387,7 +387,7 @@ const rows = (list) =>
   list
     .map(
       (s) =>
-        '<a class="news" href="' +
+        '<div class="news"><a href="' +
         href(s) +
         '"><time>' +
         (dateKey(s.publishedAt) === dateKey(edition)
@@ -399,13 +399,15 @@ const rows = (list) =>
         tr(s.desk) +
         " · " +
         s.kind +
-        "</small></span></a>",
+        "</small></span></a>" +
+        shareBar(s) +
+        "</div>",
     )
     .join("");
 const card = (s, photo = true) =>
   !s
     ? ""
-    : '<a class="brief" href="' +
+    : '<article class="brief"><a href="' +
       href(s) +
       '">' +
       (photo ? pic(s) : "") +
@@ -414,7 +416,9 @@ const card = (s, photo = true) =>
       s.title +
       "</h3>" +
       stamp(s) +
-      "</a>";
+      "</a>" +
+      shareBar(s) +
+      "</article>";
 const bar = (name, target, label = "View all") =>
   '<div class="bar"><h2>' +
   name +
@@ -426,7 +430,7 @@ const bar = (name, target, label = "View all") =>
 const spread = (s) =>
   !s
     ? ""
-    : '<a class="spread" href="' +
+    : '<article class="spread"><a href="' +
       href(s) +
       '">' +
       pic(s) +
@@ -438,7 +442,9 @@ const spread = (s) =>
       s.deck +
       "</p>" +
       stamp(s) +
-      "</div></a>";
+      "</div></a>" +
+      shareBar(s) +
+      "</article>";
 function home() {
   const lead = slot("lead")[0];
   const rail = (side) =>
@@ -448,7 +454,7 @@ function home() {
     [1, 2].map((n) => card(slot(side + n)[0])).join("") +
     "</div>";
   return (
-    '<div class="lead"><a class="feature" href="' +
+    '<div class="lead"><article class="feature"><a href="' +
     href(lead) +
     '">' +
     pic(lead, false) +
@@ -461,6 +467,8 @@ function home() {
     "</p>" +
     stamp(lead) +
     "</div></a>" +
+    shareBar(lead) +
+    "</article>" +
     rail("left") +
     rail("right") +
     "</div>" +
@@ -489,8 +497,8 @@ function article(s) {
     stamp(s) +
     " · " +
     day(s.publishedAt) +
-    '<div class="actions"><button id="save"></button><button id="share">Copy link</button><button id="size" aria-pressed="false">Larger text</button>' +
-    shares(s) +
+    '<div class="actions"><button id="save"></button><button id="size" aria-pressed="false">Larger text</button>' +
+    shareBar(s, true) +
     '</div><p class="byline">' +
     tr("Reported by") +
     ' <a href="' +
@@ -559,7 +567,7 @@ function archive(c, topic) {
   const when = (s) =>
     dateKey(s.publishedAt) === dateKey(edition) ? s.time : day(s.publishedAt);
   const compact = (s) =>
-    '<a class="sf-mini news" href="' +
+    '<div class="sf-mini news"><a href="' +
     href(s) +
     '"><span><small>' +
     esc(s.topic) +
@@ -569,9 +577,11 @@ function archive(c, topic) {
     when(s) +
     "</time></span>" +
     pic(s) +
-    "</a>";
+    "</a>" +
+    shareBar(s) +
+    "</div>";
   const tile = (s) =>
-    '<a class="sf-tile news" href="' +
+    '<article class="sf-tile news"><a href="' +
     href(s) +
     '">' +
     pic(s) +
@@ -581,9 +591,11 @@ function archive(c, topic) {
     s.title +
     "</b><time>" +
     when(s) +
-    "</time></a>";
+    "</time></a>" +
+    shareBar(s) +
+    "</article>";
   const line = (s) =>
-    '<a class="sf-line news" href="' +
+    '<div class="sf-line news"><a href="' +
     href(s) +
     '"><time>' +
     when(s) +
@@ -593,10 +605,12 @@ function archive(c, topic) {
     esc(s.topic) +
     " · " +
     esc(s.publisher || "") +
-    "</small></span></a>";
+    "</small></span></a>" +
+    shareBar(s) +
+    "</div>";
   return (
     chips +
-    '<section class="sf-top"><a class="sf-lead news" href="' +
+    '<section class="sf-top"><article class="sf-lead news"><a href="' +
     href(lead) +
     '">' +
     pic(lead, false) +
@@ -612,7 +626,9 @@ function archive(c, topic) {
     when(lead) +
     " " +
     tr("Kyiv") +
-    "</time></span></a><div class=\"sf-side\">" +
+    "</time></span></a>" +
+    shareBar(lead) +
+    "</article><div class=\"sf-side\">" +
     side.map(compact).join("") +
     "</div></section>" +
     (grid.length
@@ -650,28 +666,80 @@ function canonical(s) {
   return prefix() + path + (lang === "en" ? "" : "?lang=" + lang);
 }
 function shareLink(s) {
-  return prefix() + "/article/" + s.id + "?lang=" + lang;
+  if (s?.id) return prefix() + "/article/" + s.id + "?lang=" + lang;
+  const raw = s?.url || "/";
+  if (/^https?:\/\//.test(raw)) return raw;
+  return prefix() + (raw.startsWith("/") ? raw : "/" + raw);
+}
+const shareIcons = {
+  telegram:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.8 4.2 2.9 11.4c-.8.3-.8.8-.1 1l4.6 1.4 1.8 5.6c.2.6.6.7 1 .4l2.6-2.1 4.8 3.5c.6.4 1.1.2 1.2-.6l2.8-14.2c.2-1-.4-1.5-1.2-1.2z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 10.4 21.9 2h-1.7l-6.4 7.1L8.6 2H2.2l7.7 10.7L2.2 22h1.7l6.8-7.6 5.4 7.6h6.4z"/></svg>',
+  whatsapp:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.1A8.9 8.9 0 0 0 4.4 16.7L3 21l4.4-1.4A8.9 8.9 0 1 0 12 3.1zm0 16.2c-1.4 0-2.8-.4-4-1.1l-.3-.2-2.6.8.8-2.5-.2-.3A7.3 7.3 0 1 1 12 19.3zm4-5.5c-.2-.1-1.3-.6-1.5-.7s-.4-.1-.5.1-.6.7-.8.9-.3.2-.5.1a6 6 0 0 1-1.8-1.1 6.6 6.6 0 0 1-1.2-1.5c-.1-.2 0-.4.1-.5l.4-.4.1-.3c0-.1 0-.3-.1-.4s-.5-1.3-.7-1.7-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3s-.8.8-.8 1.9.8 2.2.9 2.3a8.7 8.7 0 0 0 3.3 2.8c1.2.5 1.7.6 2.3.5s1.3-.5 1.5-1 .2-.9.1-1z"/></svg>',
+  viber:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.1 2.2c-4.7 0-8.6 3.3-8.6 8.1 0 2.5 1.1 4.7 2.9 6.3v3.2l3-1.6c.8.2 1.7.3 2.7.3 4.7 0 8.6-3.3 8.6-8.1s-3.9-8.2-8.6-8.2zm4.6 11.3c-.2.5-.9 1-1.4 1.1-.4.1-.8.2-2.6-.5-2.2-.9-3.6-3.2-3.7-3.4s-1-1.3-1-2.5.6-1.8.9-2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .5.4l.8 1.9c.1.2 0 .4-.1.6l-.3.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.8.8c.2.1.4.2.4.4 0 .3 0 .8-.3 1.1z"/></svg>',
+  link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/></svg>',
+};
+function shareBar(s, article = false) {
+  if (!s) return "";
+  const title = s.rawTitle || s.title || "";
+  const page = shareLink(s);
+  const u = encodeURIComponent(page),
+    t = encodeURIComponent(title),
+    both = encodeURIComponent(title + " " + page);
+  const item = (href, label, icon, extra = "") =>
+    '<a class="share-btn" href="' +
+    href +
+    '" aria-label="' +
+    esc(label) +
+    '" title="' +
+    esc(label) +
+    '"' +
+    extra +
+    ">" +
+    shareIcons[icon] +
+    "</a>";
+  return (
+    '<div class="sharebar' +
+    (article ? " sharebar-article" : "") +
+    '" role="group" aria-label="' +
+    esc(tr("Share")) +
+    '">' +
+    item(
+      "https://t.me/share/url?url=" + u + "&text=" + t,
+      "Telegram",
+      "telegram",
+      ' target="_blank" rel="noopener noreferrer"',
+    ) +
+    item(
+      "https://twitter.com/intent/tweet?url=" + u + "&text=" + t,
+      "X",
+      "x",
+      ' target="_blank" rel="noopener noreferrer"',
+    ) +
+    item(
+      "https://wa.me/?text=" + both,
+      "WhatsApp",
+      "whatsapp",
+      ' target="_blank" rel="noopener noreferrer"',
+    ) +
+    item("viber://forward?text=" + both, "Viber", "viber") +
+    '<button type="button" class="share-btn' +
+    (article ? '" id="share"' : '"') +
+    ' data-share-copy="' +
+    esc(page) +
+    '" aria-label="' +
+    esc(tr("Copy link")) +
+    '" title="' +
+    esc(tr("Copy link")) +
+    '">' +
+    shareIcons.link +
+    "</button></div>"
+  );
 }
 function shares(s) {
-  const u = encodeURIComponent(shareLink(s)),
-    t = encodeURIComponent(s.rawTitle);
-  return (
-    ["Telegram", "X", "WhatsApp"]
-      .map(
-        (label, i) =>
-          '<a target="_blank" rel="noopener noreferrer" href="' +
-          [
-            "https://t.me/share/url?url=" + u + "&amp;text=" + t,
-            "https://x.com/intent/tweet?url=" + u + "&amp;text=" + t,
-            "https://wa.me/?text=" + t + "%20" + u,
-          ][i] +
-          '">' +
-          label +
-          "</a>",
-      )
-      .join("") +
-    (navigator.share ? '<button id="native">' + tr("Share") + "</button>" : "")
-  );
+  return shareBar(s, true);
 }
 function controls(s) {
   const b = el("save"),
@@ -691,18 +759,6 @@ function controls(s) {
       b.textContent = tr("Storage unavailable");
     } else sync();
   };
-  el("share").onclick = async (e) => {
-    const btn = e.currentTarget;
-    try {
-      await navigator.clipboard.writeText(shareLink(s));
-      btn.textContent = tr("Link copied");
-    } catch {
-      prompt(tr("Copy link"), shareLink(s));
-    }
-  };
-  if (el("native"))
-    el("native").onclick = () =>
-      navigator.share({ title: s.rawTitle, url: shareLink(s) }).catch(() => {});
   el("size").onclick = (e) => {
     e.target.setAttribute(
       "aria-pressed",
@@ -1236,7 +1292,25 @@ document.addEventListener("submit", (e) => {
   if (lang !== "en") params.set("lang", lang);
   go("/search" + (params.size ? "?" + params : ""));
 });
-document.addEventListener("click", (e) => {
+document.addEventListener("click", async (e) => {
+  const copy = e.target.closest("[data-share-copy]");
+  if (copy) {
+    e.preventDefault();
+    e.stopPropagation();
+    const value = copy.getAttribute("data-share-copy");
+    try {
+      await navigator.clipboard.writeText(value);
+      copy.setAttribute("aria-label", tr("Link copied"));
+      copy.classList.add("copied");
+      setTimeout(() => {
+        copy.setAttribute("aria-label", tr("Copy link"));
+        copy.classList.remove("copied");
+      }, 1400);
+    } catch {
+      prompt(tr("Copy link"), value);
+    }
+    return;
+  }
   const a = e.target.closest("a");
   if (
     !a ||
@@ -1282,6 +1356,7 @@ async function start() {
       if (!offline)
         try {
           const res = await fetch("/data/" + key + ".json", {
+            cache: "no-store",
             signal: AbortSignal.timeout(12000),
           });
           if (res.ok) {
@@ -1331,6 +1406,34 @@ async function start() {
   render();
   window.onhashchange = window.onpopstate = () => render();
   document.documentElement.dataset.ready = "true";
+  refreshLiveStories();
+}
+async function refreshLiveStories() {
+  if (location.protocol === "file:" || window.prebuilding) return;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 4000 * attempt));
+    try {
+      const res = await fetch("/data/stories.json", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (!Array.isArray(data) || !data.length) continue;
+      const newest = Math.max(
+        ...data.map((s) => Date.parse(s.publishedAt) || 0),
+      );
+      const current = Math.max(
+        ...(payload.stories || []).map((s) => Date.parse(s.publishedAt) || 0),
+      );
+      if (data.length !== payload.stories.length || newest > current) {
+        payload.stories = data;
+        prepare();
+        render(false);
+      }
+      return;
+    } catch {}
+  }
 }
 
 function references(s){ const e=esc;
