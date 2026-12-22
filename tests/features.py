@@ -16,7 +16,8 @@ with sync_playwright() as p:
   t.select_option('#lang',l)
   assert '?lang='+l in t.url
   assert t.evaluate("document.querySelector('h1').innerText===lookup.get('26121709').translations[lang].title")
-  assert t.locator('.actions a').count()==3
+  assert t.locator('.actions .sharebar a').count()==4
+  assert t.locator('.actions [data-share-copy]').count()==1
   schema=json.loads(t.locator('script[type="application/ld+json"]').text_content())
   assert schema['inLanguage']==l and schema['headline']==t.inner_text('h1')
   print(l,t.inner_text('h1'),flush=True)

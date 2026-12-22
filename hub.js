@@ -20,26 +20,45 @@ window.hub = (() => {
 		pulse: l("Regional pulse", "Новини регіонів", "Bölge haberleri"),
 	});
 	const missing = () => l("Unavailable", "Немає даних", "Veri yok");
+	const cyrillic = /[\u0400-\u04FF]/;
+	const headlineTitle = (h) => {
+		if (!h) return "";
+		if (lang === "uk") return h.title_ua || h.title_en || "";
+		if (lang === "tr") {
+			const trTitle = h.title_tr || "";
+			if (trTitle && !cyrillic.test(trTitle)) return trTitle;
+		}
+		const en = h.title_en || "";
+		if (en && !cyrillic.test(en)) return en;
+		const raw = h.title || "";
+		return raw && !cyrillic.test(raw) ? raw : "";
+	};
 	const age = (t) =>
 		Math.max(0, Math.floor((Date.now() - Date.parse(t)) / 60000));
-	const stamp = (t, limit) =>
-		t
-			? "<small>" +
-				day(t) +
-				" · " +
-				clock(t) +
-				" " +
-				l("Kyiv", "Київ", "Kıyiv") +
-				(age(t) > limit
-					? " · " +
-						l("Last updated", "Оновлено", "Son güncelleme") +
-						" " +
-						age(t) +
-						" " +
-						l("min ago", "хв тому", "dk önce")
-					: "") +
-				"</small>"
-			: "";
+	const freshness = (t, limit) => {
+		if (!t || !Number.isFinite(Date.parse(t)))
+			return {
+				state: "unavailable",
+				label: l("Unavailable", "Немає даних", "Veri yok"),
+			};
+		const mins = age(t);
+		const when =
+			day(t) + " · " + clock(t) + " " + l("Kyiv", "Київ", "Kıyiv");
+		if (mins > limit)
+			return {
+				state: "delayed",
+				label:
+					l("Delayed", "Затримка", "Gecikmeli") + " · " + when,
+			};
+		return {
+			state: "current",
+			label: l("Updated", "Оновлено", "Güncellendi") + " · " + when,
+		};
+	};
+	const stamp = (t, limit) => {
+		const info = freshness(t, limit);
+		return t ? "<small>" + info.label + "</small>" : "";
+	};
 	const mode = (k) =>
 		({
 			normal: l("Normal", "Без обмежень", "Normal"),
@@ -132,6 +151,7 @@ window.hub = (() => {
 				? u?.regions[s]?.headlines || []
 				: Object.values(u?.regions || {}).flatMap((x) => x.headlines)
 		)
+			.filter((h) => headlineTitle(h))
 			.sort((a, b) => b.published_at.localeCompare(a.published_at))
 			.slice(0, n);
 		return (
@@ -145,7 +165,7 @@ window.hub = (() => {
 						'<a href="' +
 						safe(h.url) +
 						'">' +
-						esc(lang === "uk" ? h.title_ua : h.title_en) +
+						esc(headlineTitle(h)) +
 						"</a>" +
 						(s ? "<small>" + esc(h.source_name) + "</small>" : "") +
 						"</div>",
@@ -157,16 +177,23 @@ window.hub = (() => {
 		const fx = officialFx(),
 			fuel = u?.fuel_avg_uah;
 		const value = (n) => (Number.isFinite(n) ? n.toFixed(2) : "—");
-		const cell = (href, title, body, time) =>
-			'<a href="' +
-			href +
-			'"><b>' +
-			title +
-			"</b><span>" +
-			body +
-			"</span>" +
-			(time ? "<small>" + day(time) + "</small>" : "") +
-			"</a>";
+		const cell = (href, title, body, time, limit) => {
+			const info = freshness(time, limit ?? 180);
+			const delayed = time ? info.state !== "current" : true;
+			return (
+				'<a href="' +
+				href +
+				'" class="' +
+				(delayed ? (time ? "is-delayed" : "is-unavailable") : "") +
+				'"><b>' +
+				title +
+				"</b><span>" +
+				body +
+				"</span><small>" +
+				(time ? info.label : l("Unavailable", "Немає даних", "Veri yok")) +
+				"</small></a>"
+			);
+		};
 		const count =
 			t && age(t.updated_at) < 2
 				? Object.values(t.regions).filter(live).length
@@ -176,34 +203,47 @@ window.hub = (() => {
 			cell(
 				path("", "power"),
 				l("Scheduled Outages", "Графіки відключень", "Planlı kesintiler"),
-				p && age(p.updated_at) < 1440 ? Object.keys(p.regions).length+" "+l("areas","регіонів","bölge") : "—",
+				p && age(p.updated_at) < 1440 ? Object.keys(p.regions).length+" "+l("areas","регіонів","bölge") : l("Unavailable", "Немає даних", "Veri yok"),
 				p?.updated_at,
+				180,
 			) +
 			cell(
 				"/radar",
 				l("Air Alerts", "Повітряні тривоги", "Hava alarmları"),
-				count === null ? "—" : String(count),
+				count === null ? l("Unavailable", "Немає даних", "Veri yok") : String(count),
 				count === null ? null : t.updated_at,
+				2,
 			) +
 			cell(
 				path("", "economy"),
 				l("Exchange Rates", "Курси валют", "Döviz kurları") + " · NBU",
-				"USD/UAH " + value(fx?.usd) + " &nbsp; EUR/UAH " + value(fx?.eur),
+				fx
+					? '<span class="rates"><b>USD/UAH ' +
+						value(fx.usd) +
+						"</b><b>EUR/UAH " +
+						value(fx.eur) +
+						"</b></span>"
+					: l("Unavailable", "Немає даних", "Veri yok"),
 				fx?.updated_at,
+				1440,
 			) +
 			cell(
 				path("", "fuel"),
 				l("Gas Station Prices", "Ціни на пальне", "Akaryakıt fiyatları") +
 					" · ₴/L",
-				"A-95 " +
-					value(fuel?.a95) +
-					" &nbsp; " +
-					l("Diesel", "ДП", "Dizel") +
-					" " +
-					value(fuel?.diesel) +
-					" &nbsp; LPG " +
-					value(fuel?.lpg),
+				fuel
+					? '<span class="pumps"><b>A-95 ' +
+						value(fuel.a95) +
+						" · " +
+						l("Diesel", "ДП", "Dizel") +
+						" " +
+						value(fuel.diesel) +
+						"</b><b>LPG " +
+						value(fuel.lpg) +
+						"</b></span>"
+					: l("Unavailable", "Немає даних", "Veri yok"),
 				fuel?.updated_at,
+				2880,
 			) +
 			"</div>"
 		);
@@ -264,7 +304,9 @@ window.hub = (() => {
 				)
 				.join("") +
 			"</tbody></table>" +
-			(a ? "NBU " + stamp(a.updated_at, 1440) : "") +
+			(a
+				? "NBU " + stamp(a.updated_at, 1440)
+				: "<p>" + missing() + "</p>") +
 			(b ? "PrivatBank " + stamp(b.updated_at, 120) : "")
 		);
 		const pumps = !f
