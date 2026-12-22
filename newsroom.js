@@ -98,6 +98,7 @@ function newsroom() {
     split("Kyiv", "Kyiv") +
     split("Culture", "Culture & Society") +
     "</div>";
+  const rest = pool.splice(0);
   return (
     radarShell() +
     bar(tr("Editors’ picks"), "#latest", "Latest news") +
@@ -125,7 +126,13 @@ function newsroom() {
     '<div class="trio">' +
     cards(focus) +
     "</div></div></section>" +
-    desks
+    desks +
+    (rest.length
+      ? bar(tr("Latest news"), "/latest") +
+        '<div class="latest-wire">' +
+        rows(rest) +
+        "</div>"
+      : "")
   );
 }
 function enhance(s) {
@@ -228,19 +235,77 @@ function sectionPage(name) {
   if (!page) return;
   page.classList.add("sp");
   const isSport = name === "Sport";
+  const cyrillic = /[\u0400-\u04FF]/;
+  const uplCopy = {
+    12422: {
+      en: "Dynamo and Shakhtar close in on the UPL record for big wins over one opponent",
+      tr: "Dinamo ve Shakhtar, bir rakibe karşı farklı galibiyetlerde UPL rekoruna yaklaştı",
+    },
+    12421: {
+      en: "Ukrainian Premier League congratulates the National Olympic Committee on its 36th anniversary",
+      tr: "Ukrayna Premier Ligi, Ulusal Olimpiyat Komitesi’nin 36. yılını kutladı",
+    },
+    12419: {
+      en: "Ihor Perduta moves past Andriy Kyrlyk in the Ukrainian championship appearance ranking",
+      tr: "Ihor Perduta, Ukrayna şampiyonası maç sayısında Andriy Kyrlyk’i geçti",
+    },
+    12420: {
+      en: "Oleksandr Lysenko has died",
+      tr: "Oleksandr Lysenko hayatını kaybetti",
+    },
+    12418: {
+      en: "Three assistant referees retire after 505 Ukrainian Premier League matches",
+      tr: "Üç yardımcı hakem, 505 Ukrayna Premier Lig maçının ardından kariyerini noktaladı",
+    },
+    12416: {
+      en: "Vitaliy Ponomaryov earns his 50th coaching win in the Ukrainian Premier League",
+      tr: "Vitaliy Ponomaryov, Ukrayna Premier Ligi’nde 50. teknik direktörlük galibiyetini aldı",
+    },
+    12417: {
+      en: "Referee Maksym Kozyriatskyi takes charge of a milestone match in Rivne and retires from the UPL",
+      tr: "Hakem Maksym Kozyriatskyi, Rivne’deki jübile maçının ardından UPL kariyerini tamamladı",
+    },
+    12415: {
+      en: "Voting opens for the Ukrainian Premier League coach and player of December",
+      tr: "Ukrayna Premier Ligi’nde aralık ayının teknik direktörü ve oyuncusu için oylama başladı",
+    },
+    12413: {
+      en: "Ukrainian Premier League office badly damaged in a Russian strike",
+      tr: "Ukrayna Premier Lig ofisi Rus saldırısında ağır hasar gördü",
+    },
+    12412: {
+      en: "Obolon’s Oleh Slobodian scores the fastest penalty double in league history",
+      tr: "Obolon’dan Oleh Slobodian, lig tarihinin en hızlı penaltı dublerini attı",
+    },
+  };
+  const latinTitle = (item) => {
+    if (!item) return "";
+    const mapped = item.id && uplCopy[item.id];
+    if (lang === "uk")
+      return item.title_uk || item.title_ua || item.title || item.title_en || "";
+    if (lang === "tr") {
+      const trTitle = item.title_tr || item.titles?.tr || mapped?.tr || "";
+      if (trTitle && !cyrillic.test(trTitle)) return trTitle;
+    }
+    const en = item.title_en || item.titles?.en || mapped?.en || "";
+    if (en && !cyrillic.test(en)) return en;
+    const raw = item.title || "";
+    if (lang === "uk") return raw;
+    return raw && !cyrillic.test(raw) ? raw : "";
+  };
   const fmt = (d) => {
     const t = new Date(d + (String(d).length < 11 ? "T12:00:00Z" : ""));
     const h = (Date.now() - t) / 36e5;
     return h < 24 && String(d).length > 10
       ? Math.max(1, Math.round(h)) + "h"
-      : t.toLocaleDateString("en-GB", {
+      : t.toLocaleDateString(lang === "en" ? "en-GB" : lang, {
           day: "numeric",
           month: "short",
           timeZone: "Europe/Kyiv",
         });
   };
   const ph = ["navy", "slate", "pitch", "steel", "slate"];
-  const soon = "More stories coming soon";
+  const soon = tr("No stories in this section yet.");
   const thumb = (x, i) =>
     x.ph
       ? '<div class="sp-ph sp-ph-grey"><span>' + esc(name) + "</span></div>"
@@ -248,11 +313,7 @@ function sectionPage(name) {
         ? '<img src="' +
           esc(x.img) +
           '" alt="" loading="lazy" onerror="this.onerror=null;this.src=&quot;media/fallback.webp&quot;">'
-        : '<div class="sp-ph sp-ph-' +
-          ph[i % ph.length] +
-          '"><span>' +
-          esc(x.badge || name) +
-          "</span></div>";
+        : '<img src="media/fallback.webp" alt="">';
   const meta = (x) =>
     x.ph
       ? "<small><span>" + esc(name) + "</span></small>"
@@ -279,12 +340,8 @@ function sectionPage(name) {
     shut(x);
   const text = (x) =>
     x.ph
-      ? '<div class="sp-text sp-soon"><b>' +
-        soon +
-        "</b><small><span>" +
-        esc(name) +
-        "</span></small></div>"
-      : '<a class="sp-text" href="' +
+      ? ""
+      : '<a class="sp-text news" href="' +
         x.url +
         '"' +
         (x.ext ? ' target="_blank" rel="noopener noreferrer"' : "") +
@@ -296,77 +353,95 @@ function sectionPage(name) {
   const sub =
     '<nav class="sp-sub"><a href="/section/' +
     slug(name) +
-    '" aria-current="page">Home</a><a href="#sp-top">Top stories</a><a href="#sp-more">More news</a><a href="#sp-latest">Latest</a><a href="/contact">Contact</a></nav>';
+    '" aria-current="page">' +
+    esc(tr(name)) +
+    '</a><a href="#sp-top">' +
+    esc(tr("Top stories")) +
+    '</a><a href="#sp-more">' +
+    esc(tr("More news")) +
+    '</a><a href="#sp-latest">' +
+    esc(tr("Latest")) +
+    '</a><a href="/contact">' +
+    esc(tr("Contact")) +
+    "</a></nav>";
   page.innerHTML =
     '<div class="sp-banner"><h1>' +
-    esc(tr(name)).toUpperCase() +
+    esc(tr(name)) +
     "</h1></div>" +
     sub +
     '<div class="sp-body"></div>';
-  const own = desk(name).map((s) => ({
-    title: s.rawTitle || "",
-    deck: s.original?.deck || s.deck || "",
-    url: href(s),
-    img:
-      typeof s.image === "string" && /^https:\/\//.test(s.image)
-        ? s.image
-        : null,
-    tag: s.topic || name,
-    when: fmt(s.publishedAt),
-  }));
+  const own = desk(name)
+    .map((s) => ({
+      title: latinTitle({ title: s.rawTitle, title_en: s.translations?.en?.title, title_tr: s.translations?.tr?.title, title_uk: s.translations?.uk?.title }) || s.rawTitle || "",
+      deck: s.original?.deck || s.deck || "",
+      url: href(s),
+      img:
+        typeof s.image === "string" && /^(https:\/\/|media\/)/.test(s.image)
+          ? s.image
+          : null,
+      tag: s.topic || name,
+      when: fmt(s.publishedAt),
+    }))
+    .filter((x) => x.title && (lang === "uk" || !cyrillic.test(x.title)));
   const done = (extra) => {
-    const all = [...own, ...extra];
-    const take = (n, min) => {
-      const got = all.splice(0, n);
-      while (got.length < (min ?? n)) got.push({ ph: true, title: soon });
-      return got;
-    };
+    const all = [...own, ...extra].filter((x) => x.title);
+    if (!all.length) {
+      page.querySelector(".sp-body").innerHTML =
+        '<p class="sp-empty">' + esc(soon) + "</p>";
+      return;
+    }
+    const take = (n) => all.splice(0, n);
     const lead = take(1),
       mid = take(2),
       side = take(4),
       row = take(5),
       more = take(7);
     const rest = all.splice(0);
-    while (rest.length < 6) rest.push({ ph: true, title: soon });
     let h =
       '<span id="sp-top"></span><section class="sp-top">' +
       lead.map((x, i) => card(x, i, "sp-lead")).join("") +
-      '<div class="sp-mid">' +
-      mid.map((x, i) => card(x, i + 1)).join("") +
-      '</div><div class="sp-side">' +
-      side.map(text).join("") +
-      "</div></section>";
-    h +=
-      '<section class="sp-row">' +
-      row.map((x, i) => card(x, i + 3)).join("") +
+      (mid.length
+        ? '<div class="sp-mid">' +
+          mid.map((x, i) => card(x, i + 1)).join("") +
+          "</div>"
+        : "") +
+      (side.length
+        ? '<div class="sp-side">' + side.map(text).join("") + "</div>"
+        : "") +
       "</section>";
+    if (row.length)
+      h +=
+        '<section class="sp-row">' +
+        row.map((x, i) => card(x, i + 3)).join("") +
+        "</section>";
+    if (more.length)
+      h +=
+        '<h2 class="sp-h" id="sp-more">More ' +
+        esc(tr(name)) +
+        ' news</h2><section class="sp-more">' +
+        card(more[0], 2, "sp-lead") +
+        '<div class="sp-grid">' +
+        more
+          .slice(1)
+          .map((x, i) => card(x, i + 4))
+          .join("") +
+        "</div></section>";
+    if (rest.length)
+      h +=
+        '<h2 class="sp-h" id="sp-latest">' +
+        esc(tr("More news & analysis")) +
+        '</h2><section class="sp-list">' +
+        rest.map(text).join("") +
+        "</section>";
     h +=
-      '<h2 class="sp-h" id="sp-more">More ' +
-      esc(tr(name)) +
-      ' news</h2><section class="sp-more">' +
-      card(more[0], 2, "sp-lead") +
-      '<div class="sp-grid">' +
-      more
-        .slice(1)
-        .map((x, i) => card(x, i + 4))
-        .join("") +
-      "</div></section>";
-    h +=
-      '<h2 class="sp-h" id="sp-latest">More news &amp; analysis</h2><section class="sp-list">' +
-      rest.map(text).join("") +
-      "</section>";
-    h +=
-      '<h2 class="sp-h">Things you need to know</h2><section class="sp-know">' +
+      '<h2 class="sp-h">' +
+      esc(tr("Things you need to know")) +
+      '</h2><section class="sp-know">' +
       [
-        ["/radar", "Live radar: air alerts and threats", "Radar", "navy"],
-        ["/latest", "All the latest news from Ukraine", "Latest", "slate"],
-        [
-          "/editorial-standards",
-          "How we report and correct",
-          "Standards",
-          "steel",
-        ],
-        ["/contact", "Send a tip or a correction", "Contact", "pitch"],
+        ["/radar", tr("Live Radar"), "Radar", "navy"],
+        ["/latest", tr("Latest news"), "Latest", "slate"],
+        ["/editorial-standards", tr("Editorial standards"), "Standards", "steel"],
+        ["/contact", tr("Contact"), "Contact", "pitch"],
       ]
         .map(
           ([u, t, b, c]) =>
@@ -383,31 +458,43 @@ function sectionPage(name) {
         .join("") +
       "</section>";
     h +=
-      '<h2 class="sp-h">Find us here</h2><section class="sp-social"><a href="https://t.me/thekyivfrontline" target="_blank" rel="noopener noreferrer"><i class="tg"><svg viewBox="0 0 24 24"><path d="M21.8 4.2 2.9 11.4c-.8.3-.8.8-.1 1l4.6 1.4 1.8 5.6c.2.6.6.7 1 .4l2.6-2.1 4.8 3.5c.6.4 1.1.2 1.2-.6l2.8-14.2c.2-1-.4-1.5-1.2-1.2z"/></svg></i>Telegram</a><a href="https://x.com/kyivfrontline" target="_blank" rel="noopener noreferrer"><i class="x"><svg viewBox="0 0 24 24"><path d="M14.6 10.4 21.9 2h-1.7l-6.4 7.1L8.6 2H2.2l7.7 10.7L2.2 22h1.7l6.8-7.6 5.4 7.6h6.4z"/></svg></i>X</a><a href="/rss.xml"><i class="rss"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" fill="none" stroke="#fff" stroke-width="2.4"/></svg></i>RSS</a></section>';
+      '<h2 class="sp-h">' +
+      esc(tr("Find us here")) +
+      '</h2><section class="sp-social"><a href="https://t.me/thekyivfrontline" target="_blank" rel="noopener noreferrer"><i class="tg"><svg viewBox="0 0 24 24"><path d="M21.8 4.2 2.9 11.4c-.8.3-.8.8-.1 1l4.6 1.4 1.8 5.6c.2.6.6.7 1 .4l2.6-2.1 4.8 3.5c.6.4 1.1.2 1.2-.6l2.8-14.2c.2-1-.4-1.5-1.2-1.2z"/></svg></i>Telegram</a><a href="https://x.com/kyivfrontline" target="_blank" rel="noopener noreferrer"><i class="x"><svg viewBox="0 0 24 24"><path d="M14.6 10.4 21.9 2h-1.7l-6.4 7.1L8.6 2H2.2l7.7 10.7L2.2 22h1.7l6.8-7.6 5.4 7.6h6.4z"/></svg></i>X</a><a href="/rss.xml"><i class="rss"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" fill="none" stroke="#141414" stroke-width="2.4"/></svg></i>RSS</a></section>';
     h +=
-      '<div class="sp-findmore"><span>Find out more</span><a href="/about">About us</a><a href="/contact">Contact</a></div>';
+      '<div class="sp-findmore"><span>' +
+      esc(tr("Find out more")) +
+      '</span><a href="/about">' +
+      esc(tr("About this edition")) +
+      '</a><a href="/contact">' +
+      esc(tr("Contact")) +
+      "</a></div>";
     page.querySelector(".sp-body").innerHTML = h;
   };
   if (!isSport || window.prebuilding) return done([]);
   fetch("/data/sport.json", { signal: AbortSignal.timeout(10000) })
     .then((r) => r.json())
     .then((data) => {
-      const league = (data.league || []).map((x) => ({
-        title: x.title,
-        url: x.url,
-        ext: true,
-        tag: "Ukrainian Premier League",
-        badge: "UPL",
-        when: fmt(x.date),
-      }));
-      const ath = (data.athletes || []).map((x) => ({
-        title: x.title,
-        url: x.url,
-        ext: true,
-        tag: "Ukraine Sport",
-        badge: "UA Sport",
-        when: fmt(x.date),
-      }));
+      const league = (data.league || [])
+        .map((x) => ({
+          title: latinTitle(x),
+          url: lang === "uk" ? x.url : String(x.url || "").replace("/ua/", "/en/"),
+          ext: true,
+          tag: "Ukrainian Premier League",
+          badge: "UPL",
+          when: fmt(x.date),
+        }))
+        .filter((x) => x.title);
+      const ath = (data.athletes || [])
+        .map((x) => ({
+          title: latinTitle(x),
+          url: x.url,
+          ext: true,
+          tag: "Ukraine Sport",
+          badge: "UA Sport",
+          when: fmt(x.date),
+        }))
+        .filter((x) => x.title);
       const mix = [];
       for (let i = 0; i < Math.max(league.length, ath.length); i++) {
         if (ath[i]) mix.push(ath[i]);

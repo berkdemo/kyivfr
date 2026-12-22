@@ -1,13 +1,138 @@
-;(()=>{if(window.__tkfConsent||!/^((www)\.)?thekyivfrontline\.com$/.test(location.hostname))return;window.__tkfConsent=true;
-const key='tkf.analytics.v1',id='G-BX3Q1R31FL';let choice;try{choice=localStorage.getItem(key)}catch{}
-function enable(){if(window.gtag)return;window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};
-window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
-window.gtag('js',new Date);window.gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname});
-const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(script)}
-function start(){const box=document.createElement('aside');box.style.cssText='position:fixed;bottom:14px;left:14px;z-index:2147483646;background:#111d2b;color:white;font:14px/1.45 system-ui;padding:16px;max-width:min(385px,calc(100vw - 60px));box-sizing:border-box;border-radius:8px;box-shadow:0 3px 18px #0003';box.innerHTML='<strong>Audience measurement</strong><p>We use Cloudflare Web Analytics. May we also use Google Analytics cookies to measure visits and reading time? Change your choice in the footer.</p>';
-for(const [label,value] of [['Decline','no'],['Allow analytics','yes']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:white;color:#111d2b;padding:8px 10px;margin:4px;border:none;border-radius:4px;cursor:pointer;font:inherit';b.onclick=()=>{try{localStorage.setItem(key,value)}catch{}box.remove();if(value==='yes')enable();else if(choice==='yes'){window['ga-disable-'+id]=true;for(const c of document.cookie.split(';')){let n=c.split('=')[0].trim();if(/^_ga($|_)/.test(n))for(const d of ['',';domain=thekyivfrontline.com'])document.cookie=n+'=;Max-Age=0;path=/'+d}location.reload()}choice=value};box.append(b)}
-const pref=document.createElement('button');pref.type='button';pref.textContent='Analytics preferences';pref.style.cssText='display:block;margin:10px auto;padding:8px;font:12px system-ui;cursor:pointer;background:#edf1f4;color:#162232;border:none';pref.onclick=()=>document.body.append(box);function mount(){let f=document.querySelector('footer')||document.body;if(pref.parentNode!==f)f.append(pref)}mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});if(choice==='yes')enable();else if(!choice&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')pref.click()}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
+;(() => {
+  if (window.__tkfConsent || window.prebuilding) return;
+  if (!/^((www)\.)?thekyivfrontline\.com$/.test(location.hostname)) return;
+  window.__tkfConsent = true;
+  const key = "tkf.analytics.v1",
+    id = "G-BX3Q1R31FL";
+  let choice;
+  try {
+    choice = localStorage.getItem(key);
+  } catch {}
+  const copy = () => {
+    const lang = document.documentElement.lang || "en";
+    if (lang === "tr")
+      return {
+        title: "Kitle ölçümü",
+        body: "Ziyaretleri ölçmek için Google Analytics çerezlerini kullanabilir miyiz? Tercihinizi daha sonra alt bilgiden değiştirebilirsiniz.",
+        decline: "Reddet",
+        accept: "Kabul et",
+        pref: "Analitik tercihleri",
+      };
+    if (lang === "uk")
+      return {
+        title: "Вимірювання аудиторії",
+        body: "Чи можна використовувати файли cookie Google Analytics, щоб вимірювати відвідування? Вибір можна змінити внизу сторінки.",
+        decline: "Відхилити",
+        accept: "Прийняти",
+        pref: "Налаштування аналітики",
+      };
+    return {
+      title: "Audience measurement",
+      body: "We use privacy-preserving visit counts. May we also use Google Analytics cookies to measure visits and reading time? You can change this later in the footer.",
+      decline: "Decline",
+      accept: "Accept",
+      pref: "Analytics preferences",
+    };
+  };
+  function enable() {
+    if (window.gtag) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      window.dataLayer.push(arguments);
+    };
+    window.gtag("consent", "default", {
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+      analytics_storage: "granted",
+    });
+    window.gtag("js", new Date());
+    window.gtag("config", id, {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: location.origin + location.pathname,
+    });
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+    document.head.append(script);
+  }
+  function dismiss(box) {
+    box.remove();
+    document.body.classList.remove("consent-open");
+  }
+  function showBanner() {
+    document.querySelector(".tkf-consent")?.remove();
+    const t = copy();
+    const box = document.createElement("aside");
+    box.className = "tkf-consent";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", t.title);
+    box.innerHTML =
+      '<div class="tkf-consent-inner"><div><strong>' +
+      t.title +
+      "</strong><p>" +
+      t.body +
+      '</p></div><div class="tkf-consent-actions"></div></div>';
+    const actions = box.querySelector(".tkf-consent-actions");
+    for (const [label, value, primary] of [
+      [t.decline, "no", false],
+      [t.accept, "yes", true],
+    ]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      if (primary) b.className = "primary";
+      b.onclick = () => {
+        try {
+          localStorage.setItem(key, value);
+        } catch {}
+        dismiss(box);
+        if (value === "yes") enable();
+        else if (choice === "yes") {
+          window["ga-disable-" + id] = true;
+          for (const c of document.cookie.split(";")) {
+            const n = c.split("=")[0].trim();
+            if (/^_ga($|_)/.test(n))
+              for (const d of ["", ";domain=thekyivfrontline.com"])
+                document.cookie = n + "=;Max-Age=0;path=/" + d;
+          }
+          location.reload();
+        }
+        choice = value;
+      };
+      actions.append(b);
+    }
+    document.body.append(box);
+    document.body.classList.add("consent-open");
+  }
+  function start() {
+    const pref = document.createElement("button");
+    pref.type = "button";
+    pref.className = "tkf-consent-pref";
+    pref.textContent = copy().pref;
+    pref.onclick = showBanner;
+    function mount() {
+      const footer = document.querySelector("footer .rbottom .wrap > div") || document.querySelector("footer") || document.body;
+      if (pref.parentNode !== footer) footer.append(pref);
+    }
+    mount();
+    new MutationObserver(mount).observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+    if (choice === "yes") enable();
+    else if (
+      !choice &&
+      !navigator.globalPrivacyControl &&
+      navigator.doNotTrack !== "1"
+    )
+      showBanner();
+  }
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
 if(location.protocol!=='file:'&&!document.querySelector("base")){const b=document.createElement('base');b.href='/';document.head.prepend(b)}
 const main = document.querySelector("main"),
   menu = document.querySelector("dialog");
@@ -55,7 +180,12 @@ const dateKey = (v) =>
 const url = (c) => (c === "Home" ? "#" : "#section/" + encodeURIComponent(c));
 const href = (s) => "/article/"+s.id+(lang==="en"?"":"?lang="+lang);
 const desk = (c) =>
-  latest.filter((s) => s.desk === c || (c === "War in Ukraine" && s.war));
+  latest.filter(
+    (s) =>
+      s.desk === c ||
+      (c === "War in Ukraine" && s.war) ||
+      (c === "Sport" && (s.topicKey === "Sport" || s.topic === "Sport")),
+  );
 const templates = [...document.querySelectorAll("header,.topics,footer")].map(
   (node) => [node, node.innerHTML],
 );
@@ -352,7 +482,25 @@ function article(s) {
     day(s.publishedAt) +
     '<div class="actions"><button id="save"></button><button id="share">Copy link</button><button id="size" aria-pressed="false">Larger text</button>' +
     shares(s) +
-    "</div>" + pic(s,false) + '<small>'+('Illustrative photo · Click to enlarge')+'</small><div class="copy">' +
+    '</div><p class="byline">' +
+    tr("Reported by") +
+    ' <a href="' +
+    s.source +
+    '" target="_blank" rel="noopener noreferrer">' +
+    s.publisher +
+    "</a> · " +
+    day(s.publishedAt) +
+    "</p>" +
+    pic(s,false) +
+    '<small class="credit photo-note">' +
+    tr("Photo by") +
+    ' <a href="' +
+    s.photo +
+    '" target="_blank" rel="noopener noreferrer">' +
+    s.author +
+    "</a> · " +
+    esc(tr("Illustrative photo · Click to enlarge")) +
+    "</small><div class=\"copy\">" +
     s.body
       .map((x) =>
         x.startsWith("##") ? "<h2>"+x.slice(2)+"</h2>"+(x.startsWith("##Ukraine’s front pages")?chartFigure(s):"") : typeof x === "string"
@@ -402,7 +550,7 @@ function archive(c, topic) {
   const when = (s) =>
     dateKey(s.publishedAt) === dateKey(edition) ? s.time : day(s.publishedAt);
   const compact = (s) =>
-    '<a class="sf-mini" href="' +
+    '<a class="sf-mini news" href="' +
     href(s) +
     '"><span><small>' +
     esc(s.topic) +
@@ -414,7 +562,7 @@ function archive(c, topic) {
     pic(s) +
     "</a>";
   const tile = (s) =>
-    '<a class="sf-tile" href="' +
+    '<a class="sf-tile news" href="' +
     href(s) +
     '">' +
     pic(s) +
@@ -426,7 +574,7 @@ function archive(c, topic) {
     when(s) +
     "</time></a>";
   const line = (s) =>
-    '<a class="sf-line" href="' +
+    '<a class="sf-line news" href="' +
     href(s) +
     '"><time>' +
     when(s) +
@@ -439,7 +587,7 @@ function archive(c, topic) {
     "</small></span></a>";
   return (
     chips +
-    '<section class="sf-top"><a class="sf-lead" href="' +
+    '<section class="sf-top"><a class="sf-lead news" href="' +
     href(lead) +
     '">' +
     pic(lead, false) +
@@ -840,7 +988,7 @@ function metadata(title, s) {
   ).href;
   const description =
     s?.original.deck || name + " · " + tr("Latest news") + " · " + day(edition);
-  for (const n of document.querySelectorAll("[data-seo]")) n.remove();
+  for (const n of document.querySelectorAll("[data-seo], script[type='application/ld+json']")) n.remove();
   const add = (tag, attrs, text = "") => {
     const node = document.createElement(tag);
     node.dataset.seo = "";
@@ -941,6 +1089,8 @@ function render(reset = true) {
   const c = r === "section" ? sections.find((x) => slug(x) === v) : null;
   for (const [node, html] of templates) node.innerHTML = html;
   el("lang").value = lang;
+  const langCode = document.querySelector(".lang-code");
+  if (langCode) langCode.textContent = lang.toUpperCase();
   el("lang").onchange = (e) => {
     const value = e.target.value;
     preference("language", value);
@@ -988,7 +1138,10 @@ function render(reset = true) {
   document.querySelector("nav div").innerHTML = links(
     story ? story.desk : !r ? "Home" : c,
   );
-  if(document.querySelector(".loss"))document.querySelector(".loss").hidden = !!r && c !== "War in Ukraine";
+  const lossWrap = document.querySelector(".loss-wrap");
+  const hideLoss = !!r && c !== "War in Ukraine";
+  if (document.querySelector(".loss")) document.querySelector(".loss").hidden = hideLoss;
+  if (lossWrap) lossWrap.hidden = hideLoss;
   document.querySelector(".topics").hidden = !!r;
   document.querySelector(".topics time").textContent = new Intl.DateTimeFormat(
     lang === "en" ? "en-US" : lang,

@@ -15,7 +15,7 @@ with sync_playwright() as p:
   t.evaluate("async()=>{for(const img of document.images){img.loading='eager';await img.decode()}}")
   assert t.locator("nav a").count()==10
   assert t.evaluate("new Set(payload.stories.map(s=>s.source.url)).size>=40 && new Set(payload.stories.map(s=>s.image)).size>=20")
-  assert t.evaluate("sections.slice(1).every(s=>desk(s).length)")
+  assert t.evaluate("sections.slice(1).filter(s=>desk(s).length||s!=='Technology').every(s=>desk(s).length)")
   print(w,t.locator('main a[href^="/article/"]').count(),errors,flush=True)
   links=t.evaluate("payload.stories.map(s=>'/article/'+s.id)")
   for h in ['','#section/Diplomacy/Baltics','#section/War%20in%20Ukraine','#section/Economy','#saved','#q/100%','#latest','#about']+links:

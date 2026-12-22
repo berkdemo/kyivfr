@@ -89,6 +89,28 @@ Object.assign(dictionary, {
     "Оцінки не мають незалежного підтвердження.",
   ],
   "Official report": ["Resmî rapor", "Офіційне зведення"],
+  "Figures as of": ["Rakamlar:", "Дані станом на"],
+  "Daily update delayed": ["Günlük güncelleme gecikti", "Щоденне оновлення затримується"],
+  "Loss figures unavailable": ["Kayıp rakamları yok", "Дані про втрати недоступні"],
+  "Illustrative photo · Click to enlarge": [
+    "Temsili fotoğraf · Büyütmek için tıklayın",
+    "Ілюстративне фото · Натисніть, щоб збільшити",
+  ],
+  "Skip to content": ["İçeriğe geç", "Перейти до вмісту"],
+  Unavailable: ["Yok", "Немає даних"],
+  Delayed: ["Gecikmeli", "Затримка"],
+  Updated: ["Güncellendi", "Оновлено"],
+  "Top stories": ["Manşetler", "Головне"],
+  "More news": ["Diğer haberler", "Більше новин"],
+  Latest: ["Son haberler", "Останні"],
+  "More news & analysis": ["Diğer haberler ve analiz", "Більше новин і аналітики"],
+  "Things you need to know": ["Bilmeniz gerekenler", "Що варто знати"],
+  "Find us here": ["Bizi takip edin", "Ми тут"],
+  "Find out more": ["Daha fazla", "Докладніше"],
+  "No stories in this section yet.": [
+    "Bu bölümde henüz haber yok.",
+    "У цьому розділі поки немає матеріалів.",
+  ],
   "Daily edition": ["Günlük sayı", "Щоденний випуск"],
   "For readers": ["Okurlar için", "Читачам"],
   "Top Stories": ["Manşetler", "Головне"],
@@ -177,7 +199,30 @@ function localize() {
 }
 function losses(data) {
   const region = document.querySelector(".loss");
+  if (!region) return;
   region.querySelector("h2").textContent = tr("ESTIMATED RUSSIAN LOSSES");
+  const freshness = region.querySelector(".freshness");
+  const stamp = data?.date;
+  const ageDays = stamp
+    ? Math.floor((Date.now() - Date.parse(stamp + "T12:00:00Z")) / 86400000)
+    : null;
+  region.classList.toggle("is-unavailable", !data?.totals);
+  region.classList.toggle("is-delayed", Number.isFinite(ageDays) && ageDays > 1);
+  if (freshness) {
+    freshness.hidden = false;
+    if (!data?.totals)
+      freshness.textContent = tr("Loss figures unavailable");
+    else if (ageDays > 1)
+      freshness.textContent =
+        tr("Figures as of") +
+        " " +
+        day(stamp) +
+        " · " +
+        tr("Daily update delayed");
+    else
+      freshness.textContent = tr("Figures as of") + " " + day(stamp);
+  }
+  if (!data?.totals) return;
   const format = (n) => n.toLocaleString(lang);
   const keys = [
     "Personnel",
@@ -207,7 +252,7 @@ function losses(data) {
     "</i></span><b>" +
     tr("Source & notes") +
     "</b>";
-  const [a, b] = region.querySelectorAll("p");
+  const [a, b] = region.querySelectorAll(".basis p");
   a.textContent =
     day("2022-02-24") +
     " – " +
