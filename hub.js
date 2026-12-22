@@ -208,6 +208,107 @@ window.hub = (() => {
 			"</div>"
 		);
 	}
+	const money = (n) => (Number.isFinite(Number(n)) ? Number(n).toFixed(2) : "—");
+	const kyivStamp = (iso) =>
+		iso
+			? day(iso) + " · " + clock(iso) + " " + l("Kyiv", "Київ", "Kıyiv")
+			: "";
+	function fuelQuote(s) {
+		if (!u || u.demo) return null;
+		const local = s ? u.regions[s]?.fuel_local_uah : null;
+		if (local) return { ...local, place: name(s) };
+		if (u.fuel_avg_uah) return { ...u.fuel_avg_uah, place: label() };
+		const kyiv = u.regions["kyiv-oblast"]?.fuel_local_uah;
+		return kyiv ? { ...kyiv, place: name("kyiv-oblast") } : null;
+	}
+	function tickerSequence() {
+		const fx = officialFx(),
+			bank = u && !u.demo ? u.fx?.privatbank : null,
+			fuel = fuelQuote(current);
+		const item = (kicker, body) =>
+			'<a class="fx-item" href="' +
+			path(current, "economy") +
+			'"><span>' +
+			kicker +
+			"</span><b>" +
+			body +
+			"</b></a>";
+		const bits = [
+			item("NBU", "USD " + money(fx?.usd) + " · EUR " + money(fx?.eur)),
+			item(
+				"PrivatBank · " + l("Buy / Sell", "Купівля / Продаж", "Alış / Satış"),
+				"USD " +
+					(bank ? money(bank.usd_buy) + " / " + money(bank.usd_sell) : "—") +
+					" · EUR " +
+					(bank ? money(bank.eur_buy) + " / " + money(bank.eur_sell) : "—"),
+			),
+			item(
+				(fuel?.place || label()) + " · UAH/L",
+				"A-95+ " +
+					money(fuel?.a95_plus) +
+					" · A-95 " +
+					money(fuel?.a95) +
+					" · " +
+					l("Diesel", "ДП", "Dizel") +
+					" " +
+					money(fuel?.diesel) +
+					" · LPG " +
+					money(fuel?.lpg),
+			),
+		];
+		const when = fx?.updated_at || bank?.updated_at || fuel?.updated_at;
+		if (when)
+			bits.push(
+				'<span class="fx-meta">NBU · PrivatBank · ' + kyivStamp(when) + "</span>",
+			);
+		return bits.join('<i class="fx-sep" aria-hidden="true"></i>');
+	}
+	function tickerMarkup() {
+		const seq = tickerSequence();
+		return (
+			'<div class="fx-ticker-viewport"><div class="fx-ticker-track"><div class="fx-ticker-seq">' +
+			seq +
+			'</div><div class="fx-ticker-seq" aria-hidden="true">' +
+			seq +
+			"</div></div></div>"
+		);
+	}
+	function fillTicker(host) {
+		const seqs = host.querySelectorAll(".fx-ticker-seq");
+		if (seqs.length < 2) return;
+		const proto = seqs[0].innerHTML;
+		let n = 0;
+		while (seqs[0].scrollWidth < innerWidth && n++ < 6) {
+			const extra =
+				'<i class="fx-sep" aria-hidden="true"></i>' + proto;
+			seqs[0].insertAdjacentHTML("beforeend", extra);
+			seqs[1].insertAdjacentHTML("beforeend", extra);
+		}
+	}
+	function ensureTicker() {
+		const nav = document.querySelector("nav");
+		if (!nav) return null;
+		let host = document.getElementById("fxTicker");
+		if (!host) {
+			nav.insertAdjacentHTML(
+				"afterend",
+				'<aside class="fx-ticker" id="fxTicker" tabindex="0"></aside>',
+			);
+			host = document.getElementById("fxTicker");
+		}
+		return host;
+	}
+	function paintTicker() {
+		const host = ensureTicker();
+		if (!host) return;
+		const html = tickerMarkup();
+		host.setAttribute("aria-label", titles().economy);
+		if (host.dataset.sig === html && host.querySelector(".fx-ticker-track"))
+			return;
+		host.dataset.sig = html;
+		host.innerHTML = html;
+		fillTicker(host);
+	}
 	function mega() {
 		return (
 			strip() +
@@ -246,59 +347,59 @@ window.hub = (() => {
 			local = u.demo ? null : u.regions[s]?.fuel_local_uah,
 			f = local || u.fuel_avg_uah;
 		const rates=(
-			"<table><thead><tr><th>UAH</th><th>NBU</th><th>PrivatBank · " +
+			'<div class="fx-table" role="table"><div class="fx-tr fx-th" role="row"><span>UAH</span><span>NBU</span><span>PrivatBank · ' +
 			l("Buy / Sell", "Купівля / Продаж", "Alış / Satış") +
-			"</th></tr></thead><tbody>" +
+			"</span></div>" +
 			["usd", "eur"]
 				.map(
 					(k) =>
-						"<tr><th>" +
+						'<div class="fx-tr" role="row"><span>' +
 						k.toUpperCase() +
-						"</th><td>" +
+						"</span><span>" +
 						(a ? a[k].toFixed(2) : "—") +
-						"</td><td>" +
+						"</span><span>" +
 						(b
 							? b[k + "_buy"].toFixed(2) + " / " + b[k + "_sell"].toFixed(2)
 							: "—") +
-						"</td></tr>",
+						"</span></div>",
 				)
 				.join("") +
-			"</tbody></table>" +
-			(a ? "NBU " + stamp(a.updated_at, 1440) : "") +
-			(b ? "PrivatBank " + stamp(b.updated_at, 120) : "")
+			"</div>"
 		);
 		const pumps = !f
 			? ""
-			: "<h4>" +
+			: '<div class="fuel-block"><h4>' +
 			(local ? name(s) : label()) +
-			' · UAH/L</h4><div class="hours">' +
+			' · UAH/L</h4><div class="fuel-grid">' +
 			["a95_plus", "a95", "diesel", "lpg"]
 				.map(
 					(k, i) =>
-						"<span>" +
+						"<div><span>" +
 						["A-95+", "A-95", l("Diesel", "Дизель", "Dizel"), "LPG"][i] +
-						"<br><b>" +
+						"</span><b>" +
 						f[k].toFixed(2) +
-						"</b></span>",
+						"</b></div>",
 				)
 				.join("") +
-			"</div>" +
-			stamp(f.updated_at, 1440);
-		return (fuelOnly ? "" : rates) + pumps;
+			"</div></div>";
+		const notes = [
+			a ? "NBU " + kyivStamp(a.updated_at) : "",
+			b ? "PrivatBank " + kyivStamp(b.updated_at) : "",
+			f
+				? (local ? name(s) : label()) + " · " + kyivStamp(f.updated_at)
+				: "",
+		].filter(Boolean);
+		return (
+			(fuelOnly ? "" : rates) +
+			pumps +
+			(notes.length ? '<p class="econ-src">' + notes.join(" · ") + "</p>" : "")
+		);
 	}
-	function page(s) {
-		const a = t?.regions[s],
-			at = a?.updated_at || t?.updated_at;
-		const box = (k, body) =>
-			'<section class="hubbox" id="ua-' +
-			k +
-			'"><h2>' +
-			titles()[k] +
-			"</h2>" +
-			body +
-			"</section>";
-		const regionSelect =
-			'<select id="uaRegion" aria-label="' +
+	function regionSelect(s) {
+		return (
+			'<label class="region-switch"><span class="sr-only">' +
+			directory() +
+			'</span><select id="uaRegion" aria-label="' +
 			directory() +
 			'"><option value="">' +
 			directory() +
@@ -315,7 +416,68 @@ window.hub = (() => {
 						"</option>",
 				)
 				.join("") +
-			"</select>";
+			"</select></label>"
+		);
+	}
+	function alertStrip(s) {
+		const a = t?.regions[s],
+			at = a?.updated_at || t?.updated_at,
+			fresh = !!(a && age(at) < 2),
+			active = live(a);
+		const status = active
+			? l("Air alert", "Тривога", "Hava alarmı")
+			: fresh
+				? l("All clear", "Відбій тривоги", "Alarm yok")
+				: missing();
+		const summary = fresh
+			? esc(lang === "uk" ? a.summary_ua : a.summary_en)
+			: "";
+		return (
+			'<a class="region-alert' +
+			(active ? " is-active" : fresh ? " is-clear" : "") +
+			'" href="/radar"><i class="alert-dot" aria-hidden="true"></i><b>' +
+			status +
+			"</b>" +
+			(summary ? "<span>" + summary + "</span>" : "") +
+			(at ? "<time>" + kyivStamp(at) + "</time>" : "") +
+			"</a>"
+		);
+	}
+	function regionMast(s) {
+		return (
+			'<div class="region-mast"><div class="region-mast-row"><a class="region-back" href="' +
+			path() +
+			'">← ' +
+			directory() +
+			'</a><h1 class="region-title">' +
+			esc(name(s)) +
+			"</h1>" +
+			regionSelect(s) +
+			"</div>" +
+			alertStrip(s) +
+			"</div>"
+		);
+	}
+	function pulseSection(s) {
+		const body = stories(s, 30);
+		if (!body || body === missing()) return "";
+		return (
+			'<section class="hubbox" id="ua-pulse"><h2>' +
+			titles().pulse +
+			"</h2>" +
+			body +
+			"</section>"
+		);
+	}
+	function page(s) {
+		const box = (k, body) =>
+			'<section class="hubbox" id="ua-' +
+			k +
+			'"><h2>' +
+			titles()[k] +
+			"</h2>" +
+			body +
+			"</section>";
 		const view = new URLSearchParams(location.search).get("view");
 		if (!s && view === "power") return powerUI.index(pmCtx);
 		if (!s) {
@@ -336,35 +498,39 @@ window.hub = (() => {
 				view === "fuel" ? box("economy",economy("",true),u) : view === "economy"
 						? box("economy", economy(""), u)
 						: view === "pulse"
-							? box("pulse", stories("", 30), u)
+							? pulseSection("")
 							: "";
-			return regionSelect + strip() + content + dir;
+			return (
+				'<select id="uaRegion" aria-label="' +
+				directory() +
+				'"><option value="">' +
+				directory() +
+				"</option>" +
+				keys
+					.map(
+						(k) =>
+							'<option value="' +
+							k +
+							'">' +
+							name(k) +
+							"</option>",
+					)
+					.join("") +
+				"</select>" +
+				strip() +
+				content +
+				dir
+			);
 		}
 		return (
-			'<div class="regionbar"><a href="' +
-			path() +
-			'">' +
-			directory() +
-			" ↗</a>" +
-			regionSelect +
-			'</div><div class="regionstatus"><a href="/radar">' +
-			(live(a)
-				? '<i class="alertpin"></i>' + l("Air alert", "Тривога", "Hava alarmı")
-				: a && (age(at) < 2)
-					? l("No regional alert reported", "Немає повідомлення про обласну тривогу", "Bölgesel alarm bildirilmedi")
-					: missing()) +
-			" ↗</a>" +
-			(a && (age(at) < 2)
-				? "<p>" + esc(lang === "uk" ? a.summary_ua : a.summary_en) + "</p>"
-				: "") +
-			stamp(at, 2) +
-			"</div>" +
+			regionMast(s) +
 			powerUI.region(s, pmCtx) +
 			box("economy", economy(s), u) +
-			box("pulse", stories(s, 30), u)
+			pulseSection(s)
 		);
 	}
 	function update() {
+		paintTicker();
 		const host = document.getElementById("hubPage"),
 			panel = document.getElementById("uaPanel");
 		const typing = document.activeElement?.matches?.("input, select");
@@ -438,6 +604,7 @@ window.hub = (() => {
 		current = s || "";
 		const nav = document.querySelector("nav"),
 			bar = nav.querySelector("div");
+		ensureTicker();
 		document.getElementById("uaPanel")?.remove();
 		bar.insertAdjacentHTML(
 			"afterbegin",
@@ -445,7 +612,7 @@ window.hub = (() => {
 				label() +
 				" ▾</button>",
 		);
-		nav.insertAdjacentHTML(
+		(document.getElementById("fxTicker") || nav).insertAdjacentHTML(
 			"afterend",
 			'<section class="hub" id="uaPanel" hidden></section>',
 		);
@@ -537,23 +704,21 @@ window.hub = (() => {
 			update();
 			return;
 		}
-		if (document.body.classList.contains("radar-page")) refresh();
+		update();
+		refresh();
 		if (!timer) {
 			timer = setInterval(() => {
-				if (
-					document.getElementById("hubPage") ||
-					document.body.classList.contains("radar-page") ||
-					!document.getElementById("uaPanel")?.hidden
-				)
-					refresh();
+				if (!document.hidden) refresh();
 			}, 60000);
 			document.addEventListener("visibilitychange", () => {
 				if (!document.hidden) refresh();
 			});
-		}
-		if (document.getElementById("hubPage")) {
-			update();
-			refresh();
+			addEventListener("resize", () => {
+				const host = document.getElementById("fxTicker");
+				if (!host?.dataset.sig) return;
+				host.innerHTML = host.dataset.sig;
+				fillTicker(host);
+			});
 		}
 	}
 	function close(e) {
