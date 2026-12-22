@@ -22,6 +22,7 @@ const assets = [
 	"fonts.css",
 	"editorial.css",
 	"bbc.css",
+	"polish.css",
 	"rss.xml",
 	"rss-tr.xml",
 	"rss-uk.xml",
@@ -142,6 +143,11 @@ try {
       const clone = document.documentElement.cloneNode(true);
       clone.removeAttribute("data-ready");
       clone.querySelectorAll('script[src*="googletagmanager.com"]').forEach((s) => s.remove());
+      clone.querySelectorAll("aside.tkf-consent, aside[style*='Audience'], .tkf-consent, .tkf-consent-pref").forEach((n) => n.remove());
+      clone.querySelectorAll("aside").forEach((n) => {
+        if (/Audience measurement|analytics cookies/i.test(n.textContent || "")) n.remove();
+      });
+      clone.body?.classList.remove("consent-open");
       const base = document.createElement("base");
       base.href = "/";
       clone.querySelector("head").prepend(base);

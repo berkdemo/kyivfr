@@ -1,13 +1,138 @@
-;(()=>{if(window.prebuilding||window.__tkfConsent||!/^((www)\.)?thekyivfrontline\.com$/.test(location.hostname))return;window.__tkfConsent=true;
-const key='tkf.analytics.v1',id='G-BX3Q1R31FL';let choice;try{choice=localStorage.getItem(key)}catch{}
-function enable(){if(window.gtag)return;window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};
-window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
-window.gtag('js',new Date);window.gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname});
-const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(script)}
-function start(){for(const old of document.querySelectorAll("[aria-label='Analytics cookies']"))old.remove();const box=document.createElement('div');box.setAttribute('role','dialog');box.setAttribute('aria-label','Analytics cookies');box.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:40;background:#111d2b;color:white;font:13px/1.4 system-ui;padding:8px 14px calc(8px + env(safe-area-inset-bottom));box-sizing:border-box;box-shadow:0 -2px 12px #0003;display:flex;flex-direction:row;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;max-height:96px;overflow:auto';box.innerHTML='<span style="flex:1 1 240px;max-width:720px"><strong>Audience measurement.</strong> Optional Google Analytics cookies measure visits. Change this later in the footer.</span>';
-for(const [label,value] of [['Decline','no'],['Allow analytics','yes']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:white;color:#111d2b;padding:7px 10px;margin:0;border:none;border-radius:4px;cursor:pointer;font:inherit';b.onclick=()=>{try{localStorage.setItem(key,value)}catch{}box.remove();document.body.style.paddingBottom='';if(value==='yes')enable();else if(choice==='yes'){window['ga-disable-'+id]=true;for(const c of document.cookie.split(';')){let n=c.split('=')[0].trim();if(/^_ga($|_)/.test(n))for(const d of ['',';domain=thekyivfrontline.com'])document.cookie=n+'=;Max-Age=0;path=/'+d}location.reload()}choice=value};box.append(b)}
-const pref=document.createElement('button');pref.type='button';pref.textContent='Analytics preferences';pref.style.cssText='display:block;margin:10px auto;padding:8px;font:12px system-ui;cursor:pointer;background:#edf1f4;color:#162232;border:none';pref.onclick=()=>{document.body.append(box);document.body.style.paddingBottom='72px'};function mount(){let f=document.querySelector('footer')||document.body;if(pref.parentNode!==f)f.append(pref)}mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});if(choice==='yes')enable();else if(!choice&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')pref.click()}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
+;(() => {
+  if (window.__tkfConsent || window.prebuilding) return;
+  if (!/^((www)\.)?thekyivfrontline\.com$/.test(location.hostname)) return;
+  window.__tkfConsent = true;
+  const key = "tkf.analytics.v1",
+    id = "G-BX3Q1R31FL";
+  let choice;
+  try {
+    choice = localStorage.getItem(key);
+  } catch {}
+  const copy = () => {
+    const lang = document.documentElement.lang || "en";
+    if (lang === "tr")
+      return {
+        title: "Kitle ölçümü",
+        body: "Ziyaretleri ölçmek için Google Analytics çerezlerini kullanabilir miyiz? Tercihinizi daha sonra alt bilgiden değiştirebilirsiniz.",
+        decline: "Reddet",
+        accept: "Kabul et",
+        pref: "Analitik tercihleri",
+      };
+    if (lang === "uk")
+      return {
+        title: "Вимірювання аудиторії",
+        body: "Чи можна використовувати файли cookie Google Analytics, щоб вимірювати відвідування? Вибір можна змінити внизу сторінки.",
+        decline: "Відхилити",
+        accept: "Прийняти",
+        pref: "Налаштування аналітики",
+      };
+    return {
+      title: "Audience measurement",
+      body: "We use privacy-preserving visit counts. May we also use Google Analytics cookies to measure visits and reading time? You can change this later in the footer.",
+      decline: "Decline",
+      accept: "Accept",
+      pref: "Analytics preferences",
+    };
+  };
+  function enable() {
+    if (window.gtag) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      window.dataLayer.push(arguments);
+    };
+    window.gtag("consent", "default", {
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+      analytics_storage: "granted",
+    });
+    window.gtag("js", new Date());
+    window.gtag("config", id, {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: location.origin + location.pathname,
+    });
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+    document.head.append(script);
+  }
+  function dismiss(box) {
+    box.remove();
+    document.body.classList.remove("consent-open");
+  }
+  function showBanner() {
+    document.querySelector(".tkf-consent")?.remove();
+    const t = copy();
+    const box = document.createElement("aside");
+    box.className = "tkf-consent";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", t.title);
+    box.innerHTML =
+      '<div class="tkf-consent-inner"><div><strong>' +
+      t.title +
+      "</strong><p>" +
+      t.body +
+      '</p></div><div class="tkf-consent-actions"></div></div>';
+    const actions = box.querySelector(".tkf-consent-actions");
+    for (const [label, value, primary] of [
+      [t.decline, "no", false],
+      [t.accept, "yes", true],
+    ]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      if (primary) b.className = "primary";
+      b.onclick = () => {
+        try {
+          localStorage.setItem(key, value);
+        } catch {}
+        dismiss(box);
+        if (value === "yes") enable();
+        else if (choice === "yes") {
+          window["ga-disable-" + id] = true;
+          for (const c of document.cookie.split(";")) {
+            const n = c.split("=")[0].trim();
+            if (/^_ga($|_)/.test(n))
+              for (const d of ["", ";domain=thekyivfrontline.com"])
+                document.cookie = n + "=;Max-Age=0;path=/" + d;
+          }
+          location.reload();
+        }
+        choice = value;
+      };
+      actions.append(b);
+    }
+    document.body.append(box);
+    document.body.classList.add("consent-open");
+  }
+  function start() {
+    const pref = document.createElement("button");
+    pref.type = "button";
+    pref.className = "tkf-consent-pref";
+    pref.textContent = copy().pref;
+    pref.onclick = showBanner;
+    function mount() {
+      const footer = document.querySelector("footer .rbottom .wrap > div") || document.querySelector("footer") || document.body;
+      if (pref.parentNode !== footer) footer.append(pref);
+    }
+    mount();
+    new MutationObserver(mount).observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+    if (choice === "yes") enable();
+    else if (
+      !choice &&
+      !navigator.globalPrivacyControl &&
+      navigator.doNotTrack !== "1"
+    )
+      showBanner();
+  }
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
 if(location.protocol!=='file:'&&!document.querySelector("base")){const b=document.createElement('base');b.href='/';document.head.prepend(b)}
 const main = document.querySelector("main"),
   menu = document.querySelector("dialog");
@@ -55,7 +180,12 @@ const dateKey = (v) =>
 const url = (c) => (c === "Home" ? "#" : "#section/" + encodeURIComponent(c));
 const href = (s) => "/article/"+s.id+(lang==="en"?"":"?lang="+lang);
 const desk = (c) =>
-  latest.filter((s) => s.desk === c || (c === "War in Ukraine" && s.war));
+  latest.filter(
+    (s) =>
+      s.desk === c ||
+      (c === "War in Ukraine" && s.war) ||
+      (c === "Sport" && (s.topicKey === "Sport" || s.topic === "Sport")),
+  );
 const templates = [...document.querySelectorAll("header,.topics,footer")].map(
   (node) => [node, node.innerHTML],
 );
@@ -103,6 +233,7 @@ function prepare() {
         alt: esc(t.alt || s.alt),
         topicKey: s.topic,
         topic: esc(t.topic || s.topic),
+        kindKey: s.kind,
         kind: tr(s.kind === "Report" ? "News" : s.kind),
         time: clock(s.publishedAt),
         originalURL:s.source.url,publisher: esc(s.source.name),
@@ -203,11 +334,16 @@ function populateMenu() {
     if (e.target.closest("button,a")) menu.close();
   };
 }
+function hasPhoto(s) {
+  const img = typeof s === "string" ? s : s?.image || s?.img || "";
+  if (!img || typeof img !== "string") return false;
+  if (/fallback\.webp$/i.test(img) || /^media\/photo-[^/?#]+\.webp(?:[?#].*)?$/i.test(img))
+    return false;
+  return /^(https:\/\/|media\/)/.test(img);
+}
 function pic(s, lazy = true) {
-  if (!s) return "";
-  const src = esc(
-    /^(https:\/\/|media\/)/.test(s.image) ? s.image : "media/fallback.webp",
-  );
+  if (!s || !hasPhoto(s)) return "";
+  const src = esc(s.image);
   return (
     '<img decoding="async" ' +
     (lazy ? 'loading="lazy"' : 'fetchpriority="high"') +
@@ -219,11 +355,29 @@ function pic(s, lazy = true) {
     esc(s.alt) +
     '" src="' +
     src +
-    '" onerror="this.onerror=null;this.src=&quot;media/fallback.webp&quot;">'
+    '" onerror="this.remove()">'
   );
 }
 function tag(s) {
-  return '<span class="tag">' + s.topic + " · " + s.kind + "</span>";
+  const tone =
+    ((s.war && (s.desk === "War in Ukraine" || s.desk === "Defense")) ||
+    s.kindKey === "Live Update")
+      ? " kicker-war"
+      : s.kindKey === "Analysis"
+        ? " kicker-analysis"
+        : " kicker-brief";
+  return (
+    '<span class="tag' +
+    tone +
+    '">' +
+    (s.war && (s.desk === "War in Ukraine" || s.desk === "Defense")
+      ? tr("War") + " · "
+      : "") +
+    s.topic +
+    " · " +
+    s.kind +
+    "</span>"
+  );
 }
 function stamp(s) {
   const mins = Math.ceil(
@@ -257,7 +411,7 @@ const rows = (list) =>
   list
     .map(
       (s) =>
-        '<a class="news" href="' +
+        '<div class="news"><a href="' +
         href(s) +
         '"><time>' +
         (dateKey(s.publishedAt) === dateKey(edition)
@@ -269,22 +423,32 @@ const rows = (list) =>
         tr(s.desk) +
         " · " +
         s.kind +
-        "</small></span></a>",
+        "</small></span></a>" +
+        shareBar(s) +
+        "</div>",
     )
     .join("");
-const card = (s, photo = true) =>
-  !s
-    ? ""
-    : '<a class="brief" href="' +
-      href(s) +
-      '">' +
-      (photo ? pic(s) : "") +
-      tag(s) +
-      "<h3>" +
-      s.title +
-      "</h3>" +
-      stamp(s) +
-      "</a>";
+const card = (s, photo = true) => {
+  if (!s) return "";
+  const show = photo && hasPhoto(s);
+  return (
+    '<div class="brief' +
+    (show ? "" : " no-photo") +
+    '"><a href="' +
+    href(s) +
+    '">' +
+    (show ? pic(s) : "") +
+    tag(s) +
+    "<h3>" +
+    s.title +
+    "</h3>" +
+    (!show && s.deck ? "<p>" + s.deck + "</p>" : "") +
+    stamp(s) +
+    "</a>" +
+    shareBar(s) +
+    "</div>"
+  );
+};
 const bar = (name, target, label = "View all") =>
   '<div class="bar"><h2>' +
   name +
@@ -296,7 +460,9 @@ const bar = (name, target, label = "View all") =>
 const spread = (s) =>
   !s
     ? ""
-    : '<a class="spread" href="' +
+    : '<article class="spread' +
+      (hasPhoto(s) ? "" : " no-photo") +
+      '"><a href="' +
       href(s) +
       '">' +
       pic(s) +
@@ -308,7 +474,9 @@ const spread = (s) =>
       s.deck +
       "</p>" +
       stamp(s) +
-      "</div></a>";
+      "</div></a>" +
+      shareBar(s) +
+      "</article>";
 function home() {
   const lead = slot("lead")[0];
   const rail = (side) =>
@@ -318,7 +486,9 @@ function home() {
     [1, 2].map((n) => card(slot(side + n)[0])).join("") +
     "</div>";
   return (
-    '<div class="lead"><a class="feature" href="' +
+    '<div class="lead"><article class="feature' +
+    (hasPhoto(lead) ? "" : " no-photo") +
+    '"><a href="' +
     href(lead) +
     '">' +
     pic(lead, false) +
@@ -331,18 +501,79 @@ function home() {
     "</p>" +
     stamp(lead) +
     "</div></a>" +
+    shareBar(lead) +
+    "</article>" +
     rail("left") +
     rail("right") +
     "</div>" +
+    mostRead() +
     newsroom()
   );
 }
+function mostRead() {
+  const list = latest.slice(0, 5);
+  if (!list.length) return "";
+  return (
+    '<aside class="mostread" aria-label="' +
+    esc(tr("Most read")) +
+    '"><h2>' +
+    tr("Most read") +
+    "</h2><ol>" +
+    list
+      .map(
+        (s, i) =>
+          '<li><a href="' +
+          href(s) +
+          '"><span>' +
+          (i + 1) +
+          "</span><b>" +
+          s.title +
+          "</b><small>" +
+          s.time +
+          " " +
+          tr("Kyiv") +
+          "</small></a></li>",
+      )
+      .join("") +
+    "</ol></aside>"
+  );
+}
+function latestPage() {
+  const desks = ["All", ...sections.slice(1)];
+  return (
+    '<nav class="wire-filters" aria-label="' +
+    esc(tr("Filter by desk")) +
+    '">' +
+    desks
+      .map(
+        (desk, i) =>
+          '<button type="button" data-desk="' +
+          esc(desk) +
+          '"' +
+          (i === 0 ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+          ">" +
+          esc(desk === "All" ? tr("All") : tr(desk === "War in Ukraine" ? "War" : desk)) +
+          "</button>",
+      )
+      .join("") +
+    '</nav><div class="latest-wire" id="wireList">' +
+    rows(latest) +
+    "</div>"
+  );
+}
 function article(s) {
-  const related = latest.filter((x) => x !== s);
+  const sportStory = (x) =>
+    x.desk === "Sport" || x.topicKey === "Sport" || x.topic === "Sport";
+  const related = latest.filter(
+    (x) => x !== s && (sportStory(s) || !sportStory(x)),
+  );
   const score = (x) =>
+    8 * (x.desk === s.desk) +
     4 * (x.topic === s.topic) +
-    2 * (x.desk === s.desk) +
     Number((x.war && s.war) || x.kind === s.kind);
+  const takeaways = s.body
+    .filter((x) => typeof x === "string" && !x.startsWith("##") && !x.startsWith("> "))
+    .slice(0, 3);
   
   return (
     '<article><a class="region" href="' +
@@ -356,21 +587,48 @@ function article(s) {
     '</h1><p class="deck">' +
     s.deck +
     "</p>" +
+    '<p class="article-meta">' +
     stamp(s) +
     " · " +
     day(s.publishedAt) +
-    '<div class="actions"><button id="save"></button><button id="share">Copy link</button><button id="size" aria-pressed="false">Larger text</button>' +
-    shares(s) +
-    "</div>" + pic(s,false) + '<small>'+('Illustrative photo · Click to enlarge')+'</small><div class="copy">' +
+    "</p>" +
+    (takeaways.length
+      ? '<aside class="glance"><h2>' +
+        tr("At a glance") +
+        "</h2><ul>" +
+        takeaways.map((x) => "<li>" + x + "</li>").join("") +
+        "</ul></aside>"
+      : "") +
+    '<div class="actions"><button id="save"></button><button id="size" aria-pressed="false">Larger text</button>' +
+    shareBar(s, true) +
+    "</div>" +
+    (hasPhoto(s) ? pic(s, false) : "") +
+    '<div class="copy">' +
     s.body
       .map((x) =>
         x.startsWith("##") ? "<h2>"+x.slice(2)+"</h2>"+(x.startsWith("##Ukraine’s front pages")?chartFigure(s):"") : typeof x === "string"
-          ? "<p>" + x + "</p>"
+          ? x.startsWith("> ")
+            ? "<blockquote>" + x.slice(2) + "</blockquote>"
+            : "<p>" + x + "</p>"
           : "<h2>" + x.heading + "</h2>",
       )
       .join("") +
-    '</div>'+references({...s,source:{name:s.publisher,url:s.originalURL}})+'</article><h2 class="section">Read next</h2>' +
-    rows(related.sort((a, b) => score(b) - score(a)).slice(0, 3))
+    "</div>" +
+    '<aside class="followbox"><b>' +
+    tr("Follow The Kyiv Frontline") +
+    "</b><p>" +
+    tr("Reporting from Kyiv, with live air-alert and power-outage monitoring.") +
+    '</p><a href="https://t.me/thekyivfrontline" target="_blank" rel="noopener noreferrer">Telegram · @thekyivfrontline</a></aside>' +
+    references({ ...s, source: { name: s.publisher, url: s.originalURL } }) +
+    '</article><section class="related"><h2>' +
+    tr("Related coverage") +
+    "</h2><div class=\"related-grid\">" +
+    related
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, 3)
+      .map((x) => card(x))
+      .join("") +
+    "</div></section>"
   );
 }
 function archive(c, topic) {
@@ -411,7 +669,9 @@ function archive(c, topic) {
   const when = (s) =>
     dateKey(s.publishedAt) === dateKey(edition) ? s.time : day(s.publishedAt);
   const compact = (s) =>
-    '<a class="sf-mini" href="' +
+    '<div class="sf-mini news' +
+    (hasPhoto(s) ? "" : " no-photo") +
+    '"><a href="' +
     href(s) +
     '"><span><small>' +
     esc(s.topic) +
@@ -421,9 +681,13 @@ function archive(c, topic) {
     when(s) +
     "</time></span>" +
     pic(s) +
-    "</a>";
+    "</a>" +
+    shareBar(s) +
+    "</div>";
   const tile = (s) =>
-    '<a class="sf-tile" href="' +
+    '<article class="sf-tile news' +
+    (hasPhoto(s) ? "" : " no-photo") +
+    '"><a href="' +
     href(s) +
     '">' +
     pic(s) +
@@ -433,9 +697,11 @@ function archive(c, topic) {
     s.title +
     "</b><time>" +
     when(s) +
-    "</time></a>";
+    "</time></a>" +
+    shareBar(s) +
+    "</article>";
   const line = (s) =>
-    '<a class="sf-line" href="' +
+    '<div class="sf-line news"><a href="' +
     href(s) +
     '"><time>' +
     when(s) +
@@ -445,10 +711,14 @@ function archive(c, topic) {
     esc(s.topic) +
     " · " +
     esc(s.publisher || "") +
-    "</small></span></a>";
+    "</small></span></a>" +
+    shareBar(s) +
+    "</div>";
   return (
     chips +
-    '<section class="sf-top"><a class="sf-lead" href="' +
+    '<section class="sf-top"><article class="sf-lead news' +
+    (hasPhoto(lead) ? "" : " no-photo") +
+    '"><a href="' +
     href(lead) +
     '">' +
     pic(lead, false) +
@@ -464,7 +734,9 @@ function archive(c, topic) {
     when(lead) +
     " " +
     tr("Kyiv") +
-    "</time></span></a><div class=\"sf-side\">" +
+    "</time></span></a>" +
+    shareBar(lead) +
+    "</article><div class=\"sf-side\">" +
     side.map(compact).join("") +
     "</div></section>" +
     (grid.length
@@ -502,28 +774,80 @@ function canonical(s) {
   return prefix() + path + (lang === "en" ? "" : "?lang=" + lang);
 }
 function shareLink(s) {
-  return prefix() + "/article/" + s.id + "?lang=" + lang;
+  if (s?.id) return prefix() + "/article/" + s.id + "?lang=" + lang;
+  const raw = s?.url || "/";
+  if (/^https?:\/\//.test(raw)) return raw;
+  return prefix() + (raw.startsWith("/") ? raw : "/" + raw);
+}
+const shareIcons = {
+  telegram:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.8 4.2 2.9 11.4c-.8.3-.8.8-.1 1l4.6 1.4 1.8 5.6c.2.6.6.7 1 .4l2.6-2.1 4.8 3.5c.6.4 1.1.2 1.2-.6l2.8-14.2c.2-1-.4-1.5-1.2-1.2z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 10.4 21.9 2h-1.7l-6.4 7.1L8.6 2H2.2l7.7 10.7L2.2 22h1.7l6.8-7.6 5.4 7.6h6.4z"/></svg>',
+  whatsapp:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.1A8.9 8.9 0 0 0 4.4 16.7L3 21l4.4-1.4A8.9 8.9 0 1 0 12 3.1zm0 16.2c-1.4 0-2.8-.4-4-1.1l-.3-.2-2.6.8.8-2.5-.2-.3A7.3 7.3 0 1 1 12 19.3zm4-5.5c-.2-.1-1.3-.6-1.5-.7s-.4-.1-.5.1-.6.7-.8.9-.3.2-.5.1a6 6 0 0 1-1.8-1.1 6.6 6.6 0 0 1-1.2-1.5c-.1-.2 0-.4.1-.5l.4-.4.1-.3c0-.1 0-.3-.1-.4s-.5-1.3-.7-1.7-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3s-.8.8-.8 1.9.8 2.2.9 2.3a8.7 8.7 0 0 0 3.3 2.8c1.2.5 1.7.6 2.3.5s1.3-.5 1.5-1 .2-.9.1-1z"/></svg>',
+  viber:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.1 2.2c-4.7 0-8.6 3.3-8.6 8.1 0 2.5 1.1 4.7 2.9 6.3v3.2l3-1.6c.8.2 1.7.3 2.7.3 4.7 0 8.6-3.3 8.6-8.1s-3.9-8.2-8.6-8.2zm4.6 11.3c-.2.5-.9 1-1.4 1.1-.4.1-.8.2-2.6-.5-2.2-.9-3.6-3.2-3.7-3.4s-1-1.3-1-2.5.6-1.8.9-2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .5.4l.8 1.9c.1.2 0 .4-.1.6l-.3.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.8.8c.2.1.4.2.4.4 0 .3 0 .8-.3 1.1z"/></svg>',
+  link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/></svg>',
+};
+function shareBar(s, article = false) {
+  if (!s) return "";
+  const title = s.rawTitle || s.title || "";
+  const page = shareLink(s);
+  const u = encodeURIComponent(page),
+    t = encodeURIComponent(title),
+    both = encodeURIComponent(title + " " + page);
+  const item = (href, label, icon, extra = "") =>
+    '<a class="share-btn" href="' +
+    href +
+    '" aria-label="' +
+    esc(label) +
+    '" title="' +
+    esc(label) +
+    '"' +
+    extra +
+    ">" +
+    shareIcons[icon] +
+    "</a>";
+  return (
+    '<div class="sharebar' +
+    (article ? " sharebar-article" : "") +
+    '" role="group" aria-label="' +
+    esc(tr("Share")) +
+    '">' +
+    item(
+      "https://t.me/share/url?url=" + u + "&text=" + t,
+      "Telegram",
+      "telegram",
+      ' target="_blank" rel="noopener noreferrer"',
+    ) +
+    item(
+      "https://twitter.com/intent/tweet?url=" + u + "&text=" + t,
+      "X",
+      "x",
+      ' target="_blank" rel="noopener noreferrer"',
+    ) +
+    item(
+      "https://wa.me/?text=" + both,
+      "WhatsApp",
+      "whatsapp",
+      ' target="_blank" rel="noopener noreferrer"',
+    ) +
+    item("viber://forward?text=" + both, "Viber", "viber") +
+    '<button type="button" class="share-btn' +
+    (article ? '" id="share"' : '"') +
+    ' data-share-copy="' +
+    esc(page) +
+    '" aria-label="' +
+    esc(tr("Copy link")) +
+    '" title="' +
+    esc(tr("Copy link")) +
+    '">' +
+    shareIcons.link +
+    "</button></div>"
+  );
 }
 function shares(s) {
-  const u = encodeURIComponent(shareLink(s)),
-    t = encodeURIComponent(s.rawTitle);
-  return (
-    ["Telegram", "X", "WhatsApp"]
-      .map(
-        (label, i) =>
-          '<a target="_blank" rel="noopener noreferrer" href="' +
-          [
-            "https://t.me/share/url?url=" + u + "&amp;text=" + t,
-            "https://x.com/intent/tweet?url=" + u + "&amp;text=" + t,
-            "https://wa.me/?text=" + t + "%20" + u,
-          ][i] +
-          '">' +
-          label +
-          "</a>",
-      )
-      .join("") +
-    (navigator.share ? '<button id="native">' + tr("Share") + "</button>" : "")
-  );
+  return shareBar(s, true);
 }
 function controls(s) {
   const b = el("save"),
@@ -543,18 +867,6 @@ function controls(s) {
       b.textContent = tr("Storage unavailable");
     } else sync();
   };
-  el("share").onclick = async (e) => {
-    const btn = e.currentTarget;
-    try {
-      await navigator.clipboard.writeText(shareLink(s));
-      btn.textContent = tr("Link copied");
-    } catch {
-      prompt(tr("Copy link"), shareLink(s));
-    }
-  };
-  if (el("native"))
-    el("native").onclick = () =>
-      navigator.share({ title: s.rawTitle, url: shareLink(s) }).catch(() => {});
   el("size").onclick = (e) => {
     e.target.setAttribute(
       "aria-pressed",
@@ -849,7 +1161,7 @@ function metadata(title, s) {
   ).href;
   const description =
     s?.original.deck || name + " · " + tr("Latest news") + " · " + day(edition);
-  for (const n of document.querySelectorAll("[data-seo]")) n.remove();
+  for (const n of document.querySelectorAll("[data-seo], script[type='application/ld+json']")) n.remove();
   const add = (tag, attrs, text = "") => {
     const node = document.createElement(tag);
     node.dataset.seo = "";
@@ -950,6 +1262,8 @@ function render(reset = true) {
   const c = r === "section" ? sections.find((x) => slug(x) === v) : null;
   for (const [node, html] of templates) node.innerHTML = html;
   el("lang").value = lang;
+  const langCode = document.querySelector(".lang-code");
+  if (langCode) langCode.textContent = lang.toUpperCase();
   el("lang").onchange = (e) => {
     const value = e.target.value;
     preference("language", value);
@@ -977,7 +1291,7 @@ function render(reset = true) {
     html = archive(c, params.get("topic") || "");
   } else if (r === "latest") {
     title = "Latest news";
-    html = rows(latest);
+    html = latestPage();
   } else if (r === "saved") {
     title = "Saved stories";
     html = savedPage();
@@ -997,7 +1311,10 @@ function render(reset = true) {
   document.querySelector("nav div").innerHTML = links(
     story ? story.desk : !r ? "Home" : c,
   );
-  if(document.querySelector(".loss"))document.querySelector(".loss").hidden = !!r && c !== "War in Ukraine";
+  const lossWrap = document.querySelector(".loss-wrap");
+  const hideLoss = !!r && c !== "War in Ukraine";
+  if (document.querySelector(".loss")) document.querySelector(".loss").hidden = hideLoss;
+  if (lossWrap) lossWrap.hidden = hideLoss;
   document.querySelector(".topics").hidden = !!r;
   document.querySelector(".topics time").textContent = new Intl.DateTimeFormat(
     lang === "en" ? "en-US" : lang,
@@ -1049,6 +1366,78 @@ function render(reset = true) {
   }
   el("progress").hidden = !story;
   progress();
+  bindWireFilters();
+  mountMiniHeader();
+}
+function bindWireFilters() {
+  const nav = document.querySelector(".wire-filters");
+  if (!nav) return;
+  nav.onclick = (e) => {
+    const btn = e.target.closest("[data-desk]");
+    if (!btn) return;
+    const desk = btn.getAttribute("data-desk");
+    nav.querySelectorAll("[data-desk]").forEach((node) =>
+      node.setAttribute("aria-pressed", String(node === btn)),
+    );
+    const list =
+      desk === "All"
+        ? latest
+        : latest.filter(
+            (s) =>
+              s.desk === desk ||
+              (desk === "War in Ukraine" && s.war) ||
+              (desk === "Sport" && (s.topicKey === "Sport" || s.desk === "Sport")),
+          );
+    const host = document.getElementById("wireList");
+    if (host) host.innerHTML = rows(list);
+  };
+}
+function mountMiniHeader() {
+  let bar = document.getElementById("minihead");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "minihead";
+    bar.hidden = true;
+    document.body.append(bar);
+  }
+  bar.innerHTML =
+    '<div class="minihead-inner"><a href="/">' +
+    esc(tr("The Kyiv Frontline")) +
+    '</a><div class="mini-desks"><a href="/section/war-in-ukraine">' +
+    esc(tr("War")) +
+    '</a><a href="/section/diplomacy">' +
+    esc(tr("Diplomacy")) +
+    '</a><a href="/section/economy">' +
+    esc(tr("Economy")) +
+    '</a><a href="/radar">' +
+    esc(tr("Live Radar")) +
+    '</a></div><label class="globe mini-globe"><span class="lang-code">' +
+    lang.toUpperCase() +
+    '</span><select aria-label="' +
+    esc(tr("Language")) +
+    '"><option value="en">English</option><option value="tr">Türkçe</option><option value="uk">Українська</option></select></label></div>';
+  const select = bar.querySelector("select");
+  select.value = lang;
+  select.onchange = () => {
+    preference("language", select.value);
+    const u = new URL(location.href);
+    u.searchParams.set("lang", select.value);
+    history.replaceState(null, "", u);
+    render(false);
+  };
+  const sync = () => {
+    bar.hidden = window.scrollY < 220 || document.body.classList.contains("radar-page");
+  };
+  if (!window.__tkfMiniHead) {
+    window.__tkfMiniHead = true;
+    addEventListener("scroll", () => {
+      const node = document.getElementById("minihead");
+      if (node)
+        node.hidden =
+          window.scrollY < 220 || document.body.classList.contains("radar-page");
+    }, { passive: true });
+  }
+  sync();
 }
 function progress() {
   requestAnimationFrame(() => {
@@ -1083,7 +1472,33 @@ document.addEventListener("submit", (e) => {
   if (lang !== "en") params.set("lang", lang);
   go("/search" + (params.size ? "?" + params : ""));
 });
-document.addEventListener("click", (e) => {
+document.addEventListener("click", async (e) => {
+  const copy = e.target.closest("[data-share-copy]");
+  if (copy) {
+    e.preventDefault();
+    e.stopPropagation();
+    const value = copy.getAttribute("data-share-copy");
+    try {
+      await navigator.clipboard.writeText(value);
+      copy.setAttribute("aria-label", tr("Link copied"));
+      copy.classList.add("copied");
+      let note = copy.parentElement.querySelector(".share-copied");
+      if (!note) {
+        note = document.createElement("span");
+        note.className = "share-copied";
+        copy.parentElement.append(note);
+      }
+      note.textContent = tr("Copied");
+      setTimeout(() => {
+        copy.setAttribute("aria-label", tr("Copy link"));
+        copy.classList.remove("copied");
+        note.remove();
+      }, 1400);
+    } catch {
+      prompt(tr("Copy link"), value);
+    }
+    return;
+  }
   const a = e.target.closest("a");
   if (
     !a ||
@@ -1129,6 +1544,7 @@ async function start() {
       if (!offline)
         try {
           const res = await fetch("/data/" + key + ".json", {
+            cache: "no-store",
             signal: AbortSignal.timeout(12000),
           });
           if (res.ok) {
@@ -1178,12 +1594,46 @@ async function start() {
   render();
   window.onhashchange = window.onpopstate = () => render();
   document.documentElement.dataset.ready = "true";
+  refreshLiveStories();
+}
+async function refreshLiveStories() {
+  if (location.protocol === "file:" || window.prebuilding) return;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 4000 * attempt));
+    try {
+      const res = await fetch("/data/stories.json", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (!Array.isArray(data) || !data.length) continue;
+      const newest = Math.max(
+        ...data.map((s) => Date.parse(s.publishedAt) || 0),
+      );
+      const current = Math.max(
+        ...(payload.stories || []).map((s) => Date.parse(s.publishedAt) || 0),
+      );
+      if (data.length !== payload.stories.length || newest > current) {
+        payload.stories = data;
+        prepare();
+        render(false);
+      }
+      return;
+    } catch {}
+  }
 }
 
 function references(s){ const e=esc;
  const groups=new Map();
  for(const x of s.refs||[s.source]){if(!/^https:\/\//.test(x.url))continue;if(!groups.has(x.name))groups.set(x.name,[]);groups.get(x.name).push(x)}
- const links=s.contextLinks?.length?'<aside style="padding:14px 0;margin-top:1.4em;border-top:2px solid #0d776d"><b>Related coverage</b>'+s.contextLinks.map(x=>'<a style="display:block;line-height:1.45;margin-top:10px;color:#06685f;text-decoration:underline" href="/article/'+e(x.id)+'">'+e(x.title)+' ↗</a>').join('')+'</aside>':'';return links+'<details class="tkfrefs" style="padding:18px 0;margin:28px 0;border-block:1px solid #8997a766;line-height:1.65;overflow-wrap:anywhere"><summary style="cursor:pointer;font:600 16px system-ui">References &amp; credits</summary>'+Array.from(groups,([name,rows])=>'<p><b>'+e(name)+'</b> '+(rows[0].tg?'<a target="_blank" rel="noopener" href="https://t.me/'+e(rows[0].tg)+'">Telegram ↗</a>':'')+'<br>'+rows.map((x,i)=>'<a style="text-decoration:underline;margin-right:12px" target="_blank" rel="noopener noreferrer" href="'+e(x.url)+'">'+(i+1)+' · '+e(x.label||'Original report')+' ↗</a>').join(' ')+'</p>').join('')+(s.chart?'<p>Chart by The Kyiv Frontline · Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> / Unsplash</p>':'<p>Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> · Unsplash</p>')+'</details>'
+ const links=s.contextLinks?.length?'<aside style="padding:14px 0;margin-top:1.4em;border-top:2px solid #0d776d"><b>Related coverage</b>'+s.contextLinks.map(x=>'<a style="display:block;line-height:1.45;margin-top:10px;color:#06685f;text-decoration:underline" href="/article/'+e(x.id)+'">'+e(x.title)+' ↗</a>').join('')+'</aside>':'';
+ const sourceUrl=e(s.originalURL||s.source?.url||'');
+ const photoUrl=e(s.photo||s.imageCredit?.url||'');
+ const photoCredit=hasPhoto(s)?'<p class="credit photo-note">'+tr("Photo by")+' <a href="'+photoUrl+'" target="_blank" rel="noopener noreferrer">'+(s.author||e(s.imageCredit?.name||''))+'</a> · '+esc(tr("Illustrative photo · Click to enlarge"))+'</p>':'';
+ const credits='<p class="byline">'+tr("Reported by")+' <a href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">'+(s.publisher||e(s.source?.name||''))+'</a> · '+day(s.publishedAt)+'</p>'+photoCredit;
+ const photoNote=hasPhoto(s)?(s.chart?'<p>Chart by The Kyiv Frontline · Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> / Unsplash</p>':'<p>Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> · Unsplash</p>'):'';
+ return links+'<details class="tkfrefs"><summary>'+esc(tr("References"))+'</summary>'+credits+Array.from(groups,([name,rows])=>'<p><b>'+e(name)+'</b> '+(rows[0].tg?'<a target="_blank" rel="noopener" href="https://t.me/'+e(rows[0].tg)+'">Telegram ↗</a>':'')+'<br>'+rows.map((x,i)=>'<a style="text-decoration:underline;margin-right:12px" target="_blank" rel="noopener noreferrer" href="'+e(x.url)+'">'+(i+1)+' · '+e(x.label||'Original report')+' ↗</a>').join(' ')+'</p>').join('')+photoNote+'</details>'
 }
 function photoDialog(img){
  const modal=document.createElement('dialog'),full=document.createElement('img'),bar=document.createElement('div'),close=document.createElement('button');
