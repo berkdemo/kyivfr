@@ -68,7 +68,11 @@ function newsroom() {
     (x) => !["lead", "left1", "right1", "left2", "right2"].includes(x.position),
   );
   function take(n, where) {
-    const list = pool.filter(where).slice(0, n);
+    const found = pool.filter(where);
+    const list = [
+      ...found.filter((s) => hasPhoto(s)),
+      ...found.filter((s) => !hasPhoto(s)),
+    ].slice(0, n);
     for (const s of list) pool.splice(pool.indexOf(s), 1);
     return list;
   }
@@ -447,7 +451,7 @@ function sectionPage(name) {
       title: latinTitle({ title: s.rawTitle, title_en: s.translations?.en?.title, title_tr: s.translations?.tr?.title, title_uk: s.translations?.uk?.title }) || s.rawTitle || "",
       deck: s.original?.deck || s.deck || "",
       url: href(s),
-      img: hasPhoto(s.image) ? s.image : null,
+      img: hasPhoto(s) ? s.image : null,
       tag: s.topic || name,
       when: fmt(s.publishedAt),
     }))
@@ -459,10 +463,16 @@ function sectionPage(name) {
         '<p class="sp-empty">' + esc(soon) + "</p>";
       return;
     }
-    const take = (n) => all.splice(0, n);
+    // Picture cards take stories with a photo first; the rest go to the text lists.
+    const take = (n, pictures = true) => {
+      const list = pictures ? all.filter((x) => hasPhoto(x.img)).slice(0, n) : [];
+      list.push(...all.filter((x) => !list.includes(x)).slice(0, n - list.length));
+      for (const x of list) all.splice(all.indexOf(x), 1);
+      return list;
+    };
     const lead = take(1),
       mid = take(2),
-      side = take(4),
+      side = take(4, false),
       row = take(5),
       more = take(7);
     const rest = all.splice(0);

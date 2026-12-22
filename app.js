@@ -259,7 +259,7 @@ function prepare() {
   };
   // Home rule: the lead is the day's top story; the four side slots are Ukraine and world
   // news (never sport), each with a real photo.
-  const photo = (x) => /^(https?:|media\/)/.test(x.image || "");
+  const photo = (x) => hasPhoto(x);
   const daily = (x) =>
     /^ukraine-daily-/.test(x.id) ||
     /^Ukraine news review\b/i.test(x.rawTitle || x.translations?.en?.title || "");
@@ -272,9 +272,14 @@ function prepare() {
   const rails = ["left1", "right1", "left2", "right2"];
   for (const position of rails)
     take(position, (x) => x.slot === "latest" && news(x) && photo(x) && !daily(x));
-  for (const position of rails)
-    if (!latest.some((x) => x.position === position))
-      take(position, (x) => news(x));
+  const home = ["War in Ukraine", "Defense", "Diplomacy", "Energy", "Economy", "Kyiv"];
+  for (const match of [
+    (x) => home.includes(x.desk) && photo(x) && !daily(x),
+    (x) => news(x) && photo(x) && !daily(x),
+    (x) => news(x),
+  ])
+    for (const position of rails)
+      if (!latest.some((x) => x.position === position)) take(position, match);
   for (const x of latest)
     if (!used.has(x))
       x.position = x.slot === "pick" ? "pick" : x.placement || "standard";
@@ -334,7 +339,16 @@ function populateMenu() {
     if (e.target.closest("button,a")) menu.close();
   };
 }
+// The feed draws a card with the headline on it when it finds no photo. The page prints the
+// headline itself, so that card is not a photo here.
+function isGraphic(s) {
+  return (
+    s?.photoCredit?.kind === "editorial-graphic" ||
+    /editorial graphic/i.test(s?.imageCredit?.name || "")
+  );
+}
 function hasPhoto(s) {
+  if (isGraphic(s)) return false;
   const img = typeof s === "string" ? s : s?.image || s?.img || "";
   if (!img || typeof img !== "string") return false;
   if (/fallback\.webp$/i.test(img) || /^media\/photo-[^/?#]+\.webp(?:[?#].*)?$/i.test(img))
@@ -662,7 +676,7 @@ function archive(c, topic) {
         "</nav>";
   const visible = list.filter((s) => !topic || s.topic === topic);
   if (!visible.length) return '<a href="' + url(c) + '">Return to section</a>';
-  const withPhoto = visible.filter((s) => s.image != null);
+  const withPhoto = visible.filter((s) => hasPhoto(s));
   const lead = withPhoto[0] || visible[0];
   const rest = visible.filter((s) => s !== lead);
   const side = rest.slice(0, 3),

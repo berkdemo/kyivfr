@@ -298,8 +298,15 @@ function isDaily(story) {
   );
 }
 
+function isGraphic(story) {
+  return (
+    story?.photoCredit?.kind === "editorial-graphic" ||
+    /editorial graphic/i.test(story?.imageCredit?.name || "")
+  );
+}
+
 function hasPhoto(story) {
-  return /^(https?:|media\/)/.test(story.image || "");
+  return !isGraphic(story) && /^(https?:|media\/)/.test(story.image || "");
 }
 
 function pickLead(stories) {
@@ -326,6 +333,7 @@ function pickLead(stories) {
 }
 
 function imageHref(story) {
+  if (isGraphic(story)) return "";
   const image = String(story?.image || "");
   if (/^https:\/\//.test(image)) return image;
   if (image.startsWith("media/")) return "/" + image;
