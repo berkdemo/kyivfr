@@ -16,22 +16,31 @@ const SPA = new Set([
   "ukraine",
 ]);
 
-const BRIEF_EXACT = new Set([
+const FEED_EXACT = new Set([
   "/data/stories.json",
   "/data/briefs-status.json",
   "/data/sport.json",
   "/data/story.json",
   "/data/losses.json",
   "/data/ukraine-pulse.json",
+  "/data/power-outages.json",
   "/rss.xml",
 ]);
 
-function briefPath(path) {
+const STATIC_FALLBACK = new Set([
+  "/data/stories.json",
+  "/data/losses.json",
+  "/data/ukraine-pulse.json",
+  "/rss.xml",
+]);
+
+function feedPath(path) {
+  return FEED_EXACT.has(path) || path.startsWith("/data/power-outages/");
+}
+
+function gonePath(path) {
   return (
-    BRIEF_EXACT.has(path) ||
-    path.startsWith("/article/brief-") ||
-    path.startsWith("/article/ukraine-daily-") ||
-    path.startsWith("/editions/")
+    path.startsWith("/article/ukraine-daily-") || path.startsWith("/editions/")
   );
 }
 
@@ -59,35 +68,92 @@ function notFound() {
   );
 }
 
-async function fromBriefs(req, env) {
-  if (!env.BRIEFS) return null;
+function feedUnavailable() {
+  return Response.json(
+    { ok: false, error: "feed unavailable" },
+    { status: 503, headers: { "cache-control": "no-store" } },
+  );
+}
+
+function edgeCache() {
   try {
-    return await env.BRIEFS.fetch(req);
-  } catch (e) {
-    return Response.json(
-      { ok: false, error: e.message || e.name, worker: "kyivfr-briefs" },
-      { status: 503, headers: { "cache-control": "no-store" } },
-    );
+    return caches.default;
+  } catch {
+    return null;
   }
 }
 
+async function matchCache(key) {
+  const cache = edgeCache();
+  if (!cache) return null;
+  try {
+    return (await cache.match(key)) || null;
+  } catch {
+    return null;
+  }
+}
+
+async function putCache(key, response, ctx) {
+  const cache = edgeCache();
+  if (!cache || !response?.ok) return;
+  const copy = response.clone();
+  const job = cache.put(key, copy).catch(() => {});
+  if (ctx?.waitUntil) ctx.waitUntil(job);
+  else await job;
+}
+
+async function fromFeed(req, env, ctx, cacheTtl) {
+  const origin = String(env.FEED_ORIGIN || "").replace(/\/+$/, "");
+  if (!origin) return null;
+  const url = new URL(req.url);
+  const target = origin + url.pathname + url.search;
+  const cacheKey = new Request(target, { method: "GET" });
+  try {
+    const live = await fetch(target, {
+      method: req.method === "HEAD" ? "HEAD" : "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(8000),
+      cf: { cacheTtl, cacheEverything: true },
+    });
+    if (live.ok) {
+      if (req.method === "GET") await putCache(cacheKey, live, ctx);
+      return live;
+    }
+    const cached = await matchCache(cacheKey);
+    if (cached) return cached;
+    return live;
+  } catch {
+    return (await matchCache(cacheKey)) || null;
+  }
+}
+
+async function staticFallback(req, env, path) {
+  if (!STATIC_FALLBACK.has(path) || !env.ASSETS) return null;
+  const fallback = await env.ASSETS.fetch(req);
+  if (fallback.ok) return fallback;
+  return null;
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname;
-    if (briefPath(path)) {
-      const live = await fromBriefs(req, env);
-      if (live && live.ok) return live;
-      if (
-        path === "/data/losses.json" ||
-        path === "/data/ukraine-pulse.json" ||
-        path === "/data/stories.json" ||
-        path === "/rss.xml"
-      ) {
-        const fallback = await env.ASSETS.fetch(req);
-        if (fallback.ok) return fallback;
-      }
+    if (gonePath(path)) return notFound();
+    if (feedPath(path)) {
+      const live = await fromFeed(req, env, ctx, 60);
+      if (live?.ok) return live;
+      const fallback = await staticFallback(req, env, path);
+      if (fallback) return fallback;
       if (live) return live;
+      return feedUnavailable();
+    }
+    if (path.startsWith("/media/")) {
+      const asset = await env.ASSETS.fetch(req);
+      if (asset.status !== 404) return asset;
+      const live = await fromFeed(req, env, ctx, 86400);
+      if (live?.ok) return live;
+      if (live) return live;
+      return asset;
     }
     const asset = await env.ASSETS.fetch(req);
     if (asset.status !== 404) return asset;

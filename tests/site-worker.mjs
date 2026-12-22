@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import worker from "../worker/site.js";
 
+const ORIGIN = "http://ec2-18-196-80-3.eu-central-1.compute.amazonaws.com";
+
 const assets = {
   async fetch(req) {
     const path = new URL(
@@ -15,50 +17,170 @@ const assets = {
       return Response.json({ date: "2026-12-18", totals: { Personnel: 1 } });
     if (path === "/data/stories.json")
       return Response.json([{ id: "static-fallback" }]);
+    if (path === "/data/ukraine-pulse.json")
+      return Response.json({ updated_at: "static-pulse" });
     if (path === "/rss.xml")
       return new Response("<rss>static</rss>", {
         headers: { "content-type": "application/rss+xml" },
+      });
+    if (path === "/media/photo-15.webp")
+      return new Response("static-photo", {
+        headers: { "content-type": "image/webp" },
       });
     return new Response("missing", { status: 404 });
   },
 };
 
-const briefs = {
-  async fetch(req) {
-    const path = new URL(req.url).pathname;
-    if (path === "/data/stories.json" && !new URL(req.url).searchParams.has("fail"))
-      return Response.json([{ id: "brief-2-1" }]);
-    if (path === "/data/stories.json")
-      return Response.json({ ok: false, error: "D1_ERROR" }, { status: 500 });
-    if (path === "/rss.xml")
-      return new Response("<rss></rss>", {
-        headers: { "content-type": "application/rss+xml" },
-      });
-    return new Response("no", { status: 404 });
+const cacheStore = new Map();
+globalThis.caches = {
+  default: {
+    async match(req) {
+      const key = typeof req === "string" ? req : req.url;
+      const hit = cacheStore.get(key);
+      return hit ? hit.clone() : undefined;
+    },
+    async put(req, res) {
+      const key = typeof req === "string" ? req : req.url;
+      cacheStore.set(key, res.clone());
+    },
   },
 };
 
-const env = { ASSETS: assets, BRIEFS: briefs };
+let originMode = "ok";
+const originCalls = [];
 
-async function hit(path) {
-  return worker.fetch(new Request("https://thekyivfrontline.com" + path), env);
+globalThis.fetch = async (input, init = {}) => {
+  const url = new URL(typeof input === "string" ? input : input.url);
+  originCalls.push({
+    href: url.href,
+    method: init.method || "GET",
+    timeout: Boolean(init.signal),
+    cacheTtl: init.cf?.cacheTtl,
+    cacheEverything: init.cf?.cacheEverything,
+  });
+  if (originMode === "throw") throw new Error("origin down");
+  if (originMode === "fail")
+    return Response.json({ ok: false, error: "origin" }, { status: 502 });
+  if (url.origin !== ORIGIN) return new Response("unexpected origin", { status: 599 });
+  const path = url.pathname;
+  if (path === "/data/stories.json")
+    return Response.json([{ id: "brief-2-1" }]);
+  if (path === "/data/story.json") {
+    const id = url.searchParams.get("id") || url.searchParams.get("slug") || "";
+    if (!id || id === "bad")
+      return Response.json({ ok: false, error: "bad id" }, { status: 400 });
+    if (id === "missing-id")
+      return Response.json({ ok: false, error: "not found" }, { status: 404 });
+    return Response.json({ id });
+  }
+  if (path === "/data/briefs-status.json")
+    return Response.json({ ok: true, stored: 12 });
+  if (path === "/data/sport.json")
+    return Response.json({ league: [{ id: "sport-1" }] });
+  if (path === "/data/losses.json")
+    return Response.json({ date: "2026-12-22", totals: { Personnel: 9 } });
+  if (path === "/data/ukraine-pulse.json")
+    return Response.json({ updated_at: "live-pulse" });
+  if (path === "/data/power-outages.json")
+    return Response.json({ updatedAt: "live-outages", regions: {} });
+  if (path === "/data/power-outages/kyiv.json")
+    return Response.json({ region: "kyiv", groups: [] });
+  if (path === "/rss.xml")
+    return new Response("<rss>live</rss>", {
+      headers: { "content-type": "application/rss+xml" },
+    });
+  if (path === "/media/1b7728f753678df73c5e.jpg")
+    return new Response("aws-jpeg", {
+      headers: { "content-type": "image/jpeg" },
+    });
+  if (path === "/media/photo-15.webp")
+    return new Response("origin-should-not-win", {
+      headers: { "content-type": "image/webp" },
+    });
+  return Response.json({ ok: false, error: "not found" }, { status: 404 });
+};
+
+const env = { ASSETS: assets, FEED_ORIGIN: ORIGIN };
+
+async function hit(path, currentEnv = env) {
+  return worker.fetch(
+    new Request("https://thekyivfrontline.com" + path),
+    currentEnv,
+  );
 }
+
+originMode = "ok";
+originCalls.length = 0;
+cacheStore.clear();
 
 assert.equal((await hit("/data/stories.json")).status, 200);
 assert.equal((await (await hit("/data/stories.json")).json())[0].id, "brief-2-1");
-assert.equal((await hit("/rss.xml")).status, 200);
+assert.equal((await (await hit("/data/story.json?id=brief-2-1")).json()).id, "brief-2-1");
+assert.equal((await hit("/data/story.json?id=bad")).status, 400);
+assert.equal((await hit("/data/story.json?id=missing-id")).status, 404);
+assert.equal((await (await hit("/data/briefs-status.json")).json()).stored, 12);
+assert.equal((await (await hit("/data/sport.json")).json()).league[0].id, "sport-1");
+assert.equal((await (await hit("/data/losses.json")).json()).totals.Personnel, 9);
+assert.equal((await (await hit("/data/ukraine-pulse.json")).json()).updated_at, "live-pulse");
+assert.equal((await (await hit("/data/power-outages.json")).json()).updatedAt, "live-outages");
+assert.equal((await (await hit("/data/power-outages/kyiv.json")).json()).region, "kyiv");
+assert.equal(await (await hit("/rss.xml")).text(), "<rss>live</rss>");
+
+const storiesCall = originCalls.find((c) => c.href === ORIGIN + "/data/stories.json");
+assert.ok(storiesCall);
+assert.equal(storiesCall.timeout, true);
+assert.equal(storiesCall.cacheTtl, 60);
+assert.equal(storiesCall.cacheEverything, true);
+assert.ok(
+  originCalls.some((c) => c.href === ORIGIN + "/data/story.json?id=brief-2-1"),
+);
+
+assert.equal(await (await hit("/media/photo-15.webp")).text(), "static-photo");
+assert.equal(
+  originCalls.some((c) => c.href === ORIGIN + "/media/photo-15.webp"),
+  false,
+);
+assert.equal(
+  await (await hit("/media/1b7728f753678df73c5e.jpg")).text(),
+  "aws-jpeg",
+);
+const mediaCall = originCalls.find(
+  (c) => c.href === ORIGIN + "/media/1b7728f753678df73c5e.jpg",
+);
+assert.ok(mediaCall);
+assert.equal(mediaCall.cacheTtl, 86400);
+assert.equal(mediaCall.cacheEverything, true);
+
+assert.equal((await hit("/article/brief-2-1")).status, 200);
+assert.equal(await (await hit("/article/brief-2-1")).text(), "<html>home</html>");
+assert.equal((await hit("/article/ukraine-daily-2026-12-18")).status, 404);
+assert.equal((await hit("/editions/2026-12-18")).status, 404);
 assert.equal((await hit("/archive")).status, 200);
 assert.equal((await hit("/this-path-does-not-exist-xyz")).status, 404);
 assert.match(await (await hit("/this-path-does-not-exist-xyz")).text(), /404/);
-const failed = {
-  async fetch() {
-    return Response.json({ ok: false, error: "D1_ERROR" }, { status: 500 });
-  },
-};
-const fallback = await worker.fetch(
-  new Request("https://thekyivfrontline.com/data/stories.json"),
-  { ASSETS: assets, BRIEFS: failed },
-);
+
+originMode = "fail";
+const cachedStories = await hit("/data/stories.json");
+assert.equal(cachedStories.status, 200);
+assert.equal((await cachedStories.json())[0].id, "brief-2-1");
+
+cacheStore.clear();
+const fallback = await hit("/data/stories.json");
 assert.equal(fallback.status, 200);
 assert.equal((await fallback.json())[0].id, "static-fallback");
+assert.equal((await (await hit("/data/losses.json")).json()).totals.Personnel, 1);
+assert.equal((await (await hit("/data/ukraine-pulse.json")).json()).updated_at, "static-pulse");
+assert.equal(await (await hit("/rss.xml")).text(), "<rss>static</rss>");
+assert.equal((await hit("/data/sport.json")).status, 502);
+assert.equal((await hit("/data/power-outages.json")).status, 502);
+
+originMode = "throw";
+cacheStore.clear();
+const thrown = await hit("/data/stories.json");
+assert.equal(thrown.status, 200);
+assert.equal((await thrown.json())[0].id, "static-fallback");
+assert.equal((await hit("/data/sport.json")).status, 503);
+assert.equal(await (await hit("/media/photo-15.webp")).text(), "static-photo");
+assert.equal((await hit("/media/1b7728f753678df73c5e.jpg")).status, 404);
+
 console.log("site worker checks passed");

@@ -9,7 +9,7 @@
     "run_worker_first": true,
     "not_found_handling": "none"
   },
-  "services": [
-    { "binding": "BRIEFS", "service": "kyivfr-briefs" }
-  ]
+  "vars": {
+    "FEED_ORIGIN": "http://ec2-18-196-80-3.eu-central-1.compute.amazonaws.com"
+  }
 }
