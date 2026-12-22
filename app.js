@@ -213,6 +213,11 @@ function persist() {
 }
 function prepare() {
   latest = payload.stories
+    .filter(
+      (s) =>
+        !/^ukraine-daily-/.test(s.id) &&
+        !/^Ukraine news review\b/i.test(s.translations?.en?.title || ""),
+    )
     .map((s) => {
       const t = s.translations[lang] || s.translations.en;
       const fallback = !s.translations[lang];
@@ -237,7 +242,7 @@ function prepare() {
       };
     })
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-  edition = latest[0].publishedAt;
+  edition = latest[0]?.publishedAt || new Date().toISOString();
   lookup = new Map();
   for (const s of latest) {
     lookup.set(s.id, s);
@@ -253,15 +258,19 @@ function prepare() {
   };
   // Home rule: the lead is the day's top story; the four side slots are Ukraine and world
   // news (never sport), each with a real photo.
-  const photo = (x) => /^https?:/.test(x.image || "");
+  const photo = (x) => /^(https?:|media\/)/.test(x.image || "");
+  const daily = (x) =>
+    /^ukraine-daily-/.test(x.id) ||
+    /^Ukraine news review\b/i.test(x.rawTitle || x.translations?.en?.title || "");
   const news = (x) => x.desk !== "Sport" && x.topicKey !== "Sport";
-  take("lead", (x) => x.slot === "hero");
+  take("lead", (x) => x.slot === "hero" && !daily(x));
   if (!latest.some((x) => x.position === "lead"))
-    take("lead", (x) => news(x) && photo(x));
-  if (!latest.some((x) => x.position === "lead")) take("lead", () => true);
+    take("lead", (x) => news(x) && photo(x) && !daily(x));
+  if (!latest.some((x) => x.position === "lead"))
+    take("lead", (x) => !daily(x));
   const rails = ["left1", "right1", "left2", "right2"];
   for (const position of rails)
-    take(position, (x) => x.slot === "latest" && news(x) && photo(x));
+    take(position, (x) => x.slot === "latest" && news(x) && photo(x) && !daily(x));
   for (const position of rails)
     if (!latest.some((x) => x.position === position))
       take(position, (x) => news(x));
@@ -1122,8 +1131,8 @@ function render(reset = true) {
   } else if (r === "saved") {
     title = "Saved stories";
     html = savedPage();
-  } else if (r === "search") {
-    title = "Search";
+  } else if (r === "search" || r === "archive") {
+    title = r === "archive" ? "Archive" : "Search";
     html = searchPage();
   } else if (r === "about") {
     title = "About this edition";
@@ -1239,7 +1248,7 @@ document.addEventListener("click", (e) => {
     e.altKey ||
     e.button ||
     location.protocol === "file:" ||
-    !/^\/(?:ukraine(?:\/|$)|article\/|section\/|(?:latest|search|saved|about|radar|editorial-standards|corrections|contact|privacy|terms|sitemap)?$)/.test(
+    !/^\/(?:ukraine(?:\/|$)|article\/|section\/|(?:latest|search|archive|saved|about|radar|editorial-standards|corrections|contact|privacy|terms|sitemap)?$)/.test(
       a.pathname,
     )
   )
@@ -1300,8 +1309,22 @@ async function start() {
       return fallback[key === "site-config" ? "config" : key];
     }),
   );
-  const archived=location.pathname.match(/^\/article\/(ukraine-daily-\d{4}-\d{2}-\d{2})/);
- if(archived&&!stories.some(s=>s.id===archived[1])){const r=await fetch('/editions/'+archived[1].slice(-10)+'.json');if(r.ok)stories.push(await r.json())}
+  const brief = location.pathname.match(/^\/article\/(brief-\d+-\d+)/);
+  if (brief) {
+    try {
+      const r = await fetch("/data/story.json?id=" + brief[1], {
+        signal: AbortSignal.timeout(8000),
+      });
+      if (r.ok) {
+        const full = await r.json();
+        if (full?.id) {
+          const i = stories.findIndex((s) => s.id === full.id);
+          if (i >= 0) stories[i] = full;
+          else stories.unshift(full);
+        }
+      }
+    } catch {}
+  }
  payload = { stories, losses, config };
   prepare();
   loadSaved();

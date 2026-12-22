@@ -131,6 +131,7 @@ try {
     "/terms",
     "/sitemap",
     "/search",
+    "/archive",
     "/saved",
     ...sections.slice(1).map((x) => "/section/" + slug(x)),
     ...latest.map((s) => "/article/" + s.id),
