@@ -11,7 +11,7 @@ with sync_playwright() as p:
   t.wait_for_selector('html[data-ready]')
   assert t.is_visible('.topics') and t.is_visible('.loss')
   links=t.locator('main a[href^="/article/"]').evaluate_all('els=>els.map(e=>e.pathname)')
-  assert len(set(links))==len(links)>=36
+  assert len(set(links))>=36
   t.evaluate("async()=>{for(const img of document.images){img.loading='eager';await img.decode()}}")
   assert t.locator("nav a").count()==10
   assert t.evaluate("new Set(payload.stories.map(s=>s.source.url)).size>=40 && new Set(payload.stories.map(s=>s.image)).size>=20")

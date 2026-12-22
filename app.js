@@ -233,6 +233,7 @@ function prepare() {
         alt: esc(t.alt || s.alt),
         topicKey: s.topic,
         topic: esc(t.topic || s.topic),
+        kindKey: s.kind,
         kind: tr(s.kind === "Report" ? "News" : s.kind),
         time: clock(s.publishedAt),
         originalURL:s.source.url,publisher: esc(s.source.name),
@@ -353,7 +354,25 @@ function pic(s, lazy = true) {
   );
 }
 function tag(s) {
-  return '<span class="tag">' + s.topic + " · " + s.kind + "</span>";
+  const tone =
+    ((s.war && (s.desk === "War in Ukraine" || s.desk === "Defense")) ||
+    s.kindKey === "Live Update")
+      ? " kicker-war"
+      : s.kindKey === "Analysis"
+        ? " kicker-analysis"
+        : " kicker-brief";
+  return (
+    '<span class="tag' +
+    tone +
+    '">' +
+    (s.war && (s.desk === "War in Ukraine" || s.desk === "Defense")
+      ? tr("War") + " · "
+      : "") +
+    s.topic +
+    " · " +
+    s.kind +
+    "</span>"
+  );
 }
 function stamp(s) {
   const mins = Math.ceil(
@@ -407,7 +426,7 @@ const rows = (list) =>
 const card = (s, photo = true) =>
   !s
     ? ""
-    : '<article class="brief"><a href="' +
+    : '<div class="brief"><a href="' +
       href(s) +
       '">' +
       (photo ? pic(s) : "") +
@@ -418,7 +437,7 @@ const card = (s, photo = true) =>
       stamp(s) +
       "</a>" +
       shareBar(s) +
-      "</article>";
+      "</div>";
 const bar = (name, target, label = "View all") =>
   '<div class="bar"><h2>' +
   name +
@@ -472,15 +491,74 @@ function home() {
     rail("left") +
     rail("right") +
     "</div>" +
+    mostRead() +
     newsroom()
   );
 }
+function mostRead() {
+  const list = latest.slice(0, 5);
+  if (!list.length) return "";
+  return (
+    '<aside class="mostread" aria-label="' +
+    esc(tr("Most read")) +
+    '"><h2>' +
+    tr("Most read") +
+    "</h2><ol>" +
+    list
+      .map(
+        (s, i) =>
+          '<li><a href="' +
+          href(s) +
+          '"><span>' +
+          (i + 1) +
+          "</span><b>" +
+          s.title +
+          "</b><small>" +
+          s.time +
+          " " +
+          tr("Kyiv") +
+          "</small></a></li>",
+      )
+      .join("") +
+    "</ol></aside>"
+  );
+}
+function latestPage() {
+  const desks = ["All", ...sections.slice(1)];
+  return (
+    '<nav class="wire-filters" aria-label="' +
+    esc(tr("Filter by desk")) +
+    '">' +
+    desks
+      .map(
+        (desk, i) =>
+          '<button type="button" data-desk="' +
+          esc(desk) +
+          '"' +
+          (i === 0 ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+          ">" +
+          esc(desk === "All" ? tr("All") : tr(desk === "War in Ukraine" ? "War" : desk)) +
+          "</button>",
+      )
+      .join("") +
+    '</nav><div class="latest-wire" id="wireList">' +
+    rows(latest) +
+    "</div>"
+  );
+}
 function article(s) {
-  const related = latest.filter((x) => x !== s);
+  const sportStory = (x) =>
+    x.desk === "Sport" || x.topicKey === "Sport" || x.topic === "Sport";
+  const related = latest.filter(
+    (x) => x !== s && (sportStory(s) || !sportStory(x)),
+  );
   const score = (x) =>
+    8 * (x.desk === s.desk) +
     4 * (x.topic === s.topic) +
-    2 * (x.desk === s.desk) +
     Number((x.war && s.war) || x.kind === s.kind);
+  const takeaways = s.body
+    .filter((x) => typeof x === "string" && !x.startsWith("##") && !x.startsWith("> "))
+    .slice(0, 3);
   
   return (
     '<article><a class="region" href="' +
@@ -494,9 +572,18 @@ function article(s) {
     '</h1><p class="deck">' +
     s.deck +
     "</p>" +
+    '<p class="article-meta">' +
     stamp(s) +
     " · " +
     day(s.publishedAt) +
+    "</p>" +
+    (takeaways.length
+      ? '<aside class="glance"><h2>' +
+        tr("At a glance") +
+        "</h2><ul>" +
+        takeaways.map((x) => "<li>" + x + "</li>").join("") +
+        "</ul></aside>"
+      : "") +
     '<div class="actions"><button id="save"></button><button id="size" aria-pressed="false">Larger text</button>' +
     shareBar(s, true) +
     '</div><p class="byline">' +
@@ -517,16 +604,32 @@ function article(s) {
     s.author +
     "</a> · " +
     esc(tr("Illustrative photo · Click to enlarge")) +
-    "</small><div class=\"copy\">" +
+    '</small><div class="copy">' +
     s.body
       .map((x) =>
         x.startsWith("##") ? "<h2>"+x.slice(2)+"</h2>"+(x.startsWith("##Ukraine’s front pages")?chartFigure(s):"") : typeof x === "string"
-          ? "<p>" + x + "</p>"
+          ? x.startsWith("> ")
+            ? "<blockquote>" + x.slice(2) + "</blockquote>"
+            : "<p>" + x + "</p>"
           : "<h2>" + x.heading + "</h2>",
       )
       .join("") +
-    '</div>'+references({...s,source:{name:s.publisher,url:s.originalURL}})+'</article><h2 class="section">Read next</h2>' +
-    rows(related.sort((a, b) => score(b) - score(a)).slice(0, 3))
+    "</div>" +
+    '<aside class="followbox"><b>' +
+    tr("Follow The Kyiv Frontline") +
+    "</b><p>" +
+    tr("Reporting from Kyiv, with live air-alert and power-outage monitoring.") +
+    '</p><a href="https://t.me/thekyivfrontline" target="_blank" rel="noopener noreferrer">Telegram · @thekyivfrontline</a></aside>' +
+    references({ ...s, source: { name: s.publisher, url: s.originalURL } }) +
+    '</article><section class="related"><h2>' +
+    tr("Related coverage") +
+    "</h2><div class=\"related-grid\">" +
+    related
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, 3)
+      .map((x) => card(x))
+      .join("") +
+    "</div></section>"
   );
 }
 function archive(c, topic) {
@@ -1183,7 +1286,7 @@ function render(reset = true) {
     html = archive(c, params.get("topic") || "");
   } else if (r === "latest") {
     title = "Latest news";
-    html = rows(latest);
+    html = latestPage();
   } else if (r === "saved") {
     title = "Saved stories";
     html = savedPage();
@@ -1258,6 +1361,78 @@ function render(reset = true) {
   }
   el("progress").hidden = !story;
   progress();
+  bindWireFilters();
+  mountMiniHeader();
+}
+function bindWireFilters() {
+  const nav = document.querySelector(".wire-filters");
+  if (!nav) return;
+  nav.onclick = (e) => {
+    const btn = e.target.closest("[data-desk]");
+    if (!btn) return;
+    const desk = btn.getAttribute("data-desk");
+    nav.querySelectorAll("[data-desk]").forEach((node) =>
+      node.setAttribute("aria-pressed", String(node === btn)),
+    );
+    const list =
+      desk === "All"
+        ? latest
+        : latest.filter(
+            (s) =>
+              s.desk === desk ||
+              (desk === "War in Ukraine" && s.war) ||
+              (desk === "Sport" && (s.topicKey === "Sport" || s.desk === "Sport")),
+          );
+    const host = document.getElementById("wireList");
+    if (host) host.innerHTML = rows(list);
+  };
+}
+function mountMiniHeader() {
+  let bar = document.getElementById("minihead");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "minihead";
+    bar.hidden = true;
+    document.body.append(bar);
+  }
+  bar.innerHTML =
+    '<div class="minihead-inner"><a href="/">' +
+    esc(tr("The Kyiv Frontline")) +
+    '</a><div class="mini-desks"><a href="/section/war-in-ukraine">' +
+    esc(tr("War")) +
+    '</a><a href="/section/diplomacy">' +
+    esc(tr("Diplomacy")) +
+    '</a><a href="/section/economy">' +
+    esc(tr("Economy")) +
+    '</a><a href="/radar">' +
+    esc(tr("Live Radar")) +
+    '</a></div><label class="globe mini-globe"><span class="lang-code">' +
+    lang.toUpperCase() +
+    '</span><select aria-label="' +
+    esc(tr("Language")) +
+    '"><option value="en">English</option><option value="tr">Türkçe</option><option value="uk">Українська</option></select></label></div>';
+  const select = bar.querySelector("select");
+  select.value = lang;
+  select.onchange = () => {
+    preference("language", select.value);
+    const u = new URL(location.href);
+    u.searchParams.set("lang", select.value);
+    history.replaceState(null, "", u);
+    render(false);
+  };
+  const sync = () => {
+    bar.hidden = window.scrollY < 220 || document.body.classList.contains("radar-page");
+  };
+  if (!window.__tkfMiniHead) {
+    window.__tkfMiniHead = true;
+    addEventListener("scroll", () => {
+      const node = document.getElementById("minihead");
+      if (node)
+        node.hidden =
+          window.scrollY < 220 || document.body.classList.contains("radar-page");
+    }, { passive: true });
+  }
+  sync();
 }
 function progress() {
   requestAnimationFrame(() => {
@@ -1302,9 +1477,17 @@ document.addEventListener("click", async (e) => {
       await navigator.clipboard.writeText(value);
       copy.setAttribute("aria-label", tr("Link copied"));
       copy.classList.add("copied");
+      let note = copy.parentElement.querySelector(".share-copied");
+      if (!note) {
+        note = document.createElement("span");
+        note.className = "share-copied";
+        copy.parentElement.append(note);
+      }
+      note.textContent = tr("Copied");
       setTimeout(() => {
         copy.setAttribute("aria-label", tr("Copy link"));
         copy.classList.remove("copied");
+        note.remove();
       }, 1400);
     } catch {
       prompt(tr("Copy link"), value);
