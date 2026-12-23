@@ -2,8 +2,10 @@ name = "kyiv-frontline-threats"
 main = "threat-scan.js"
 compatibility_date = "2025-11-01"
 
+# Retired: the scan runs on the AWS server (kf-threats.timer). Keep this empty, each run here
+# costs Workers KV writes.
 [triggers]
-crons = ["*/5 * * * *"]
+crons = []
 
 [vars]
 # Public channels to read, comma separated, no @. Use only channels you may republish from.
