@@ -2,14 +2,14 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getLocales } from "expo-localization";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { COUNTRIES, SITE } from "./countries";
+import { COUNTRIES, SITE, WORLD_NEWS } from "./countries";
 import { loadWorld } from "./hazards";
 import { getJson } from "./http";
 import { type Key, translate } from "./i18n";
 import { replaceReminders } from "./notify";
 import { syncPush } from "./push";
 import { reminders } from "./schedule";
-import type { AirRaidFeed, FollowedPlace, Hazard, Lang, OutageFeed, Place, Story, Threat } from "./types";
+import type { AirRaidFeed, FollowedPlace, Hazard, Lang, OutageFeed, Place, Story, Threat, WorldNews } from "./types";
 
 type Settings = { lang: Lang; places: FollowedPlace[]; saved: Story[]; welcomed: boolean };
 
@@ -21,6 +21,7 @@ type Store = Settings & {
   now: number;
   t: (key: Key) => string;
   stories: Feed<Story[]>;
+  worldNews: Feed<WorldNews>;
   world: Feed<Hazard[]>;
   outages: Record<string, Feed<OutageFeed>>;
   airRaids: Record<string, Feed<AirRaidFeed>>;
@@ -46,6 +47,7 @@ export function useStore(): Store {
 
 const SETTINGS = "settings-v1";
 const STORIES = "stories-v1";
+const WORLD = "world-news-v1";
 const outageKey = (country: string) => "outages-v1-" + country;
 
 function deviceLang(): Lang {
@@ -68,6 +70,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [now, setNow] = useState(Date.now());
   const [stories, setStories] = useState<Feed<Story[]>>(empty);
+  const [worldNews, setWorldNews] = useState<Feed<WorldNews>>(empty);
   const [world, setWorld] = useState<Feed<Hazard[]>>(empty);
   const [outages, setOutages] = useState<Store["outages"]>({});
   const [airRaids, setAirRaids] = useState<Store["airRaids"]>({});
@@ -81,12 +84,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       const defaults = { lang: deviceLang(), places: [], saved: [], welcomed: false };
-      const [kept, oldStories, ...oldOutages] = await Promise.all([
+      const [kept, oldStories, oldWorld, ...oldOutages] = await Promise.all([
         readJson<Partial<Settings>>(SETTINGS),
         readJson<Story[]>(STORIES),
+        readJson<WorldNews>(WORLD),
         ...Object.keys(COUNTRIES).map(async (c) => [c, await readJson<OutageFeed>(outageKey(c))] as const),
       ]);
       if (oldStories) setStories((s) => (s.data ? s : { data: oldStories, failed: false }));
+      if (oldWorld) setWorldNews((w) => (w.data ? w : { data: oldWorld, failed: false }));
       for (const [c, data] of oldOutages)
         if (data) setOutages((all) => (all[c]?.data ? all : { ...all, [c]: { data, failed: false } }));
       setSettings({ ...defaults, ...kept });
@@ -129,6 +134,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return writeJson(STORIES, list);
         })
         .catch(() => setStories((s) => ({ ...s, failed: true }))),
+      getJson<WorldNews>(WORLD_NEWS)
+        .then((data) => {
+          if (!Array.isArray(data?.events) || !Array.isArray(data.articles)) throw new Error("Unexpected world news");
+          setWorldNews({ data, failed: false });
+          return writeJson(WORLD, data);
+        })
+        .catch(() => setWorldNews((w) => ({ ...w, failed: true }))),
       loadWorld()
         .then((data) => setWorld({ data, failed: false }))
         .catch(() => setWorld({ data: null, failed: true })),
@@ -222,6 +234,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...settings,
       now,
       stories,
+      worldNews,
       world,
       outages,
       airRaids,
@@ -248,7 +261,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             : [story, ...s.saved],
         })),
     };
-  }, [settings, now, stories, world, outages, airRaids, threats, warnings, pushed, refresh]);
+  }, [settings, now, stories, worldNews, world, outages, airRaids, threats, warnings, pushed, refresh]);
 
   return store && <Context.Provider value={store}>{children}</Context.Provider>;
 }

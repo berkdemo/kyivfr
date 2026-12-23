@@ -86,3 +86,15 @@ export type Story = {
   source?: { name: string; url: string };
   translations: { en: Translation } & Partial<Record<Lang, Translation>>;
 };
+
+/** What worker/world.js serves. */
+export type WorldEvent = {
+  /** Day in UTC. */
+  date: string;
+  desk: string;
+  topic: string;
+  text: string;
+  links: { name: string; url: string }[];
+};
+export type WorldArticle = { title: string; deck: string; author: string; url: string; at: number };
+export type WorldNews = { events: WorldEvent[]; articles: WorldArticle[]; eventsAt: number; articlesAt: number };

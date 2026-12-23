@@ -32,6 +32,14 @@ const T = {
   share: ["Share", "Поділитися", "Paylaş"],
   notFound: ["This story is no longer available.", "Цей матеріал більше недоступний.", "Bu haber artık yok."],
   world: ["World", "Світ", "Dünya"],
+  worldEnglish: ["", "Світові новини доступні лише англійською.", "Dünya haberleri şimdilik yalnızca İngilizce."],
+  worldOld: ["World news has not updated since", "Світові новини не оновлювалися з", "Dünya haberlerinin son güncellemesi:"],
+  longReads: ["Long reads", "Докладніше", "Uzun okumalar"],
+  worldCredit: [
+    "Events: Wikipedia contributors, CC BY-SA 4.0, links and formatting removed. Articles: Global Voices, CC BY 3.0.",
+    "Події: автори Вікіпедії, CC BY-SA 4.0, посилання та форматування вилучено. Статті: Global Voices, CC BY 3.0.",
+    "Olaylar: Vikipedi katkıcıları, CC BY-SA 4.0, bağlantılar ve biçim kaldırıldı. Yazılar: Global Voices, CC BY 3.0.",
+  ],
   ukraine: ["Ukraine", "Україна", "Ukrayna"],
   airRaid: ["Air raid alert", "Повітряна тривога", "Hava saldırısı alarmı"],
   airClear: ["No air raid alert reported", "Тривоги не оголошено", "Bildirilen hava alarmı yok"],
@@ -106,9 +114,9 @@ const T = {
   privacy: ["Privacy policy", "Політика приватності", "Gizlilik politikası"],
   contact: ["Contact us", "Написати нам", "Bize yaz"],
   sources: [
-    "Sources: The Kyiv Frontline, regional power operators, uBilling, USGS, GDACS and the US National Weather Service. City data from GeoNames (CC BY 4.0). Map outlines from OCHA (CC BY-IGO) and Natural Earth.",
-    "Джерела: The Kyiv Frontline, обленерго, uBilling, USGS, GDACS та Національна метеослужба США. Дані про міста: GeoNames (CC BY 4.0). Контури карт: OCHA (CC BY-IGO) та Natural Earth.",
-    "Kaynaklar: The Kyiv Frontline, bölgesel elektrik şirketleri, uBilling, USGS, GDACS ve ABD Ulusal Hava Servisi. Şehir verisi: GeoNames (CC BY 4.0). Harita çizimleri: OCHA (CC BY-IGO) ve Natural Earth.",
+    "Sources: The Kyiv Frontline, Wikipedia, Global Voices, regional power operators, uBilling, USGS, GDACS and the US National Weather Service. City data from GeoNames (CC BY 4.0). Map outlines from OCHA (CC BY-IGO) and Natural Earth.",
+    "Джерела: The Kyiv Frontline, Вікіпедія, Global Voices, обленерго, uBilling, USGS, GDACS та Національна метеослужба США. Дані про міста: GeoNames (CC BY 4.0). Контури карт: OCHA (CC BY-IGO) та Natural Earth.",
+    "Kaynaklar: The Kyiv Frontline, Vikipedi, Global Voices, bölgesel elektrik şirketleri, uBilling, USGS, GDACS ve ABD Ulusal Hava Servisi. Şehir verisi: GeoNames (CC BY 4.0). Harita çizimleri: OCHA (CC BY-IGO) ve Natural Earth.",
   ],
   pushHint: [
     "Our server sends reminders from the newest schedule, even when the app is closed.",
@@ -161,6 +169,16 @@ const DESK: Record<string, [string, string]> = {
   Energy: ["Енергетика", "Enerji"],
   Technology: ["Технології", "Teknoloji"],
   Sport: ["Спорт", "Spor"],
+  Sports: ["Спорт", "Spor"],
+  "Armed conflicts and attacks": ["Збройні конфлікти й напади", "Çatışmalar ve saldırılar"],
+  "Arts and culture": ["Мистецтво й культура", "Sanat ve kültür"],
+  "Business and economy": ["Бізнес та економіка", "İş dünyası ve ekonomi"],
+  "Disasters and accidents": ["Катастрофи й аварії", "Afetler ve kazalar"],
+  "Health and environment": ["Здоров'я та довкілля", "Sağlık ve çevre"],
+  "International relations": ["Міжнародні відносини", "Uluslararası ilişkiler"],
+  "Law and crime": ["Право та злочинність", "Hukuk ve suç"],
+  "Politics and elections": ["Політика та вибори", "Siyaset ve seçimler"],
+  "Science and technology": ["Наука й технології", "Bilim ve teknoloji"],
 };
 export const deskName = (lang: Lang, desk: string) =>
   lang === "en" ? desk : (DESK[desk]?.[column(lang) - 1] ?? desk);
@@ -183,3 +201,9 @@ export const dateTime = (lang: Lang, at: number | string) =>
     minute: "2-digit",
     hourCycle: "h23",
   }).format(new Date(at));
+
+/** A calendar day such as 2026-12-23. */
+export const dayName = (lang: Lang, date: string) =>
+  new Intl.DateTimeFormat(LOCALE[lang], { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(
+    new Date(date + "T00:00:00Z"),
+  );

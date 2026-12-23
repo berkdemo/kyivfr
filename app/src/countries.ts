@@ -7,6 +7,7 @@ import { getJson } from "./http";
 import type { AirRaid, AirRaidFeed, Hazard, OutageFeed, Place, Threat } from "./types";
 
 export const SITE = "https://thekyivfrontline.com";
+export const WORLD_NEWS = "https://kyiv-frontline-world.berkecankelleci.workers.dev/";
 const BRIDGE = "https://kyivfr-public-bridge.berkecankelleci.workers.dev";
 
 export type Country = {

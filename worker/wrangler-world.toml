@@ -1,0 +1,14 @@
+name = "kyiv-frontline-world"
+main = "world.js"
+compatibility_date = "2026-12-16"
+workers_dev = true
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[observability]
+enabled = true
+
+[[kv_namespaces]]
+binding = "NEWS"
+id = "0dca8fddc2dd4f06a3d5f096acfbcdd1"

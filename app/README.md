@@ -19,6 +19,14 @@ News and worldwide hazards (USGS, GDACS) work everywhere. Everything else is dec
 - Either the push server or the phone sends outage reminders, never both.
 - Air raid alerts send no notifications. The current source is too slow for that.
 
+## World news
+
+The Worker in `worker/world.js` collects world news every 15 minutes and keeps it in KV. Phones never ask Wikipedia directly. Tests: `npm run test:world` in the repository root.
+
+- Events come from Wikipedia's Current events portal (CC BY-SA 4.0). Only sourced lines are used. Anyone can edit those pages, so a new or changed text is shown only after two collections in a row.
+- Articles come from Global Voices (CC BY 3.0): title, summary and link. Their photos have other licences and are not used.
+- The credit line under the list is required by both licences. Before adding a source, check that it allows commercial use. Agência Brasil and UN News were left out for that reason.
+
 ## Notifications
 
 The Worker in `worker/push.js` sends outage reminders, schedule changes and emergency outages through Expo's push service. It stores a push token, language and followed places for each phone, and forgets the phone when the app is removed or the last notification is turned off. Tables: `worker/push-schema.sql`. Tests: `npm run test:push` in the repository root. `/health` answers 503 when the cron has stopped.
