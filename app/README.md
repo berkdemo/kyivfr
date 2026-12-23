@@ -8,6 +8,8 @@ Expo (React Native) app for iPhone and Android. News, live alerts, power outage 
 
 `npx expo start` prints a code to open the app in Expo Go. Requests to the alert bridge are refused in a desktop browser on localhost, so use a phone for live alerts.
 
+A browser preview is at https://kyiv-frontline-app-preview.berkecankelleci.workers.dev (`worker/preview.js`). The `App preview` workflow publishes it on every push to a `claude/` branch that changes the app. Notifications do not work there.
+
 ## Adding a country
 
 News and worldwide hazards (USGS, GDACS) work everywhere. Everything else is declared per country in `src/countries.ts`: outage schedules, air raid alerts and official warnings. Ukraine has outages and air raids. The United States has National Weather Service warnings.

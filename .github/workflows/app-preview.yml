@@ -1,0 +1,29 @@
+name: App preview
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['app/**', 'worker/preview.js', 'worker/wrangler-preview.toml', '.github/workflows/app-preview.yml']
+  workflow_dispatch:
+concurrency:
+  group: app-preview
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npx expo export --platform web
+        working-directory: app
+      - run: npx wrangler deploy -c worker/wrangler-preview.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: da61da23f6652fb1968db59e4a22ca2c
