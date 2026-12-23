@@ -264,9 +264,18 @@ function prepare() {
     /^ukraine-daily-/.test(x.id) ||
     /^Ukraine news review\b/i.test(x.rawTitle || x.translations?.en?.title || "");
   const news = (x) => x.desk !== "Sport" && x.topicKey !== "Sport";
-  take("lead", (x) => x.slot === "hero" && !daily(x));
-  if (!latest.some((x) => x.position === "lead"))
-    take("lead", (x) => news(x) && photo(x) && !daily(x));
+  // The lead is never without a photo while any news story has one: if the top story has none,
+  // the next most important story with a photo leads.
+  const noLead = () => !latest.some((x) => x.position === "lead");
+  take("lead", (x) => x.slot === "hero" && photo(x) && !daily(x));
+  if (noLead()) {
+    const now = Date.parse(edition);
+    const next = latest
+      .filter((x) => news(x) && photo(x) && !daily(x))
+      .sort((p, q) => newsWeight(q, now) - newsWeight(p, now))[0];
+    take("lead", (x) => x === next);
+  }
+  if (noLead()) take("lead", (x) => x.slot === "hero" && !daily(x));
   if (!latest.some((x) => x.position === "lead"))
     take("lead", (x) => !daily(x));
   const rails = ["left1", "right1", "left2", "right2"];
