@@ -1,5 +1,6 @@
 // Read-only mirror for the static edition. Never forward client input or credentials.
 const site='https://thekyivfrontline.com'
+const awsThreats='http://ec2-18-196-80-3.eu-central-1.compute.amazonaws.com/api/threats'
 const routes={'/api/alerts':15,'/data/threats.json':15,'/data/power.json':120,'/api/threats':15}
 export default {async fetch(req,env,ctx){
  const {origin,pathname}=new URL(req.url)
@@ -9,7 +10,7 @@ export default {async fetch(req,env,ctx){
  if(![site,'https://thekyivfrontline.com','https://www.thekyivfrontline.com'].includes(caller))return new Response(null,{status:403})
  let stage=1
  try{
- const r=await (pathname==='/data/power.json'?env.POWER:pathname==='/api/threats'?env.THREATS_SCAN:env.ALERTS).fetch(new Request('https://thekyivfrontline.com'+pathname))
+ const r=pathname==='/api/threats'?await fetch(awsThreats,{headers:{Accept:'application/json'}}):await (pathname==='/data/power.json'?env.POWER:env.ALERTS).fetch(new Request('https://thekyivfrontline.com'+pathname))
  if(!r.ok)return Response.json({error:'Upstream',status:r.status},{status:503,headers})
  stage=2;const body=await r.json();stage=3
  const age=Date.now()-Date.parse(body?.updatedAt||body?.updated_at)
