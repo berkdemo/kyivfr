@@ -16,7 +16,9 @@ export default {
       if (req.method !== "GET" || !Object.hasOwn(FEEDS, url)) return new Response("Not found", { status: 404 });
       return env[FEEDS[url]].fetch(url);
     }
-    const found = await env.ASSETS.fetch(req);
+    // Expo names files such as [id]-1a2b.js. Asking for them encoded avoids a redirect.
+    const asset = req.url.replaceAll("[", "%5B").replaceAll("]", "%5D");
+    const found = await env.ASSETS.fetch(new Request(asset, req));
     const res = new Response(found.body, found);
     res.headers.set("X-Robots-Tag", "noindex");
     if (!res.headers.get("Content-Type")?.startsWith("text/html")) return res;
