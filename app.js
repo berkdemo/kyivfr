@@ -681,7 +681,7 @@ function article(s) {
     '<div class="actions"><button id="save"></button><button id="size" aria-pressed="false">Larger text</button>' +
     shareBar(s, true) +
     "</div>" +
-    (hasPhoto(s) ? pic(s, false) : "") +
+    (hasPhoto(s) ? pic(s, false) + photoCaption(s) : "") +
     '<div class="copy">' +
     s.body
       .map((x) =>
@@ -1753,15 +1753,41 @@ async function refreshLiveStories() {
   }
 }
 
+// Photo credit that the licence asks for: author, licence (linked), source, and that we cropped/resized it.
+function licenceUrl(l) {
+  const m = /^CC BY(-SA)? (\d\.\d)(?: ([a-z]{2}))?$/i.exec(String(l || "").trim());
+  if (m) return "https://creativecommons.org/licenses/by" + (m[1] ? "-sa" : "") + "/" + m[2] + "/" + (m[3] ? m[3].toLowerCase() + "/" : "");
+  if (/^CC0/i.test(l || "")) return "https://creativecommons.org/publicdomain/zero/1.0/";
+  return "";
+}
+function photoCaption(s) {
+  if (!hasPhoto(s)) return "";
+  const pc = s.photoCredit || {}, ic = s.imageCredit || {};
+  const link = String(pc.url || ic.url || "");
+  if (!/^https:\/\//.test(link)) return "";
+  let who = String(pc.name || ic.name || "").replace(/^Photo:\s*/i, "");
+  let where = "", lic = String(pc.license || "");
+  if (pc.kind === "wikimedia-commons" || /commons\.wikimedia\.org/.test(link)) {
+    where = "Wikimedia Commons";
+    who = who.replace(/\s*\/\s*Wikimedia Commons\s*$/i, "");
+    if (lic && who.endsWith(" / " + lic)) who = who.slice(0, -(" / " + lic).length);
+  } else if (/unsplash\.com/.test(link)) {
+    where = "Unsplash"; lic = lic || "Unsplash License";
+  } else return "";
+  const lu = /unsplash/i.test(where) ? "https://unsplash.com/license" : licenceUrl(lic);
+  return '<p class="credit photo-note" style="font:13px/1.45 Inter,Arial,sans-serif;color:#545658;margin:4px auto 18px;max-width:740px">' +
+    esc(tr("Photo")) + ': <a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(who || where) + '</a>' +
+    (lic ? ' / ' + (lu ? '<a href="' + lu + '" target="_blank" rel="license noopener noreferrer">' + esc(lic) + '</a>' : esc(lic)) : '') +
+    ' / ' + where + (where === "Wikimedia Commons" ? ' · ' + esc(tr("cropped and resized")) : '') + '</p>';
+}
 function references(s){ const e=esc;
  const groups=new Map();
  for(const x of s.refs||[s.source]){if(!/^https:\/\//.test(x.url))continue;if(!groups.has(x.name))groups.set(x.name,[]);groups.get(x.name).push(x)}
  const links=s.contextLinks?.length?'<aside style="padding:14px 0;margin-top:1.4em;border-top:2px solid #0d776d"><b>Related coverage</b>'+s.contextLinks.map(x=>'<a style="display:block;line-height:1.45;margin-top:10px;color:#06685f;text-decoration:underline" href="/article/'+e(x.id)+'">'+e(x.title)+' ↗</a>').join('')+'</aside>':'';
  const sourceUrl=e(s.originalURL||s.source?.url||'');
- const photoUrl=e(s.photo||s.imageCredit?.url||'');
- const photoCredit=hasPhoto(s)?'<p class="credit photo-note">'+tr("Photo by")+' <a href="'+photoUrl+'" target="_blank" rel="noopener noreferrer">'+(s.author||e(s.imageCredit?.name||''))+'</a> · '+esc(tr("Illustrative photo · Click to enlarge"))+'</p>':'';
+ const photoCredit=photoCaption(s);
  const credits='<p class="byline">'+tr("Reported by")+' <a href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">'+(s.publisher||e(s.source?.name||''))+'</a> · '+day(s.publishedAt)+'</p>'+photoCredit;
- const photoNote=hasPhoto(s)?(s.chart?'<p>Chart by The Kyiv Frontline · Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> / Unsplash</p>':'<p>Illustrative photo by <a target="_blank" rel="noopener" href="'+e(s.imageCredit.url)+'">'+e(s.imageCredit.name)+'</a> · Unsplash</p>'):'';
+ const photoNote='';
  return links+'<details class="tkfrefs"><summary>'+esc(tr("References"))+'</summary>'+credits+Array.from(groups,([name,rows])=>'<p><b>'+e(name)+'</b> '+(rows[0].tg?'<a target="_blank" rel="noopener" href="https://t.me/'+e(rows[0].tg)+'">Telegram ↗</a>':'')+'<br>'+rows.map((x,i)=>'<a style="text-decoration:underline;margin-right:12px" target="_blank" rel="noopener noreferrer" href="'+e(x.url)+'">'+(i+1)+' · '+e(x.label||'Original report')+' ↗</a>').join(' ')+'</p>').join('')+photoNote+'</details>'
 }
 function photoDialog(img){

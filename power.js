@@ -551,7 +551,7 @@ window.powerUI = (() => {
 			labels +
 			pin +
 			hit +
-			'</svg><div class="pm-tip" id="pmTip" hidden></div>'
+			'</svg><p class="pm-attr" style="font:11px/1.4 Inter,Arial,sans-serif;color:#6b7280;margin:6px 0 0;text-align:right">Boundaries: <a href="https://data.humdata.org/dataset/cod-ab-ukr" target="_blank" rel="noopener noreferrer">OCHA</a> (<a href="https://creativecommons.org/licenses/by/3.0/igo/" target="_blank" rel="license noopener noreferrer">CC BY-IGO</a>), simplified</p><div class="pm-tip" id="pmTip" hidden></div>'
 		);
 	};
 	const listHTML = () => {

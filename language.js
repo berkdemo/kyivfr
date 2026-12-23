@@ -154,6 +154,8 @@ Object.assign(dictionary, {
   "Latest news →": ["Son haberler →", "Останні новини →"],
   "Reported by": ["Haber kaynağı", "Джерело"],
   "Photo by": ["Fotoğraf", "Фото"],
+  Photo: ["Fotoğraf", "Фото"],
+  "cropped and resized": ["kırpıldı ve boyutlandırıldı", "обрізано та змінено розмір"],
   "Illustrative photograph": ["Temsili fotoğraf", "Ілюстративне фото"],
   "Read the original report at": ["Orijinal haber", "Оригінал публікації"],
   Source: ["Kaynak", "Джерело"],
