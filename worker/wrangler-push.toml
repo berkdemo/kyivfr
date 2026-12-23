@@ -1,0 +1,23 @@
+name = "kyiv-frontline-push"
+main = "push.js"
+compatibility_date = "2026-12-16"
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true
+
+[[services]]
+binding = "SITE"
+service = "kyivfr"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kyiv-frontline-push"
+database_id = "37cb0c9e-5dac-49ce-abaa-03193141855e"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "7301"
+simple = { limit = 100, period = 60 }
