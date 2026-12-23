@@ -255,9 +255,12 @@ function startRadar(root, base) {
 	map.touchZoomRotate.disableRotation();
 	map.addControl(
 		new maplibregl.AttributionControl({
-			compact: true,
-			customAttribution:
-				'<a href="https://data.humdata.org/dataset/cod-ab-ukr">OCHA</a>',
+			customAttribution: [
+				'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>',
+				'<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>',
+				'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>',
+				'Boundaries <a href="https://data.humdata.org/dataset/cod-ab-ukr" target="_blank" rel="noopener">OCHA</a> (CC BY-IGO)',
+			],
 		}),
 	);
 	function restoreView(raw) {
@@ -423,7 +426,7 @@ function startRadar(root, base) {
 					"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
 				],
 				tileSize: 256,
-				attribution: "Imagery © Esri & partners",
+				attribution: "Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
 			};
 			data.layers.push({ id: "imagery", type: "raster", source: "imagery" });
 		}
