@@ -13,6 +13,9 @@ assert.equal(b[0].location, "Конотоп → Суми");
 assert.equal(one("Ракета на Київ").length, 0, "destination only: skip");
 assert.equal(one("Відбій загрози БпЛА у Харкові").length, 0);
 assert.equal(one("Балістика та крилаті ракети з Курська").length, 0, "mixed/unknown: skip");
+for (const x of ["БпЛА в районі Конотопа, працює ППО", "Влучання дрона у Харкові", "Приліт ракети в Харкові", "Вибухи у Харкові, атакують БпЛА", "Взрывы в Конотоп, дрон", "Шахед у Харкові, наша авіація працює"])
+	assert.equal(one(x).length, 0, "air defence, own aircraft, hits: skip");
+assert.deepEqual(one("БпЛА в районі Конотопа\nПрацює ППО у Харкові").map((x) => x.location), ["Конотоп"], "only the sensitive line is dropped");
 const m = one("Шахеди над Одещиною\nКрилаті ракети над Харківщиною курсом на Київ");
 assert.deepEqual(m.map((x) => x.type), ["shahed", "cruise_missile"]);
 assert.equal(one("Нічого про дрони")[0], undefined);

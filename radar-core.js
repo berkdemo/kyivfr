@@ -74,6 +74,7 @@ function radarShell(full=false) {
  <div id="fieldOptions" class="field-options" hidden><label><input type="checkbox" data-control>${l("Occupied / Frontline", "İşgal / Cephe", "Окупація / Фронт")}</label><label><input type="checkbox" data-history>${history}</label></div></div>
  <div class="zoomkeys"><button data-zoom="1" aria-label="${tr("Zoom in")}">+</button><button data-zoom="-1" aria-label="${tr("Zoom out")}">−</button><button data-reset aria-label="${tr("Reset view")}">⌖</button></div>
  <div class="mapnote" role="status" hidden></div>
+ <p class="radar-note">${l("Approximate information from open sources. Not a substitute for official air raid alerts.", "Açık kaynaklardan yaklaşık bilgidir. Resmî hava alarmının yerine geçmez.", "Приблизна інформація з відкритих джерел. Не замінює офіційних сигналів повітряної тривоги.")}</p>
  <section class="archive" hidden><div class="replay"><b>${history}</b>${["24h", l("Yesterday", "Dün", "Вчора"), "3d", "7d"].map((k, i) => '<button data-period="' + i + '">' + k + "</button>").join("")}</div>
  <div class="transport"><button data-play aria-label="${l("Play / pause", "Oynat / duraklat", "Пуск / пауза")}">▶︎</button><output></output><button data-live>LIVE</button><button data-speed>10m/s</button></div>
  <div class="graph"><span></span><input type="range" min="0" max="10000" value="10000" aria-label="${history}"></div></section></section>`;

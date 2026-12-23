@@ -180,3 +180,5 @@ body.radar-page {overflow:hidden}
 .home-radar-title h2{font:700 clamp(24px,3vw,34px) Georgia;margin:0;border:0;padding:0}
 .home-radar-title a{color:var(--green);font:bold 14px Arial;text-align:right}
 .radar.fieldmap.embedded{margin:0;height:clamp(450px,49vw,660px)}
+.fieldmap .radar-note{position:absolute;z-index:2;left:16px;bottom:16px;max-width:300px;margin:0;padding:7px 10px;font:12px/1.4 Arial,sans-serif;color:#e0e6ee;background:var(--glass);border:var(--rim);border-radius:8px;pointer-events:none}
+@media(max-width:750px){.fieldmap .radar-note{left:9px;bottom:34px;max-width:230px;font-size:11px;padding:5px 8px}}

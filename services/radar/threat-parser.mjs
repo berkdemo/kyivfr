@@ -15,6 +15,8 @@ const KINDS = [
 const CANCEL = /відбій|знищен|збит|навчан|скасован|імітаці|не підтвер|мінус/;
 // Aftermath and daily-summary posts from officials describe past attacks, not live threats.
 const SUMMARY = /протягом (?:доби|дня|ночі)|за (?:минулу )?добу|минулої доби|внаслідок|постраждал|загинул|поранен|пошкоджен|зруйнован|ліквідац|наслідк/;
+// Never place a marker from a line about our air defence, our aircraft or a hit/explosion (Ukrainian and Russian wording).
+const SENSITIVE = /(?<!\p{L})(?:ппо|пво)(?!\p{L})|протиповітрян|противовоздушн|зенітн|зенитн|влучан|попадан|приліт|прильот|прил[её]т|вибух|взрыв|сбит|перехоп|перехват|наш\p{L}{1,3} (?:авіац|авиац|літак|самол|вертол|гелік)/u;
 const HEAD = /(?:курс(?:ом|у)?|рухається|летить|лети[тм]ь?|напрям(?:ку|ок)|в бік|у бік|→)\s*(?:на|до)?\s*/u;
 
 // stems for oblast mentions (lower case): "харківщин", "харківськ", ...
@@ -101,6 +103,7 @@ export function parseThreats(rawText, source, mid, reportedAt, ttlMs = 25 * 6000
 	const lines = text.split(/\n+|(?<=[.!])\s+/).filter((l) => l.trim().length > 5);
 	const postKind = lines.length <= 4 ? kindOf(text) : null;
 	lines.forEach((line, i) => {
+		if (SENSITIVE.test(line)) return;
 		const kind = kindOf(line) || (KINDS.some(([, re]) => re.test(line)) ? null : postKind);
 		if (!kind) return;
 		const ms = mentions(line);
