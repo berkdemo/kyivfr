@@ -1032,14 +1032,50 @@ function infoPage(id) {
       ])
     );
   }
-  if (id === "privacy")
-    return paras([
-      "Kyiv Frontline does not ask readers to create an account.",
-      "Search runs in this browser against the edition loaded on the page. It is not sent to a search server.",
-      "Saved stories, your language choice, radar display settings, and a power-queue selection stay in this browser. Clearing site data in the browser removes them.",
-      "Opening the radar loads map tiles from third-party map services. Article pages link to the original publications.",
-      "We do not sell personal information.",
-    ]);
+  if (id === "privacy") {
+    const section = (title, lines) => "<h2>" + tr(title) + "</h2>" + paras(lines);
+    const policies = [
+      ["Google", "https://policies.google.com/technologies/partner-sites"],
+      ["Cloudflare", "https://www.cloudflare.com/privacypolicy/"],
+      ["Expo", "https://expo.dev/privacy"],
+      ["Apple", "https://www.apple.com/legal/privacy/"],
+    ]
+      .map(([name, url]) => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + name + "</a>")
+      .join(", ");
+    const email = esc(payload.config.email);
+    return (
+      paras([
+        "Last updated: 23 December 2026",
+        "This policy covers this website and The Kyiv Frontline mobile app. Neither needs an account.",
+      ]) +
+      section("The mobile app", [
+        "Your followed places, outage groups, language and saved stories are kept on your phone, with a copy of the latest news and schedules. Deleting the app removes them from the phone. Your phone's own backup may keep a copy.",
+        "The app does not ask for your location. You choose the places yourself.",
+        "If you turn on outage notifications, our server stores a notification token that identifies the app on your phone, your app language, and the name, region, outage group and notification choices of each place you turned them on for. It does not store your name, email address or phone number. We use this data only to send the notifications you asked for.",
+        "Notifications are delivered through Expo and then Apple or Google. They receive the token and the text of the notification.",
+        "To delete this data from our server, turn off all reminders and change alerts inside the app while you are online. Turning notifications off only in your phone's settings does not delete it. If you delete the app, we remove the data once the delivery service tells us the app is gone. Database backups can keep deleted data for up to 30 days.",
+        "The app loads earthquake and disaster reports directly from USGS and GDACS. For places in the United States it also asks the US National Weather Service for warnings, using the coordinates of the city you follow, not your position. These services see your IP address.",
+        "The app has no ads and no analytics. We do not sell app data or share it for advertising.",
+      ]) +
+      section("This website", [
+        "Search runs in your browser. Saved stories, your language, radar settings and outage group also stay in your browser. Clearing the site's data removes them.",
+        "We count visits with Cloudflare Web Analytics, which does not use cookies. Google Analytics loads and sets its cookies only if you accept it. You can change your choice at the bottom of any page.",
+        "Pages also load Google's advertising script (AdSense). Google receives your IP address and browser details and may use cookies to show and measure ads, including ads based on your visits to this and other sites. This does not depend on your analytics choice.",
+        "Some pages load maps and live figures directly from OpenFreeMap, Esri, DeepState, the National Bank of Ukraine and Monobank. These services see your IP address.",
+      ]) +
+      section("Servers and other companies", [
+        "Cloudflare runs the website and the app's servers. It processes your IP address to deliver pages and stop abuse. Server logs can include your IP address and approximate location and are kept for up to 7 days.",
+        "The companies named here may process data outside your country, including in the United States. Links to original reports open other websites with their own policies.",
+      ]) +
+      "<p>" + tr("Their privacy policies") + ": " + policies + "</p>" +
+      section("Your rights", [
+        "We send notifications and use Google Analytics with your consent, which you can withdraw at any time as described above. We keep server logs and count visits because we have a legitimate interest in running a safe and useful service.",
+        "Depending on where you live, you may have the right to see, correct or delete your data, to object to its use, and to complain to your data protection authority. Write to us to use these rights. We do not know which app entry is yours, so the quickest way to delete it is in the app.",
+        "We will update this page and its date when something changes.",
+      ]) +
+      '<p><a href="mailto:' + email + '">' + email + "</a></p>"
+    );
+  }
   if (id === "terms")
     return paras([
       "This site publishes independent reporting and live regional monitoring. It is not an official civil-defense warning service.",
