@@ -110,8 +110,17 @@ const T = {
     "Джерела: The Kyiv Frontline, обленерго, uBilling, USGS, GDACS та Національна метеослужба США. Дані про міста: GeoNames (CC BY 4.0). Контури карт: OCHA (CC BY-IGO) та Natural Earth.",
     "Kaynaklar: The Kyiv Frontline, bölgesel elektrik şirketleri, uBilling, USGS, GDACS ve ABD Ulusal Hava Servisi. Şehir verisi: GeoNames (CC BY 4.0). Harita çizimleri: OCHA (CC BY-IGO) ve Natural Earth.",
   ],
-  noteOff: ["Outage planned at", "Відключення за графіком о", "Planlı kesinti:"],
-  noteOn: ["Power due back at", "Світло має з'явитися о", "Elektriğin gelmesi bekleniyor:"],
+  pushHint: [
+    "Our server sends reminders from the newest schedule, even when the app is closed.",
+    "Наш сервер надсилає нагадування за найновішим графіком, навіть коли застосунок закрито.",
+    "Hatırlatmaları sunucumuz en güncel takvime göre gönderir, uygulama kapalıyken bile.",
+  ],
+  tellChanges: [
+    "Schedule changes and emergency outages",
+    "Зміни графіка та аварійні відключення",
+    "Takvim değişiklikleri ve acil kesintiler",
+  ],
+  yes: ["On", "Увімк.", "Açık"],
 } satisfies Record<string, [string, string, string]>;
 
 export type Key = keyof typeof T;

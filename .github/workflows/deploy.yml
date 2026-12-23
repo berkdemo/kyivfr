@@ -2,8 +2,8 @@ name: Deploy site
 on:
   push:
     branches: [main]
-    # The mobile app is not part of the site.
-    paths-ignore: ['app/**']
+    # The mobile app is not part of the site, but the push Worker uses its src folder.
+    paths: ['**', '!app/**', 'app/src/**']
   workflow_dispatch:
 concurrency:
   group: deploy-site
@@ -26,6 +26,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: da61da23f6652fb1968db59e4a22ca2c
       - run: npx wrangler deploy -c worker/wrangler-threats.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: da61da23f6652fb1968db59e4a22ca2c
+      - run: npx wrangler deploy -c worker/wrangler-push.toml
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: da61da23f6652fb1968db59e4a22ca2c

@@ -16,7 +16,17 @@ News and worldwide hazards (USGS, GDACS) work everywhere. Everything else is dec
 
 - Missing or old data is shown as unknown, never as "no alert" or "power on".
 - An emergency outage cancels the plan and its reminders.
-- Outage reminders are scheduled on the phone from the last schedule it loaded. There is no push server, so a change published while the app is closed is not seen until it is opened. Air raid alerts send no notifications.
+- Either the push server or the phone sends outage reminders, never both.
+- Air raid alerts send no notifications. The current source is too slow for that.
+
+## Notifications
+
+The Worker in `worker/push.js` sends outage reminders, schedule changes and emergency outages through Expo's push service. It stores a push token, language and followed places for each phone, and forgets the phone when the app is removed or the last notification is turned off. Tables: `worker/push-schema.sql`. Tests: `npm run test:push` in the repository root. `/health` answers 503 when the cron has stopped.
+
+It needs an Expo project. Until then the phone schedules its own reminders from the last schedule it loaded.
+
+    npx eas init          # writes extra.eas.projectId to app.json
+    npx eas credentials   # creates and stores the Apple push key with Expo
 
 ## City and map data
 

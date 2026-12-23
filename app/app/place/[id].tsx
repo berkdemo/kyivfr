@@ -5,6 +5,7 @@ import { COUNTRIES } from "../../src/countries";
 import { dateTime } from "../../src/i18n";
 import { askPermission } from "../../src/notify";
 import { AirRaidLine, HazardRow, PowerNow, Timeline, useOutageRow, usePlaceHazards } from "../../src/PlaceStatus";
+import { pushAvailable } from "../../src/push";
 import { StoryRow } from "../../src/StoryRow";
 import { placeName, useStore } from "../../src/store";
 import { clock } from "../../src/time";
@@ -15,7 +16,7 @@ const LEADS = [15, 30, 60];
 const byNumber = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
 
 function Power({ place }: { place: FollowedPlace }) {
-  const { t, lang, now, editPlace } = useStore();
+  const { t, lang, now, editPlace, pushed } = useStore();
   const c = useColors();
   const [picking, setPicking] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -26,10 +27,11 @@ function Power({ place }: { place: FollowedPlace }) {
   const known = !!place.group && groups.includes(place.group);
   const choose = picking || !known;
 
-  const remind = async (lead: number | null) => {
-    if (lead != null && !(await askPermission())) return setDenied(true);
+  const edit = async (change: { remind?: number | null; changes?: boolean }) => {
+    const turnsOn = change.remind != null || change.changes;
+    if (turnsOn && !(await askPermission())) return setDenied(true);
     setDenied(false);
-    editPlace(place.id, { remind: lead });
+    editPlace(place.id, change);
   };
 
   return (
@@ -69,14 +71,23 @@ function Power({ place }: { place: FollowedPlace }) {
         <View style={{ gap: 8 }}>
           <Text size="head">{t("remind")}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <Chip label={t("never")} selected={place.remind == null} onPress={() => remind(null)} />
+            <Chip label={t("never")} selected={place.remind == null} onPress={() => edit({ remind: null })} />
             {LEADS.map((n) => (
-              <Chip key={n} label={`${n} ${t("minutes")}`} selected={place.remind === n} onPress={() => remind(n)} />
+              <Chip key={n} label={`${n} ${t("minutes")}`} selected={place.remind === n} onPress={() => edit({ remind: n })} />
             ))}
           </View>
           <Text size="small" color={c.grey}>
-            {t("remindHint")}
+            {t(pushed ? "pushHint" : "remindHint")}
           </Text>
+          {pushAvailable && (
+            <>
+              <Text size="head">{t("tellChanges")}</Text>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Chip label={t("never")} selected={!place.changes} onPress={() => edit({ changes: false })} />
+                <Chip label={t("yes")} selected={!!place.changes} onPress={() => edit({ changes: true })} />
+              </View>
+            </>
+          )}
           {denied && (
             <>
               <Text size="small" color={c.red}>

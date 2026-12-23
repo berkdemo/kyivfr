@@ -17,6 +17,8 @@ export type FollowedPlace = Place & {
   group?: string;
   /** Minutes before a change to send a reminder, or null for none. */
   remind: number | null;
+  /** Whether to be told about schedule changes and emergency outages. */
+  changes?: boolean;
 };
 
 export type HazardKind =

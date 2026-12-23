@@ -51,6 +51,16 @@ export function current(row: OutageRow, group: string, timeZone: string, now: nu
   };
 }
 
+/** The changes worth a reminder, in minutes from midnight. */
+export function changes(list: Run[]): { change: "off" | "on"; minute: number }[] {
+  return list.flatMap((run, i) => {
+    if (run.state !== "off") return [];
+    // Only promise power when the plan says "on" next, not "possible" or nothing at all.
+    const back = list[i + 1]?.state === "on" ? [{ change: "on" as const, minute: run.to }] : [];
+    return [{ change: "off" as const, minute: run.from }, ...back];
+  });
+}
+
 export type Reminder = {
   placeId: number;
   at: number;
@@ -75,18 +85,11 @@ export function reminders(
     if (!found || usable(found.row, found.timeZone, now) !== "ok") continue;
     const { row, timeZone } = found;
     const lead = place.remind;
-    const add = (change: "off" | "on", minute: number) => {
+    for (const { change, minute } of changes(runs(row, place.group))) {
       const when = instant(row.date, minute, timeZone);
       const at = when - lead * 60000;
       if (at > now) out.push({ placeId: place.id, at, change, when, lead });
-    };
-    const list = runs(row, place.group);
-    list.forEach((run, i) => {
-      if (run.state !== "off") return;
-      add("off", run.from);
-      // Only promise power when the plan says "on" next, not "possible" or nothing at all.
-      if (list[i + 1]?.state === "on") add("on", run.to);
-    });
+    }
   }
   return out.sort((a, b) => a.at - b.at).slice(0, LIMIT);
 }

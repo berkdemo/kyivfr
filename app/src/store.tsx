@@ -7,6 +7,7 @@ import { loadWorld } from "./hazards";
 import { getJson } from "./http";
 import { type Key, translate } from "./i18n";
 import { replaceReminders } from "./notify";
+import { syncPush } from "./push";
 import { reminders } from "./schedule";
 import type { AirRaidFeed, FollowedPlace, Hazard, Lang, OutageFeed, Place, Story, Threat } from "./types";
 
@@ -25,12 +26,14 @@ type Store = Settings & {
   airRaids: Record<string, Feed<AirRaidFeed>>;
   threats: Record<string, Feed<Threat[]>>;
   warnings: Record<number, Feed<Hazard[]>>;
+  /** The push server sends the reminders, not this phone. */
+  pushed: boolean;
   refresh: () => Promise<void>;
   setLang: (lang: Lang) => void;
   dismissWelcome: () => void;
   follow: (place: Place) => void;
   unfollow: (id: number) => void;
-  editPlace: (id: number, change: Partial<Pick<FollowedPlace, "group" | "remind">>) => void;
+  editPlace: (id: number, change: Partial<Pick<FollowedPlace, "group" | "remind" | "changes">>) => void;
   toggleSaved: (story: Story) => void;
 };
 
@@ -70,6 +73,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [airRaids, setAirRaids] = useState<Store["airRaids"]>({});
   const [threats, setThreats] = useState<Store["threats"]>({});
   const [warnings, setWarnings] = useState<Store["warnings"]>({});
+  const [pushed, setPushed] = useState(false);
+  const jobs = useRef<Promise<unknown>>(Promise.resolve());
   const places = useRef<FollowedPlace[]>([]);
   places.current = settings?.places ?? [];
 
@@ -197,10 +202,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       Date.now(),
     );
-    replaceReminders(list, settings.lang, (id) => {
-      const p = settings.places.find((x) => x.id === id);
-      return p && { name: placeName(p, settings.lang), timeZone: timeZoneOf(p) };
-    });
+    const run = async () => {
+      const byServer = await syncPush(settings.places, settings.lang, (p) => placeName(p, settings.lang));
+      setPushed(byServer);
+      await replaceReminders(byServer ? [] : list, settings.lang, (id) => {
+        const p = settings.places.find((x) => x.id === id);
+        return p && { name: placeName(p, settings.lang), timeZone: timeZoneOf(p) };
+      });
+    };
+    // One at a time, so that an older list cannot overwrite a newer one.
+    jobs.current = jobs.current.then(run).catch((e) => console.warn("Reminders were not updated", e));
   }, [settings, outages]);
 
   const store = useMemo<Store | null>(() => {
@@ -216,6 +227,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       airRaids,
       threats,
       warnings,
+      pushed,
       refresh,
       t: (key) => translate(settings.lang, key),
       setLang: (lang) => edit(() => ({ lang })),
@@ -236,7 +248,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             : [story, ...s.saved],
         })),
     };
-  }, [settings, now, stories, world, outages, airRaids, threats, warnings, refresh]);
+  }, [settings, now, stories, world, outages, airRaids, threats, warnings, pushed, refresh]);
 
   return store && <Context.Provider value={store}>{children}</Context.Provider>;
 }

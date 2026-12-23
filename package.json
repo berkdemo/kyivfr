@@ -21,6 +21,7 @@
     "test:feeds": "node tests/feeds.mjs",
     "test:adsense": "node tests/adsense.mjs",
     "worker": "node --use-system-ca --use-env-proxy services/ukraine-worker/worker.mjs",
+    "test:push": "node --experimental-strip-types --no-warnings --import ./app/tests/resolve.mjs --test tests/push.mjs",
     "test:threats": "node tests/threat-parser.mjs && node tests/threat-scan.mjs"
   }
 }
