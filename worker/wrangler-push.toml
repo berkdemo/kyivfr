@@ -8,6 +8,11 @@ crons = ["* * * * *"]
 [observability]
 enabled = true
 
+# Request logs would hold each phone's IP address and location.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 [[services]]
 binding = "SITE"
 service = "kyivfr"

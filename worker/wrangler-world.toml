@@ -9,6 +9,11 @@ crons = ["*/15 * * * *"]
 [observability]
 enabled = true
 
+# Request logs would hold each phone's IP address and location.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 [[kv_namespaces]]
 binding = "NEWS"
 id = "0dca8fddc2dd4f06a3d5f096acfbcdd1"

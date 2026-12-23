@@ -31,7 +31,7 @@ export default function Settings() {
         <Text size="small" color={c.grey}>
           {t("sources")}
         </Text>
-        <Button quiet label={t("privacy")} onPress={() => WebBrowser.openBrowserAsync(SITE + "/privacy/")} />
+        <Button quiet label={t("privacy")} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/privacy/?lang=${lang}`)} />
         <Button quiet label={t("contact")} onPress={() => Linking.openURL("mailto:info@thekyivfrontline.com")} />
         <Text size="small" color={c.grey}>
           {Constants.expoConfig?.version}
